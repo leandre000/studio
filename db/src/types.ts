@@ -199,6 +199,7 @@ export interface Sessions {
   id: string;
   ip: string | null;
   last_seen_at: Generated<Timestamp>;
+  mfa_at: Timestamp | null;
   revoked_at: Timestamp | null;
   token_hash: Buffer;
   user_agent: string | null;
@@ -258,6 +259,10 @@ export interface Users {
   lock_count: Generated<number>;
   locked_until: Timestamp | null;
   mfa_enabled: Generated<boolean>;
+  /**
+   * The 30-second step of the last code used, so that no code works twice.
+   */
+  mfa_last_step: Int8 | null;
   mfa_secret_enc: Buffer | null;
   password_hash: string | null;
   status: Generated<string>;

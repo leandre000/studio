@@ -19,6 +19,7 @@
     "express": "5.3.0",
     "helmet": "9.0.0",
     "kysely": "0.29.10",
+    "otplib": "13.6.0",
     "pg": "8.23.1",
     "pino": "10.4.0",
     "rate-limiter-flexible": "11.9.0",

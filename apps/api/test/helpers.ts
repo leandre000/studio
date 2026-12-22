@@ -31,7 +31,7 @@ const roleFromHeader: CallerReader = (request) => {
   return Promise.resolve({
     identity: { userId, roles: [role] },
     session: { id: userId, csrfToken: TEST_CSRF },
-    mfaPending: false,
+    mfa: 'done',
   });
 };
 

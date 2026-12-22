@@ -9,7 +9,6 @@ import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import type { SecretBox } from '../secret-box.ts';
 import { deadLink, linkTo } from './links.ts';
-import { verifyPassword } from './passwords.ts';
 import { hashToken, newToken } from './tokens.ts';
 
 export type UserStatus = 'invited' | 'active' | 'locked' | 'deactivated';
@@ -251,20 +250,8 @@ export class PeopleService {
   async changeOwnEmail(
     identity: Identity,
     email: string,
-    password: string,
     address: string | undefined,
   ): Promise<void> {
-    const stored = await this.#database.as(identity, async (trx) => {
-      const { rows } = await sql<{ password_hash: string }>`
-        SELECT found.password_hash FROM users, auth_find_user(users.email) AS found
-         WHERE users.id = ${identity.userId}`.execute(trx);
-      return rows[0]?.password_hash;
-    });
-    if (!stored || !(await verifyPassword(password, stored))) {
-      throw new Problem('VALIDATION_FAILED', {
-        errors: [{ field: 'body.password', message: 'That is not your password' }],
-      });
-    }
     await this.#database.as(identity, (trx) =>
       this.#startEmailChange(trx, identity.userId, identity.userId, email, address),
     );
