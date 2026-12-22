@@ -1,0 +1,54 @@
+{
+  "name": "rcil-learning-studio",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check:licences": "node scripts/check-licences.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:unused && pnpm test",
+    "stack:up": "docker compose -f docker/compose.yml up -d --wait",
+    "stack:down": "docker compose -f docker/compose.yml down",
+    "stack:reset": "docker compose -f docker/compose.yml down --volumes",
+    "db:bootstrap": "pnpm --filter @studio/db bootstrap",
+    "db:migrate": "pnpm --filter @studio/db migrate:up",
+    "db:rollback": "pnpm --filter @studio/db migrate:down",
+    "db:seed": "pnpm --filter @studio/db seed",
+    "setup": "pnpm stack:up && pnpm db:bootstrap && pnpm db:migrate && pnpm db:seed",
+    "reset": "pnpm stack:reset && pnpm run setup",
+    "check:unused": "knip"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": [
+      "prettier --write",
+      "eslint --max-warnings 0"
+    ],
+    "*.{json,md,yml,yaml,css}": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@studio/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "knip": "6.57.0",
+    "lint-staged": "17.7.1",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

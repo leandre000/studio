@@ -1,0 +1,18 @@
+# Local development only. The passwords are public on purpose; never reuse them.
+name: studio
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_PASSWORD: local-admin
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d studio -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:

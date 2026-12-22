@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+docs/spec/
+docs/design/
+docs/CHANGELOG-v1.3.md
+docs/DECISIONS-PENDING.md
