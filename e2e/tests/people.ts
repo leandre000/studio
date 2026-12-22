@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { expect, type Page } from '@playwright/test';
 import { generate } from 'otplib';
 import { Pool } from 'pg';
-import type { Role } from '@studio/shared';
+import type { CourseCode, Role } from '@studio/shared';
 import { hashPassword } from '../../apps/api/src/identity/passwords.ts';
 import { SecretBox } from '../../apps/api/src/secret-box.ts';
 import { APP_ORIGIN, ENCRYPTION_KEY } from '../settings.ts';
@@ -32,6 +32,16 @@ export async function addPerson(role: Role): Promise<Person> {
   );
   await database.query('INSERT INTO user_roles VALUES ($1, $2)', [person.id, role]);
   return person;
+}
+
+/** Puts a student in the demo cohort, on one of the demo courses. */
+export async function joinCourse(person: Person, code: CourseCode): Promise<void> {
+  await database.query(
+    `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
+     SELECT gen_random_uuid(), $1, h.id, v.id
+       FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id WHERE c.code = $2`,
+    [person.id, code],
+  );
 }
 
 /** The link in the newest email queued for an address, as nothing is really sent. */

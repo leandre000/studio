@@ -102,3 +102,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Backups are kept in GitHub for now, encrypted.** The documents name Cloudflare R2, which needs another account. Each backup is restored into an empty database before the run counts as successful. Real data needs a second storage provider (C14).
 
 **The test database is allowed to sleep.** Keeping it awake would use up the free hours.
+
+**Course content on the test site is made up.** `db/seeds/demo.sql` fills three courses so the pages can be tried. The other three say they are still being written. The real modules, outcomes, deadlines and milestones have to come from the course leads. The demo never goes into production (TDB 4.6).
+
+**Someone stays on the version of a course they joined.** Everyone else sees the newest published version. Drafts are never shown.
+
+**Every course can be opened, also before joining it.** The approved journey shows a lock and "Opens later". The course page says the same, and shows what is in the course.
+
+**The journey is a list on small screens.** The approved drawing is made for wide screens and would have to scroll sideways on a phone.
+
+**Course pages do not show progress yet.** The approved screen shows which outcomes are verified. That needs the Evidence Board, which comes later in Phase 1, so nothing is shown rather than a wrong zero. The slides and files under "To read and use" come with teaching resources.
+
+**A small hook loads pages instead of TanStack Query.** Two pages that each read one address do not need it. The workbook, which saves and works offline, is where to look at it again.
