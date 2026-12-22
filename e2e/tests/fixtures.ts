@@ -3,6 +3,12 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 export { expect };
 
+/**
+ * WebKit reports this when a test leaves a page while Next.js still loads the next ones ahead.
+ * They come from the same site, where access control does not apply, so nothing was refused.
+ */
+const STOPPED_PREFETCH = /^\/localhost:3443\/\S+\?_rsc=\S+ due to access control checks\.$/;
+
 /** Every test also fails on a script error, or on anything the security policy blocks. */
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
@@ -11,6 +17,7 @@ export const test = base.extend<{ quiet: undefined }>({
         expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
       });
       page.on('pageerror', (error) => {
+        if (STOPPED_PREFETCH.test(error.message)) return;
         expect.soft(error.message).toBe('');
       });
       await use(undefined);
