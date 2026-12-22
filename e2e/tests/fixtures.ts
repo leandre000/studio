@@ -3,6 +3,12 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 export { expect };
 
+/**
+ * WebKit reports this for each request that is cut off when a test leaves or reloads a page.
+ * They go to the same site, where access control does not apply, so nothing was refused.
+ */
+const CUT_OFF_REQUEST = /^\/localhost:3443\/\S+ due to access control checks\.$/;
+
 /** Every test also fails on a script error, or on anything the security policy blocks. */
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
@@ -11,6 +17,7 @@ export const test = base.extend<{ quiet: undefined }>({
         expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
       });
       page.on('pageerror', (error) => {
+        if (CUT_OFF_REQUEST.test(error.message)) return;
         expect.soft(error.message).toBe('');
       });
       await use(undefined);

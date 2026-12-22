@@ -6,6 +6,9 @@
     },
     "apps/web": {
       "entry": ["public/theme.js"]
+    },
+    "e2e": {
+      "ignoreBinaries": ["openssl"]
     }
   }
 }

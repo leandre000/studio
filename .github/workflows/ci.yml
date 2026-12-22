@@ -20,7 +20,7 @@ jobs:
   checks:
     name: Lint, types, tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16-alpine
@@ -58,7 +58,9 @@ jobs:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm test
       - run: pnpm build
-      - name: Journeys in a real browser
+      - name: Browsers for the journeys
+        run: pnpm --filter @studio/e2e exec playwright install --with-deps chromium firefox webkit
+      - name: Journeys in three browsers, then speed and size budgets
         env:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm e2e
