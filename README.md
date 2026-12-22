@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, API skeleton and core controls are here. The remaining components, sign-in and the web app come next.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components and the API's sign-in are here. Two-step sign-in and the web app come next.
 
 ## Start in five minutes
 
@@ -13,6 +13,7 @@ pnpm install
 cp .env.example .env
 pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the six courses
 pnpm check       # format, lint, types, unused code, tests
+pnpm first-admin --email you@example.org --name "Your name"   # prints a link to choose a password
 pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json
 ```
 

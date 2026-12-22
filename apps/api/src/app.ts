@@ -12,6 +12,7 @@ import { fetchAllowed } from './egress.ts';
 import { AuthController } from './identity/auth.controller.ts';
 import { IdentityService } from './identity/identity.service.ts';
 import { leakCheck } from './identity/passwords.ts';
+import { PeopleService } from './identity/people.service.ts';
 import { UsersController } from './identity/users.controller.ts';
 import { HealthController } from './health.controller.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
@@ -46,12 +47,14 @@ export async function createApp({
   controllers = [],
 }: AppParts): Promise<INestApplication> {
   const database = new Database(config.DATABASE_URL, config.DATABASE_POOL_MAX, logger);
+  const box = new SecretBox(config.ENCRYPTION_KEYS);
   const identity = new IdentityService({
     database,
-    box: new SecretBox(config.ENCRYPTION_KEYS),
+    box,
     isLeaked: leakCheck(logger, fetcher),
     appOrigin: config.APP_ORIGIN,
   });
+  const people = new PeopleService({ database, box, appOrigin: config.APP_ORIGIN });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -70,6 +73,7 @@ export async function createApp({
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
         { provide: IdentityService, useValue: identity },
+        { provide: PeopleService, useValue: people },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,

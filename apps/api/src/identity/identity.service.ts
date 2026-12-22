@@ -9,6 +9,7 @@ import { queueEmail } from '../outbox.ts';
 import { Problem } from '../problem.ts';
 import type { Caller, Identity } from '../request-context.ts';
 import type { SecretBox } from '../secret-box.ts';
+import { deadLink, linkTo } from './links.ts';
 import {
   DECOY_HASH,
   hashPassword,
@@ -42,8 +43,6 @@ async function evenly<T>(work: Promise<T>): Promise<T> {
 
 const wrongDetails = () =>
   new Problem('AUTH_REQUIRED', { detail: 'That email and password do not match' });
-const deadLink = () =>
-  new Problem('NOT_FOUND', { detail: 'This link has expired or has already been used' });
 
 /** Signing in and out, and choosing a password (FR-AUTH-001 to 004, 008, 009). */
 export class IdentityService {
@@ -198,7 +197,7 @@ export class IdentityService {
       await queueEmail(trx, this.#box, {
         userId,
         template: 'password_reset',
-        data: { link: this.#link('new-password', token) },
+        data: { link: linkTo(this.#appOrigin, 'new-password', token) },
       });
       await writeAudit(trx, {
         action: 'auth.reset_requested',
@@ -266,45 +265,4 @@ export class IdentityService {
     if (!token) throw new Problem('FORBIDDEN');
     return token;
   }
-
-  async invite(
-    admin: Identity,
-    person: { email: string; fullName: string; roles: Role[] },
-    address: string | undefined,
-  ): Promise<string> {
-    const { token, hash } = newToken();
-    const id = newId();
-    try {
-      await this.#database.as(admin, async (trx) => {
-        await sql`SELECT auth_invite_user(${id}, ${person.email}, ${person.fullName},
-          ${person.roles}, ${newId()}, ${hash})`.execute(trx);
-        await queueEmail(trx, this.#box, {
-          userId: id,
-          template: 'invitation',
-          data: { link: this.#link('invitation', token) },
-        });
-        await writeAudit(trx, {
-          action: 'users.invited',
-          actorId: admin.userId,
-          target: { type: 'user', id },
-          detail: { roles: person.roles },
-          address,
-        });
-      });
-    } catch (error) {
-      if (!isTakenEmail(error)) throw error;
-      throw new Problem('VALIDATION_FAILED', {
-        errors: [{ field: 'body.email', message: 'This address already has an account' }],
-      });
-    }
-    return id;
-  }
-
-  /** After `#`, so the token never reaches a server log or another site. */
-  #link(page: string, token: string): string {
-    return `${this.#appOrigin}/${page}#${token}`;
-  }
 }
-
-const isTakenEmail = (error: unknown): boolean =>
-  error instanceof Error && 'constraint' in error && error.constraint === 'users_email_key';

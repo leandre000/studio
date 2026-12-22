@@ -1,8 +1,11 @@
 import type { Role } from '@studio/shared';
+import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Database } from '../src/database.ts';
 import { newId } from '../src/ids.ts';
 import { hashPassword } from '../src/identity/passwords.ts';
+import { PeopleService } from '../src/identity/people.service.ts';
 import type { EmailTemplates } from '../src/outbox.ts';
 import { SecretBox } from '../src/secret-box.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, type TestApi } from './helpers.ts';
@@ -504,4 +507,228 @@ describe('[FR-AUTH-002] invitations', () => {
       ),
     ).rejects.toThrow('Only administrators');
   });
+});
+
+describe('[FR-AUTH-003] changing an email address', () => {
+  const change = (browser: Browser, email: string, password = PASSWORD) =>
+    browser.send('post', '/email/change', { email, password });
+  const verify = (token: string) => new Browser().send('post', '/email/verify', { token });
+
+  it('uses the new address only once its link is opened, and tells the old one', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    const wanted = `new-${email}`;
+    await new Browser().send('post', '/password/forgot', { email });
+    expect((await change(browser, wanted)).status).toBe(204);
+    expect((await new Browser().signIn(wanted)).status).toBe(401);
+
+    const [reset, sent] = await emailsTo(id);
+    expect(sent).toMatchObject({ template: 'email_change', data: { to: wanted } });
+    expect((await verify(tokenIn(sent?.data.link))).status).toBe(204);
+    expect((await new Browser().signIn(wanted)).status).toBe(204);
+    expect((await new Browser().signIn(email)).status).toBe(401);
+    expect((await emailsTo(id)).at(-1)).toEqual({ template: 'email_changed', data: { to: email } });
+
+    // Links sent earlier, to either address, are dead.
+    expect((await verify(tokenIn(sent?.data.link))).status).toBe(404);
+    const token = tokenIn(reset?.data.link);
+    const late = await new Browser().send('post', '/password/reset', {
+      token,
+      password: NEW_PASSWORD,
+    });
+    expect(late.status).toBe(404);
+  });
+
+  it('needs the password, and says nothing about an address in use', async () => {
+    const [mine, theirs] = [await addPerson('student'), await addPerson('student')];
+    const browser = await signedIn(mine.email);
+    expect((await change(browser, 'free@example.test', 'not the password')).status).toBe(400);
+    expect((await change(browser, theirs.email)).status).toBe(204);
+    expect(await emailsTo(mine.id)).toEqual([]);
+  });
+
+  it('refuses if someone else took the address meanwhile', async () => {
+    const { id, email } = await addPerson('student');
+    await change(await signedIn(email), 'wanted@example.test');
+    const other = await addPerson('student');
+    await run(`UPDATE users SET email = 'wanted@example.test' WHERE id = $1`, [other.id]);
+    expect((await verify(tokenIn((await emailsTo(id))[0]?.data.link))).status).toBe(404);
+    expect((await new Browser().signIn(email)).status).toBe(204);
+  });
+});
+
+describe('[FR-ADM-003] managing people', () => {
+  // A real administrator in the database, signed in through the header.
+  const admin = '019b0000-0000-7000-8000-000000000003';
+  beforeAll(async () => {
+    adminApi = await startTestApi();
+    await adminApi.database.admin.query(
+      `INSERT INTO users (id, email, full_name, password_hash, status)
+       VALUES ($1, 'admin@example.test', 'Jeanne', 'x', 'active')`,
+      [admin],
+    );
+    await adminApi.database.admin.query(`INSERT INTO user_roles VALUES ($1, 'admin')`, [admin]);
+  });
+  afterAll(() => adminApi.close());
+
+  const send = (method: 'get' | 'post' | 'patch', path: string, body?: object, role = 'admin') => {
+    const call = request(adminApi.server)[method](`/api/v1/users${path}`);
+    return call
+      .set({ Origin: APP_ORIGIN, 'X-CSRF-Token': TEST_CSRF, 'x-test-role': role })
+      .send(body);
+  };
+  let added = 0;
+  async function addUser(status = 'active', role = 'student'): Promise<string> {
+    const id = newId();
+    await adminApi.database.admin.query(
+      `INSERT INTO users (id, email, full_name, password_hash, status) VALUES ($1, $2, 'Eric', $3, $4)`,
+      [id, `user${++added}@example.test`, status === 'invited' ? null : 'x', status],
+    );
+    await adminApi.database.admin.query('INSERT INTO user_roles VALUES ($1, $2)', [id, role]);
+    await adminApi.database.admin.query(
+      `INSERT INTO sessions (id, user_id, token_hash, csrf_secret, expires_at)
+       VALUES ($1, $1, $2, 'x', now() + interval '1 day')`,
+      [id, id],
+    );
+    return id;
+  }
+  const stateOf = async (id: string) =>
+    (
+      await adminApi.database.admin.query<object>(
+        `SELECT status, ARRAY(SELECT role FROM user_roles WHERE user_id = u.id ORDER BY role) AS roles,
+                (SELECT count(*)::int FROM sessions WHERE user_id = u.id AND revoked_at IS NULL) AS sessions
+           FROM users u WHERE id = $1`,
+        [id],
+      )
+    ).rows[0];
+
+  it('lists everyone a page at a time', async () => {
+    for (let i = 0; i < 4; i++) await addUser();
+    const seen: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const page = await send('get', `?limit=2${cursor && `&cursor=${cursor}`}`).expect(200);
+      const body = page.body as { users: { id: string }[]; nextCursor: string | null };
+      expect(body.users.length).toBeLessThanOrEqual(2);
+      seen.push(...body.users.map((user) => user.id));
+      cursor = body.nextCursor;
+    }
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(5);
+    const active = await send('get', '?status=invited').expect(200);
+    expect(active.body).toEqual({ users: [], nextCursor: null });
+  });
+
+  it('changes roles, and ends sessions that began with the old ones', async () => {
+    const id = await addUser();
+    await send('patch', `/${id}`, { roles: ['reviewer', 'student'] }).expect(204);
+    expect(await stateOf(id)).toEqual({
+      status: 'active',
+      roles: ['reviewer', 'student'],
+      sessions: 0,
+    });
+    const { rows } = await adminApi.database.admin.query(
+      `SELECT actor_id, action, detail FROM audit_log WHERE target_id = $1`,
+      [id],
+    );
+    expect(rows).toEqual([
+      {
+        actor_id: admin,
+        action: 'users.roles_changed',
+        detail: { from: ['student'], to: ['reviewer', 'student'] },
+      },
+    ]);
+  });
+
+  it('turns an account off and on', async () => {
+    const id = await addUser();
+    await send('patch', `/${id}`, { active: false }).expect(204);
+    expect(await stateOf(id)).toMatchObject({ status: 'deactivated', sessions: 0 });
+    await send('patch', `/${id}`, { active: true }).expect(204);
+    expect(await stateOf(id)).toMatchObject({ status: 'active' });
+
+    const invited = await addUser('invited');
+    await send('patch', `/${invited}`, { active: false }).expect(204);
+    await send('patch', `/${invited}`, { active: true }).expect(204);
+    expect(await stateOf(invited)).toMatchObject({ status: 'invited' });
+  });
+
+  it('never leaves the studio without an administrator', async () => {
+    await send('patch', `/${admin}`, { active: false }).expect(403);
+    await send('patch', `/${admin}`, { roles: ['student'] }).expect(403);
+    await send('patch', `/${admin}`, { fullName: 'Jeanne Uwera' }).expect(204);
+
+    // Removed by someone else a moment ago: the old session can no longer change anything.
+    const id = await addUser();
+    await adminApi.database.admin.query(`UPDATE users SET status = 'deactivated' WHERE id = $1`, [
+      admin,
+    ]);
+    await send('patch', `/${id}`, { active: false }).expect(403);
+    await adminApi.database.admin.query(`UPDATE users SET status = 'active' WHERE id = $1`, [
+      admin,
+    ]);
+  });
+
+  it('changes nothing at all if one part is refused', async () => {
+    const id = await addUser();
+    const response = await send('patch', `/${id}`, {
+      roles: ['admin'],
+      email: 'ADMIN@example.test',
+    });
+    expect(response.body).toMatchObject({ errors: [{ field: 'body.email' }] });
+    expect(await stateOf(id)).toMatchObject({ roles: ['student'], sessions: 1 });
+  });
+
+  it('sends an invitation again, and only to someone who has not accepted', async () => {
+    const response = await send('post', '', {
+      email: 'late@example.test',
+      fullName: 'Late',
+      roles: ['student'],
+    }).expect(201);
+    const { id } = response.body as { id: string };
+    await send('post', `/${id}/invitations`).expect(204);
+    const [first, second] = (await emailsTo(id, adminApi)).map((sent) => tokenIn(sent.data.link));
+    const find = (token: string | undefined) =>
+      request(adminApi.server)
+        .post('/api/v1/auth/invitations/find')
+        .set('Origin', APP_ORIGIN)
+        .send({ token });
+    await find(first).expect(404);
+    await find(second).expect(200);
+    await send('post', `/${await addUser()}/invitations`).expect(404);
+  });
+
+  it('is for administrators only', async () => {
+    const id = await addUser();
+    for (const role of ['student', 'reviewer', 'course_lead', 'funder']) {
+      await send('get', '', undefined, role).expect(403);
+      await send('patch', `/${id}`, { active: false }, role).expect(403);
+      await send('post', `/${id}/invitations`, undefined, role).expect(403);
+    }
+  });
+});
+
+it('the first administrator can be invited once, without an email', async () => {
+  const fresh = await startTestApi({ realSessions: true });
+  const database = new Database(fresh.database.appUrl, 1, pino({ level: 'silent' }));
+  try {
+    const people = new PeopleService({ database, box, appOrigin: APP_ORIGIN });
+    const first = { email: 'first@example.test', fullName: 'First' };
+    const link = await people.inviteFirstAdmin(first);
+    expect(link).toMatch(/^http:\/\/localhost:3000\/invitation#[\w-]{43}$/);
+    await request(fresh.server)
+      .post('/api/v1/auth/invitations/accept')
+      .set('Origin', APP_ORIGIN)
+      .send({ token: tokenIn(link), password: PASSWORD })
+      .expect(204);
+    const { rows } = await fresh.database.admin.query('SELECT role FROM user_roles');
+    expect(rows).toEqual([{ role: 'admin' }]);
+    expect((await fresh.database.admin.query('SELECT id FROM email_outbox')).rows).toEqual([]);
+    await expect(
+      people.inviteFirstAdmin({ ...first, email: 'second@example.test' }),
+    ).rejects.toThrow('already an administrator');
+  } finally {
+    await database.close();
+    await fresh.close();
+  }
 });

@@ -9,6 +9,9 @@ export interface EmailTemplates {
   password_reset: { link: string };
   password_changed: { at: string };
   account_locked: { until: string };
+  /** `to` is where these go, instead of the address on the account. */
+  email_change: { to: string; link: string };
+  email_changed: { to: string };
 }
 
 /**
