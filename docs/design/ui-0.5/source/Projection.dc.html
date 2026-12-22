@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projection View</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=JetBrains+Mono:wght@400..800&amp;family=Source+Serif+4:opsz,wght@8..60,400..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ls" data-theme="{{theme}}" style="position: relative; min-height: 100vh; ">
+<div style="min-height: inherit; padding: 40px clamp(24px, 5vw, 80px) 48px; background: #060B18; display: flex; flex-direction: column; gap: 40px"><header style="display: flex; align-items: center; gap: 20px; font-size: 26px; line-height: 32px; font-weight: 650"><span style="flex: 1">Quadrat practice</span><span style="display: flex; align-items: center; gap: 14px"><span style="width: 16px; height: 16px; border-radius: 50%; background: var(--green-400)"></span>Participant 7 is sharing</span></header>
+<main style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 32px; max-width: 1240px"><h1 style="font-size: 30px; line-height: 40px; font-weight: 650; color: #C6D3E6; letter-spacing: 0">Place ten quadrats without bias</h1><ol style="display: flex; flex-direction: column; gap: 28px; font-size: 40px; line-height: 56px; font-weight: 600; letter-spacing: -.01em"><li style="display: flex; gap: 32px"><span class="num" style="color: var(--blue-300); width: 40px; flex-shrink: 0">1</span><span>Draw ten numbers between 0 and 100 from a random table, before leaving for the field.</span></li><li style="display: flex; gap: 32px"><span class="num" style="color: var(--blue-300); width: 40px; flex-shrink: 0">2</span><span>Walk the tape to each number. Toss a coin: heads is left, tails is right.</span></li><li style="display: flex; gap: 32px"><span class="num" style="color: var(--blue-300); width: 40px; flex-shrink: 0">3</span><span>If the point is under water, draw again and write down why.<span aria-hidden="true" style="display: inline-block; width: 4px; height: 44px; margin-left: 8px; vertical-align: -7px; background: var(--blue-300)"></span></span></li></ol></main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1600, "height": 900}}'>
+class Component extends DCLogic {
+
+renderVals() {
+return { theme: this.props.theme ?? 'dark', };
+}
+}
+</script>
+</body>
+</html>

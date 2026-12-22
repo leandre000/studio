@@ -1,0 +1,547 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-22T15:20:00Z"
+ },
+ "title": "RCIL Learning Studio screens",
+ "launch": {
+  "view": "canvas",
+  "page": "account"
+ },
+ "pages": [
+  {
+   "id": "account",
+   "name": "Sign in and account"
+  },
+  {
+   "id": "student",
+   "name": "My Studio, students"
+  },
+  {
+   "id": "staff",
+   "name": "Staff and live sessions"
+  },
+  {
+   "id": "learning",
+   "name": "Learning Space, staff only"
+  },
+  {
+   "id": "admin",
+   "name": "Admin"
+  },
+  {
+   "id": "public",
+   "name": "Public and funders"
+  },
+  {
+   "id": "controls",
+   "name": "Controls and states"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "account"
+  },
+  "TwoStep.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Two-step sign-in",
+   "expand": "fill",
+   "page": "account"
+  },
+  "PrivacyNotice.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Privacy notice",
+   "expand": "fill",
+   "page": "account"
+  },
+  "Invitation.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 390,
+   "h": 844,
+   "title": "Invitation, phone",
+   "page": "account"
+  },
+  "ForgotPassword.dc.html": {
+   "x": 470,
+   "y": 1020,
+   "w": 390,
+   "h": 844,
+   "title": "Reset password, phone",
+   "page": "account"
+  },
+  "ResetSent.dc.html": {
+   "x": 940,
+   "y": 1020,
+   "w": 390,
+   "h": 844,
+   "title": "Reset link sent, phone",
+   "page": "account"
+  },
+  "NewPassword.dc.html": {
+   "x": 1410,
+   "y": 1020,
+   "w": 390,
+   "h": 844,
+   "title": "New password, phone",
+   "page": "account"
+  },
+  "Settings.dc.html": {
+   "x": 1880,
+   "y": 1020,
+   "w": 1440,
+   "h": 1024,
+   "title": "Settings",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "account"
+  },
+  "SignInLight.dc.html": {
+   "x": 0,
+   "y": 2164,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in, light theme",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "account"
+  },
+  "Home.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1960,
+   "title": "Home",
+   "expand": "fill",
+   "page": "student"
+  },
+  "HomeLight.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1960,
+   "title": "Home, light theme",
+   "expand": "fill",
+   "page": "student"
+  },
+  "HomeFirstDay.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "Home, first day",
+   "expand": "fill",
+   "page": "student"
+  },
+  "HomePhone.dc.html": {
+   "x": 0,
+   "y": 2080,
+   "w": 390,
+   "h": 844,
+   "title": "Home, phone",
+   "is_interactive": true,
+   "page": "student"
+  },
+  "PathPhone.dc.html": {
+   "x": 470,
+   "y": 2080,
+   "w": 390,
+   "h": 960,
+   "title": "Learning path, phone",
+   "is_interactive": true,
+   "page": "student"
+  },
+  "PulsePhone.dc.html": {
+   "x": 940,
+   "y": 2080,
+   "w": 390,
+   "h": 844,
+   "title": "Pulse, phone",
+   "is_interactive": true,
+   "page": "student"
+  },
+  "VerifiedPhone.dc.html": {
+   "x": 1410,
+   "y": 2080,
+   "w": 390,
+   "h": 844,
+   "title": "Outcome verified, phone",
+   "page": "student"
+  },
+  "Journey.dc.html": {
+   "x": 0,
+   "y": 3160,
+   "w": 1440,
+   "h": 900,
+   "title": "Journey map",
+   "expand": "fill",
+   "page": "student"
+  },
+  "JourneyLight.dc.html": {
+   "x": 1520,
+   "y": 3160,
+   "w": 1440,
+   "h": 900,
+   "title": "Journey map, light theme",
+   "expand": "fill",
+   "page": "student"
+  },
+  "Course.dc.html": {
+   "x": 0,
+   "y": 4180,
+   "w": 1440,
+   "h": 1560,
+   "title": "Course page",
+   "expand": "fill",
+   "page": "student"
+  },
+  "CourseLight.dc.html": {
+   "x": 1520,
+   "y": 4180,
+   "w": 1440,
+   "h": 1560,
+   "title": "Course page, light theme",
+   "expand": "fill",
+   "page": "student"
+  },
+  "LiveSessions.dc.html": {
+   "x": 3040,
+   "y": 4180,
+   "w": 1440,
+   "h": 960,
+   "title": "Live sessions, student",
+   "expand": "fill",
+   "page": "student"
+  },
+  "Workbook.dc.html": {
+   "x": 0,
+   "y": 5860,
+   "w": 1440,
+   "h": 900,
+   "title": "Workbook",
+   "expand": "fill",
+   "page": "student"
+  },
+  "Evidence.dc.html": {
+   "x": 1520,
+   "y": 5860,
+   "w": 1440,
+   "h": 1080,
+   "title": "Evidence Board",
+   "expand": "fill",
+   "page": "student"
+  },
+  "Feedback.dc.html": {
+   "x": 3040,
+   "y": 5860,
+   "w": 1440,
+   "h": 900,
+   "title": "Feedback",
+   "expand": "fill",
+   "page": "student"
+  },
+  "Portfolio.dc.html": {
+   "x": 0,
+   "y": 7060,
+   "w": 1440,
+   "h": 1010,
+   "title": "Portfolio, paper ready",
+   "expand": "fill",
+   "page": "student"
+  },
+  "PublishChoice.dc.html": {
+   "x": 1520,
+   "y": 7060,
+   "w": 1440,
+   "h": 900,
+   "title": "Choose who can read it",
+   "expand": "fill",
+   "page": "student"
+  },
+  "OpsOverview.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 940,
+   "title": "Staff overview",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Queue.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Evidence queue",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "OpsFirstDay.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Staff overview, first day",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Cohort.dc.html": {
+   "x": 0,
+   "y": 1060,
+   "w": 1440,
+   "h": 900,
+   "title": "Cohort roster",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Student.dc.html": {
+   "x": 1520,
+   "y": 1060,
+   "w": 1440,
+   "h": 900,
+   "title": "Student profile",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Analytics.dc.html": {
+   "x": 3040,
+   "y": 1060,
+   "w": 1440,
+   "h": 960,
+   "title": "Analytics",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Builder.dc.html": {
+   "x": 0,
+   "y": 2140,
+   "w": 1440,
+   "h": 940,
+   "title": "Course and rubric builder",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Publications.dc.html": {
+   "x": 1520,
+   "y": 2140,
+   "w": 1440,
+   "h": 900,
+   "title": "Publication approvals",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "Reports.dc.html": {
+   "x": 3040,
+   "y": 2140,
+   "w": 1440,
+   "h": 900,
+   "title": "Reports",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "OpsLive.dc.html": {
+   "x": 0,
+   "y": 3200,
+   "w": 1440,
+   "h": 900,
+   "title": "Live sessions, staff",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "HostConsole.dc.html": {
+   "x": 1520,
+   "y": 3200,
+   "w": 1440,
+   "h": 900,
+   "title": "Host console",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "LiveStartPhone.dc.html": {
+   "x": 0,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Live session before sharing, phone",
+   "is_interactive": true,
+   "page": "staff"
+  },
+  "LivePhone.dc.html": {
+   "x": 470,
+   "y": 4220,
+   "w": 390,
+   "h": 844,
+   "title": "Live session, phone",
+   "is_interactive": true,
+   "page": "staff"
+  },
+  "Projection.dc.html": {
+   "x": 940,
+   "y": 4220,
+   "w": 1600,
+   "h": 900,
+   "title": "Projection View",
+   "expand": "fill",
+   "page": "staff"
+  },
+  "LearningSpace.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Learning Space, staff only",
+   "expand": "fill",
+   "page": "learning"
+  },
+  "Lesson.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Lesson, staff only",
+   "expand": "fill",
+   "page": "learning"
+  },
+  "Practice.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Practice cohort, staff only",
+   "expand": "fill",
+   "page": "learning"
+  },
+  "AdminPeople.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "People, admin",
+   "expand": "fill",
+   "page": "admin"
+  },
+  "AdminAudit.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Audit log, admin",
+   "expand": "fill",
+   "page": "admin"
+  },
+  "AdminSettings.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings, admin",
+   "expand": "fill",
+   "page": "admin"
+  },
+  "Impact.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1330,
+   "title": "Impact, funders",
+   "expand": "fill",
+   "page": "public"
+  },
+  "PublicPaper.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1310,
+   "title": "Published paper, public",
+   "expand": "fill",
+   "page": "public"
+  },
+  "PublicPortfolio.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1210,
+   "title": "Portfolio, public",
+   "expand": "fill",
+   "page": "public"
+  },
+  "Controls.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2380,
+   "title": "Controls and states",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "controls"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "TwoStep.dc.html",
+  "PrivacyNotice.dc.html",
+  "Invitation.dc.html",
+  "ForgotPassword.dc.html",
+  "ResetSent.dc.html",
+  "NewPassword.dc.html",
+  "Settings.dc.html",
+  "SignInLight.dc.html",
+  "Home.dc.html",
+  "HomeLight.dc.html",
+  "HomeFirstDay.dc.html",
+  "HomePhone.dc.html",
+  "PathPhone.dc.html",
+  "PulsePhone.dc.html",
+  "VerifiedPhone.dc.html",
+  "Journey.dc.html",
+  "JourneyLight.dc.html",
+  "Course.dc.html",
+  "CourseLight.dc.html",
+  "LiveSessions.dc.html",
+  "Workbook.dc.html",
+  "Evidence.dc.html",
+  "Feedback.dc.html",
+  "Portfolio.dc.html",
+  "PublishChoice.dc.html",
+  "OpsOverview.dc.html",
+  "Queue.dc.html",
+  "OpsFirstDay.dc.html",
+  "Cohort.dc.html",
+  "Student.dc.html",
+  "Analytics.dc.html",
+  "Builder.dc.html",
+  "Publications.dc.html",
+  "Reports.dc.html",
+  "OpsLive.dc.html",
+  "HostConsole.dc.html",
+  "LiveStartPhone.dc.html",
+  "LivePhone.dc.html",
+  "Projection.dc.html",
+  "LearningSpace.dc.html",
+  "Lesson.dc.html",
+  "Practice.dc.html",
+  "AdminPeople.dc.html",
+  "AdminAudit.dc.html",
+  "AdminSettings.dc.html",
+  "Impact.dc.html",
+  "PublicPaper.dc.html",
+  "PublicPortfolio.dc.html",
+  "Controls.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

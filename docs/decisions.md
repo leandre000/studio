@@ -1,0 +1,42 @@
+# Decisions and assumptions
+
+## OI-07: No AI provider chosen (22 December 2026)
+
+**Status:** recorded. Owner: CTO.
+
+**Decision.** RCIL Learning Studio v1.x has no AI feature and no AI provider has been chosen. Nothing in the documents commits RCIL to a provider, a model, or a cost.
+
+**What exists.** One internal interface, `AiGateway`, with a disabled adapter that returns `AI_DISABLED`. All flags are off, no AI host can be reached, and no AI account exists (FR-AIR-001 to 007, TDB 5.11, journey J23).
+
+**What must be decided before any AI feature is proposed**
+
+1. Which provider, and where it processes and stores data.
+2. Whether student work may be sent to it, with what consent, and whether counsel agrees (OI-01).
+3. Who pays, and the monthly limit.
+4. Which tasks it may do. It may never verify, approve, publish, or message students (FR-AIR-004).
+
+**How to change this.** Raise a change request (TDB Appendix D) and write an ADR.
+
+## Build choices, Phase 0 (22 December 2026)
+
+Each of these can be changed. They differ from the documents or fill a gap in them.
+
+**Node 24 and Next.js 16, not Node 22 and Next.js 15.** Security releases for Next.js 15 end on 31 January 2027, before the pilot. Node 22 follows on 30 April 2027.
+
+**TypeScript 6, not 7.** The lint rules we rely on (typescript-eslint 8) do not support TypeScript 7 yet. Move up when they do.
+
+**Semgrep in place of CodeQL.** CodeQL on a private repository needs a paid GitHub plan. Semgrep runs in the same place and costs nothing.
+
+**No branch protection yet.** GitHub Free does not offer it on private repositories. Until the plan changes, nobody pushes to `main` directly, and nothing merges unless CI is green. If the repository moves to a paid plan, require a pull request, the two CI jobs and signed commits, and block force pushes.
+
+**No local file storage yet.** The documents name MinIO, but its public Docker image has been withdrawn. Nothing stores files before Phase 1, so the replacement is chosen then. It must speak the S3 protocol, as Cloudflare R2 does.
+
+**The API cannot read password hashes, authenticator secrets or token hashes.** The database refuses, even for administrators. The sign-in steps will use a few narrow database functions instead.
+
+**A `system` role for background jobs.** Row-level security needs to know who is asking, and a job has no person behind it. Jobs identify themselves as `system`, which only reaches the tables a job needs. No person can be given this role.
+
+**Emails wait in the outbox encrypted.** Invitation and reset emails contain working links. The documents require those links to be stored only as hashes, so the queued copy is encrypted, then cleared once sent.
+
+**Course leads cannot edit courses yet.** The permission table says a course lead edits their "own course", but no table records which course that is. Only administrators can write course content until the course builder is designed in Phase 3.
+
+**Tables brought forward.** `consents` and `user_prefs` move from Phase 1 to Phase 0, because the privacy notice and the settings screen need them.
