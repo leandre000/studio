@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components and the API's sign-in are here. The web app comes next.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, the API's sign-in and the account screens are here. The student and staff portals come next.
 
 ## Start in five minutes
 
@@ -15,11 +15,14 @@ pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the 
 pnpm check       # format, lint, types, unused code, tests
 pnpm first-admin --email you@example.org --name "Your name"   # prints a link to choose a password
 pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json
+pnpm dev:web     # http://localhost:3000, in a second terminal
 ```
 
 `pnpm run reset` wipes the local database and sets it up again. `pnpm db:rollback` reverses the latest migration. After changing a migration, run `pnpm db:types` so the API's queries match the tables.
 
 The component tests need a browser once: `pnpm --filter @studio/ui exec playwright install chromium`.
+
+`pnpm e2e` builds the API and web app, then walks through signing in as a person would, at desktop and phone size. It uses the development ports, so stop `dev:api` and `dev:web` first.
 
 The tests start their own PostgreSQL in Docker. To use a server you already have, set `TEST_DATABASE_ADMIN_URL` to an administrator URL. Each run creates and drops its own database.
 
@@ -28,10 +31,12 @@ The tests start their own PostgreSQL in Docker. To use a server you already have
 | Folder                      | What it holds                                                                                                           |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`                  | The API. Every route is declared with `@Endpoint`, which sets who may call it, what it accepts and how it is documented |
+| `apps/web`                  | The website. Pages are in `app`, and only talk to the API through `lib/api.ts`                                          |
 | `packages/ui`               | Colours, type, controls and display parts. `pnpm storybook` shows them in both themes                                   |
 | `packages/shared`           | Roles, permissions, error codes and other values the API and web app share                                              |
 | `packages/config`           | Shared TypeScript and ESLint settings                                                                                   |
 | `db`                        | SQL migrations, seeds, and the tests that prove who can read what                                                       |
+| `e2e`                       | Journeys through the whole system in a real browser                                                                     |
 | `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt                                                         |
 | `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code                                                        |
 | `docs/decisions.md`         | Choices made while building, with reasons                                                                               |

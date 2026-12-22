@@ -1,0 +1,92 @@
+import { expect, type Page } from '@playwright/test';
+import { generate } from 'otplib';
+import { Pool } from 'pg';
+import type { Role } from '@studio/shared';
+import { hashPassword } from '../../apps/api/src/identity/passwords.ts';
+import { SecretBox } from '../../apps/api/src/secret-box.ts';
+import { APP_ORIGIN, ENCRYPTION_KEY } from '../settings.ts';
+
+export const PASSWORD = 'ten quadrats by the river';
+
+const database = new Pool({ connectionString: process.env['DATABASE_URL_E2E_ADMIN'], max: 1 });
+const box = new SecretBox([['e2e', ENCRYPTION_KEY]]);
+
+export interface Person {
+  id: string;
+  email: string;
+  fullName: string;
+}
+
+const newPerson = (fullName: string): Person => {
+  const id = crypto.randomUUID();
+  return { id, fullName, email: `${id}@example.test` };
+};
+
+/** Someone who already has an account. */
+export async function addPerson(role: Role): Promise<Person> {
+  const person = newPerson('Aline Uwase');
+  await database.query(
+    `INSERT INTO users (id, email, full_name, password_hash, status) VALUES ($1, $2, $3, $4, 'active')`,
+    [person.id, person.email, person.fullName, await hashPassword(PASSWORD)],
+  );
+  await database.query('INSERT INTO user_roles VALUES ($1, $2)', [person.id, role]);
+  return person;
+}
+
+/** The link in the newest email queued for an address, as nothing is really sent. */
+export async function newestLinkFor(email: string): Promise<string> {
+  const { rows } = await database.query<{ id: string; payload_enc: Buffer }>(
+    `SELECT o.id, payload_enc FROM email_outbox o JOIN users u ON u.id = user_id
+     WHERE u.email = $1 ORDER BY o.created_at DESC LIMIT 1`,
+    [email],
+  );
+  const [row] = rows;
+  if (!row) throw new Error(`Nothing was queued for ${email}`);
+  return (JSON.parse(box.open(row.payload_enc, row.id)) as { link: string }).link;
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** What an authenticator app shows. Each code works once, so later ones need a later step. */
+export const codeFor = (secret: string, step = 0): Promise<string> =>
+  generate({ secret, epoch: Math.floor(Date.now() / 1000) + step * 30 });
+
+/** From the set-up screen to saved recovery codes. */
+export async function setUpTwoStep(page: Page): Promise<{ secret: string; codes: string[] }> {
+  await expect(page.getByRole('heading', { name: 'Add two-step sign-in' })).toBeVisible();
+  await page.getByText('Cannot scan it?').click();
+  const shown = await page.locator('details p').last().textContent();
+  const secret = (shown ?? '').replaceAll(' ', '');
+  await page.getByLabel('6-digit code').fill(await codeFor(secret, -1));
+  await page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  const codes = await page.getByRole('listitem').allTextContents();
+  await page.getByRole('button', { name: 'I have saved them, continue' }).click();
+  return { secret, codes };
+}
+
+export async function acceptPrivacy(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Your work stays yours' })).toBeVisible();
+  await page.getByRole('button', { name: /^Accept and/ }).click();
+}
+
+export const expectHome = (page: Page, person: Person) =>
+  expect(page.getByRole('heading', { name: `Hello, ${person.fullName}` })).toBeVisible();
+
+/** Invites someone as an administrator would, and returns them with their link. */
+export async function invite(admin: Page, fullName: string): Promise<Person & { link: string }> {
+  const person = newPerson(fullName);
+  const session = await admin.request.get('/api/v1/auth/session');
+  const { csrfToken } = (await session.json()) as { csrfToken: string };
+  const answer = await admin.request.post('/api/v1/users', {
+    headers: { Origin: APP_ORIGIN, 'X-CSRF-Token': csrfToken },
+    data: { email: person.email, fullName, roles: ['student'] },
+  });
+  expect(answer.ok()).toBe(true);
+  return { ...person, link: await newestLinkFor(person.email) };
+}

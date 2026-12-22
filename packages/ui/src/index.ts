@@ -6,6 +6,7 @@ export * from './card.tsx';
 export * from './choice.tsx';
 export * from './data-table.tsx';
 export * from './dialog.tsx';
+export { Field } from './field.tsx';
 export * from './guide-orb.tsx';
 export * from './input.tsx';
 export * from './placeholder.tsx';

@@ -10,6 +10,12 @@ export const MFA_REQUIRED_ROLES = [
   'admin',
 ] as const satisfies readonly Role[];
 
+/**
+ * The privacy notice people are shown. Change it whenever the text changes, and everyone is
+ * asked again. It stays a draft until the notice is approved (OI-01, OI-03).
+ */
+export const PRIVACY_NOTICE_VERSION = 'draft-1';
+
 /** Roles a person can hold for a cohort in `staff_cohorts`. */
 export const COHORT_STAFF_ROLES = ['reviewer', 'course_lead'] as const satisfies readonly Role[];
 

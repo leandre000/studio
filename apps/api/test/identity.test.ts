@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Role } from '@studio/shared';
+import { PRIVACY_NOTICE_VERSION, type Role } from '@studio/shared';
 import { generate } from 'otplib';
 import { pino } from 'pino';
 import request from 'supertest';
@@ -470,6 +470,27 @@ describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
     expect((await reset(admin, lost.id)).status).toBe(204);
     expect((await theirs.send('get', '/session')).status).toBe(401);
     expect(await stateOf(await signedIn(lost.email))).toBe('set_up');
+  });
+});
+
+describe('[NFR-CMP-001] the privacy notice', () => {
+  const accepted = async (browser: Browser) =>
+    ((await browser.send('get', '/session')).body as { privacyAccepted: boolean }).privacyAccepted;
+
+  it('is accepted once, for the version that was shown', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    expect(await accepted(browser)).toBe(false);
+    const old = await browser.send('post', '/privacy/accept', { version: 'an older one' });
+    expect(old.status).toBe(400);
+    for (let i = 0; i < 2; i++) {
+      const answer = await browser.send('post', '/privacy/accept', {
+        version: PRIVACY_NOTICE_VERSION,
+      });
+      expect(answer.status).toBe(204);
+    }
+    expect(await accepted(await signedIn(email))).toBe(true);
+    expect(await run('SELECT kind FROM consents WHERE user_id = $1', [id])).toHaveLength(1);
   });
 });
 

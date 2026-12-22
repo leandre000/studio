@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+@import '@studio/ui/styles.css';
+
+/* The illustrated landscape: night in the dark theme, day in the light one. */
+:root,
+[data-theme='dark'] {
+  --sky: linear-gradient(180deg, #141b45 0%, #1b2f6b 55%, #2b4c94 100%);
+  --star: rgb(255 255 255 / 0.75);
+  --cloud: rgb(255 255 255 / 0.1);
+  --h1a: #234e8c;
+  --h1b: #2a5c9f;
+  --h2a: #5b3cc4;
+  --h2b: #6a4ad6;
+  --h3a: #1676b4;
+  --h3b: #1b86c9;
+  --t1: #22d3ee;
+  --t2: #9b7bf5;
+  --trunk: #0f2748;
+  --wall: #eaf6ff;
+  --roof: #8fb8ff;
+  --water: #12b5d9;
+  --shine: rgb(255 255 255 / 0.45);
+}
+[data-theme='light'] {
+  --sky: linear-gradient(180deg, #9cdcff 0%, #d3f0ff 70%, #effaff 100%);
+  --star: transparent;
+  --cloud: #ffffff;
+  --h1a: #a9d8f7;
+  --h1b: #bde3fb;
+  --h2a: #b49af6;
+  --h2b: #c4b0fa;
+  --h3a: #4dbdf2;
+  --h3b: #6bcbf7;
+  --t1: #1899d6;
+  --t2: #7c3aed;
+  --trunk: #33507c;
+  --wall: #ffffff;
+  --roof: #3b3f8f;
+  --water: #22c3e6;
+  --shine: rgb(255 255 255 / 0.7);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-link: var(--link);
+  --color-line: var(--glass-border);
+  --color-ok: var(--st-verified);
+  --background-image-sky: var(--sky);
+}
+
+.code-box {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-control);
+  background: var(--field-bg);
+  font: 700 26px/1 var(--font-mono);
+}
+.code-box[data-invalid] {
+  border-color: var(--st-revision);
+}
+:focus + * > .code-box[data-next] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.privacy-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-hero);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}

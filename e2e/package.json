@@ -1,0 +1,20 @@
+{
+  "name": "@studio/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
+    "@studio/config": "workspace:*",
+    "@studio/db": "workspace:*",
+    "@studio/shared": "workspace:*",
+    "@types/pg": "8.23.1",
+    "otplib": "13.6.0",
+    "pg": "8.23.1"
+  }
+}

@@ -1,10 +1,11 @@
 import { Controller, Inject, Req, Res } from '@nestjs/common';
-import { ROLES } from '@studio/shared';
+import { PRIVACY_NOTICE_VERSION, ROLES } from '@studio/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Database } from '../database.ts';
 import { Endpoint, type RateLimit } from '../endpoint.ts';
 import { inputOf } from '../endpoint.guard.ts';
+import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import { callerOf } from '../request-context.ts';
 import { IdentityService, type Origin } from './identity.service.ts';
@@ -18,7 +19,7 @@ const PER_ADDRESS: RateLimit = { by: 'address', limit: 300, windowSeconds: 15 * 
 /** The browser may keep the cookie this long. The server ends sessions sooner. */
 export const COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-const email = z.email().max(254);
+const email = z.email('Type an address like name@example.org').max(254);
 const token = z.string().length(43);
 
 const signIn = z.strictObject({ email, password: z.string().min(1).max(256) });
@@ -26,6 +27,7 @@ const forgot = z.strictObject({ email });
 const linkOnly = z.strictObject({ token });
 const choosePassword = z.strictObject({ token, password: newPassword });
 const changeEmail = z.strictObject({ email, password: z.string().min(1).max(256) });
+const privacyNotice = z.strictObject({ version: z.literal(PRIVACY_NOTICE_VERSION) });
 const sessionId = z.strictObject({ id: z.uuid() });
 
 const invitation = z.object({
@@ -41,6 +43,8 @@ const currentSession = z.object({
   csrfToken: z.string(),
   /** What is left of signing in: enter a code, or set up two-step sign-in first. */
   mfa: z.enum(['done', 'verify', 'set_up']),
+  /** Whether the current privacy notice has been accepted. */
+  privacyAccepted: z.boolean(),
 });
 const sessionList = z.object({
   sessions: z.array(
@@ -189,14 +193,50 @@ export class AuthController {
   })
   async session(@Req() request: Request): Promise<z.infer<typeof currentSession>> {
     const { identity, session, mfa } = callerOf(request);
-    const user = await this.#database.as(identity, (trx) =>
+    const { accepted, ...user } = await this.#database.as(identity, (trx) =>
       trx
         .selectFrom('users')
-        .select(['id', 'email', 'full_name as fullName'])
-        .where('id', '=', identity.userId)
+        .leftJoin('consents', (join) =>
+          join
+            .onRef('consents.user_id', '=', 'users.id')
+            .on('kind', '=', 'privacy_notice')
+            .on('document_version', '=', PRIVACY_NOTICE_VERSION),
+        )
+        .select(['users.id', 'email', 'full_name as fullName', 'accepted_at as accepted'])
+        .where('users.id', '=', identity.userId)
         .executeTakeFirstOrThrow(),
     );
-    return { user, roles: identity.roles, csrfToken: session.csrfToken, mfa };
+    return {
+      user,
+      roles: identity.roles,
+      csrfToken: session.csrfToken,
+      mfa,
+      privacyAccepted: accepted !== null,
+    };
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/auth/privacy/accept',
+    summary: 'Accept the privacy notice, naming the version that was shown',
+    access: 'signed-in',
+    body: privacyNotice,
+  })
+  async acceptPrivacy(@Req() request: Request): Promise<void> {
+    const { version } = inputOf(request, 'body', privacyNotice);
+    const { identity } = callerOf(request);
+    await this.#database.as(identity, (trx) =>
+      trx
+        .insertInto('consents')
+        .values({
+          id: newId(),
+          user_id: identity.userId,
+          kind: 'privacy_notice',
+          document_version: version,
+        })
+        .onConflict((conflict) => conflict.doNothing())
+        .execute(),
+    );
   }
 
   @Endpoint({

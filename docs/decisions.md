@@ -70,3 +70,13 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The first administrator is made from the command line.** `pnpm first-admin` prints a link once, and refuses when there is already an administrator.
 
 **Changing an email address needs the password, and tells the old address.** The documents ask only for the new address to be verified. If the new address already has an account, the person is not told, but an administrator is.
+
+**The privacy notice is marked as a draft.** The screen shows the four promises from the approved design. The approved screen also links to a full notice, which nobody has written yet, so that link is left out. Each acceptance records which version was shown. When the final text is approved (OI-01, OI-03), `PRIVACY_NOTICE_VERSION` changes and everyone is asked again.
+
+**Setting up two-step sign-in is a new screen.** The approved designs show entering a code, but not the first set-up or the recovery codes. Both follow the same look. The square to scan is drawn in the browser, so the secret in it is not sent anywhere.
+
+**The six code boxes are one text box.** They look like the approved screen. Pasting, filling in from the phone and screen readers all work better with a single box.
+
+**The leaked password line does not show a tick while typing.** The approved screen shows "Not found in known leaks" already ticked. The check runs when the form is sent, so the line says that instead.
+
+**Form and data libraries wait for the first screen that needs them.** The documents name React Hook Form and TanStack Query. The account screens have one or two fields each, and the API already checks them and says what is wrong.

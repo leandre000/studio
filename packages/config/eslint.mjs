@@ -51,6 +51,7 @@ export default tseslint.config(
     extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  { files: ['apps/web/public/*.js'], languageOptions: { globals: globals.browser } },
   {
     // Flags every typed lookup by key. Strict index checks in TypeScript cover the real risk.
     rules: { 'security/detect-object-injection': 'off' },

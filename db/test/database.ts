@@ -11,6 +11,7 @@ const PASSWORDS = { migrator: 'test-migrator', app: 'test-app', readonly: 'test-
 export interface TestDatabase {
   migratorUrl: string;
   appUrl: string;
+  adminUrl: string;
   /** Superuser. For arranging data, never for checking access. */
   admin: Pool;
   app: Pool;
@@ -57,6 +58,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return {
     migratorUrl: urlFor(DATABASE_ROLES.migrator, PASSWORDS.migrator),
     appUrl,
+    adminUrl: urlFor(),
     admin,
     app,
     drop: async () => {
