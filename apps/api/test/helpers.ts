@@ -6,7 +6,7 @@ import { pino, type Logger } from 'pino';
 import { ROLES, type Role } from '@studio/shared';
 import type { CallerReader } from '../src/endpoint.guard.ts';
 import type { fetchAllowed } from '../src/egress.ts';
-import { createApp } from '../src/app.ts';
+import { createApp } from '../src/create-app.ts';
 import { loadConfig } from '../src/config.ts';
 
 export interface TestApi {

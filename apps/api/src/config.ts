@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const flag = z.stringbool({ truthy: ['true'], falsy: ['false'] });
 
+/** Hosts store a setting that was left out as an empty one. */
+const optionalText = z
+  .string()
+  .optional()
+  .transform((text) => text?.trim() || undefined);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(0).max(65535).default(4000),
@@ -15,11 +21,13 @@ const schema = z.object({
   }),
   /**
    * Keys for values encrypted in the database, as `name:key,name:key` with 32-byte
-   * base64 keys. The first encrypts; the rest only read older values.
+   * base64 keys. The first encrypts; the rest only read older values. A key with no name is
+   * called `main`.
    */
   ENCRYPTION_KEYS: z.string().transform((text, context) =>
     text.split(',').map((pair) => {
-      const [name = '', key = ''] = pair.split(':');
+      // A host can make a random key, but not give it a name.
+      const [name = '', key = ''] = pair.includes(':') ? pair.split(':') : ['main', pair];
       const bytes = Buffer.from(key, 'base64');
       if (!/^\w{1,20}$/.test(name) || bytes.length !== 32) {
         context.addIssue('Each one must be a name, a colon and 32 bytes in base64');
@@ -27,6 +35,15 @@ const schema = z.object({
       return [name, bytes] as const;
     }),
   ),
+  /** Emails wait in the queue until there is one. */
+  RESEND_API_KEY: optionalText,
+  /** Resend's own test address. It reaches only the owner of the Resend account. */
+  EMAIL_FROM: z.string().default('RCIL Learning Studio <onboarding@resend.dev>'),
+  /** Who is invited when the API starts and there is no administrator yet. */
+  FIRST_ADMIN_EMAIL: optionalText.pipe(z.email().optional()),
+  FIRST_ADMIN_NAME: z.string().min(1).default('Administrator'),
+  /** The commit that is running, set when deploying. */
+  RELEASE: optionalText,
   /** How many proxies sit in front of the API, so the client address can be trusted. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).default(0),
   LIVE_ENABLED: flag.default(false),

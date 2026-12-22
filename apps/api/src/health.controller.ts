@@ -1,10 +1,17 @@
 import { Controller, Inject, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
+import type { Config } from './config.ts';
 import { Database } from './database.ts';
 import { Endpoint } from './endpoint.ts';
+import { CONFIG } from './tokens.ts';
 
-const health = z.object({ status: z.literal('ok'), db: z.enum(['ok', 'waking']) });
+const health = z.object({
+  status: z.literal('ok'),
+  db: z.enum(['ok', 'waking']),
+  /** The commit that is running, so a deployment can tell when it is live. */
+  version: z.string(),
+});
 type Health = z.infer<typeof health>;
 
 const PING_WAIT_MS = 2_000;
@@ -13,9 +20,11 @@ const PING_WAIT_MS = 2_000;
 @Controller()
 export class HealthController {
   readonly #database: Database;
+  readonly #version: string;
 
-  constructor(@Inject(Database) database: Database) {
+  constructor(@Inject(Database) database: Database, @Inject(CONFIG) config: Config) {
     this.#database = database;
+    this.#version = config.RELEASE ?? 'local';
   }
 
   @Endpoint({
@@ -26,7 +35,7 @@ export class HealthController {
     response: health,
   })
   async healthz(): Promise<Health> {
-    return { status: 'ok', db: await this.#databaseState() };
+    return this.#health(await this.#databaseState());
   }
 
   @Endpoint({
@@ -39,7 +48,11 @@ export class HealthController {
   async readyz(@Res({ passthrough: true }) response: Response): Promise<Health> {
     const db = await this.#databaseState();
     if (db !== 'ok') response.status(503);
-    return { status: 'ok', db };
+    return this.#health(db);
+  }
+
+  #health(db: Health['db']): Health {
+    return { status: 'ok', db, version: this.#version };
   }
 
   async #databaseState(): Promise<Health['db']> {

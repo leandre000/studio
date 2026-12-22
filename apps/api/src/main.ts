@@ -1,5 +1,7 @@
+// Vercel starts the file that imports Nest, and runs it as it is.
+import '@nestjs/core';
 import { pino } from 'pino';
-import { createApp } from './app.ts';
+import { createApp } from './create-app.ts';
 import { loadConfig } from './config.ts';
 
 const config = loadConfig(process.env);

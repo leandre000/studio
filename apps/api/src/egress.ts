@@ -4,6 +4,8 @@
 export const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   // Has this password leaked? (TDB 5.2)
   'api.pwnedpasswords.com',
+  // Sends the emails.
+  'api.resend.com',
 ]);
 
 /** The only way out over HTTP. A lint rule stops other code from using `fetch` directly. */

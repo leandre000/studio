@@ -39,6 +39,7 @@ The tests start their own PostgreSQL in Docker. To use a server you already have
 | `e2e`                       | Journeys through the whole system in a real browser                                                                     |
 | `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt                                                         |
 | `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code                                                        |
+| `docs/infra.md`, `runbooks` | The test site, its secrets, and what to do when something goes wrong                                                    |
 | `docs/decisions.md`         | Choices made while building, with reasons                                                                               |
 | `docs/DECISIONS-PENDING.md` | Choices still waiting for a named owner                                                                                 |
 

@@ -956,3 +956,27 @@ it('the first administrator can be invited once, without an email', async () => 
     await fresh.close();
   }
 });
+
+it('the first administrator is emailed once, and again only if the invitation expires', async () => {
+  const fresh = await startTestApi({ realSessions: true });
+  const database = new Database(fresh.database.appUrl, 1, pino({ level: 'silent' }));
+  try {
+    const people = new PeopleService({ database, box, appOrigin: APP_ORIGIN });
+    const first = { email: 'first@example.test', fullName: 'First' };
+    const emails = async () =>
+      (await fresh.database.admin.query('SELECT id FROM email_outbox')).rows.length;
+    await people.ensureFirstAdmin(first);
+    await people.ensureFirstAdmin(first);
+    expect(await emails()).toBe(1);
+    await fresh.database.admin.query('UPDATE invitations SET expires_at = now()');
+    await people.ensureFirstAdmin(first);
+    expect(await emails()).toBe(2);
+    await fresh.database.admin.query(`UPDATE users SET status = 'active'`);
+    await fresh.database.admin.query('UPDATE invitations SET expires_at = now()');
+    await people.ensureFirstAdmin({ ...first, email: 'second@example.test' });
+    expect(await emails()).toBe(2);
+  } finally {
+    await database.close();
+    await fresh.close();
+  }
+});
