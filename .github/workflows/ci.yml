@@ -54,6 +54,18 @@ jobs:
         env:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm test
+      - run: pnpm build
+      - name: Database types match the migrations
+        env:
+          DATABASE_URL_ADMIN: postgres://postgres:ci@localhost:5432/postgres
+          DATABASE_URL_MIGRATOR: postgres://studio_migrator:ci@localhost:5432/postgres
+          DATABASE_URL: postgres://studio_app:ci@localhost:5432/postgres
+          DATABASE_URL_READONLY: postgres://studio_readonly:ci@localhost:5432/postgres
+        run: |
+          pnpm db:bootstrap
+          pnpm db:migrate
+          pnpm db:types
+          git diff --exit-code db/src/types.ts
 
   supply-chain:
     name: Secrets, dependencies, code scan

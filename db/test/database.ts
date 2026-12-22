@@ -9,6 +9,7 @@ const PASSWORDS = { migrator: 'test-migrator', app: 'test-app', readonly: 'test-
 
 export interface TestDatabase {
   migratorUrl: string;
+  appUrl: string;
   /** Superuser. For arranging data, never for checking access. */
   admin: Pool;
   app: Pool;
@@ -45,12 +46,11 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   await bootstrapRoles(urlFor(), PASSWORDS);
 
   const admin = new Pool({ connectionString: urlFor(), max: 2 });
-  const app = new Pool({
-    connectionString: urlFor(DATABASE_ROLES.app, PASSWORDS.app),
-    max: 2,
-  });
+  const appUrl = urlFor(DATABASE_ROLES.app, PASSWORDS.app);
+  const app = new Pool({ connectionString: appUrl, max: 2 });
   return {
     migratorUrl: urlFor(DATABASE_ROLES.migrator, PASSWORDS.migrator),
+    appUrl,
     admin,
     app,
     drop: async () => {

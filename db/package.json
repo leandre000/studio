@@ -9,7 +9,8 @@
     "migrate:down": "node --env-file-if-exists=../.env scripts/migrate.ts down",
     "seed": "node --env-file-if-exists=../.env scripts/seed.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "types": "node --env-file-if-exists=../.env scripts/generate-types.ts"
   },
   "dependencies": {
     "node-pg-migrate": "9.0.1",
@@ -19,6 +20,13 @@
     "@studio/config": "workspace:*",
     "@studio/shared": "workspace:*",
     "@testcontainers/postgresql": "12.2.3",
-    "@types/pg": "8.23.1"
+    "@types/pg": "8.23.1",
+    "kysely": "0.29.10",
+    "kysely-codegen": "0.20.0"
+  },
+  "exports": {
+    ".": "./src/types.ts",
+    "./testing": "./test/database.ts",
+    "./migrations": "./src/migrations.ts"
   }
 }

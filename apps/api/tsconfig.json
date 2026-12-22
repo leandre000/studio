@@ -1,0 +1,10 @@
+{
+  "extends": "@studio/config/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "experimentalDecorators": true,
+    "erasableSyntaxOnly": false
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["dist"]
+}

@@ -1,0 +1,94 @@
+import { Module, type INestApplication, type Type } from '@nestjs/common';
+import { DiscoveryModule, NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+import type { Config } from './config.ts';
+import { Database } from './database.ts';
+import { EndpointGuard, type IdentityReader } from './endpoint.guard.ts';
+import { HealthController } from './health.controller.ts';
+import { buildOpenApi, listEndpoints } from './openapi.ts';
+import { OpenApiController } from './openapi.controller.ts';
+import { ProblemFilter } from './problem.filter.ts';
+import { RateLimits } from './rate-limits.ts';
+import { requestContext } from './request-context.ts';
+import { API_DOCUMENT, CONFIG } from './tokens.ts';
+
+@Module({})
+class AppModule {}
+
+export interface AppParts {
+  config: Config;
+  logger: Logger;
+  /** Until the identity module arrives, nobody is signed in. */
+  readIdentity?: IdentityReader;
+  /** Extra controllers, for tests. */
+  controllers?: Type[];
+}
+
+const BODY_LIMIT = '256kb';
+
+export async function createApp({
+  config,
+  logger,
+  readIdentity = () => Promise.resolve(null),
+  controllers = [],
+}: AppParts): Promise<INestApplication> {
+  const database = new Database(config.DATABASE_URL, config.DATABASE_POOL_MAX, logger);
+  let document: object | undefined;
+
+  const app = await NestFactory.create<NestExpressApplication>(
+    {
+      module: AppModule,
+      imports: [DiscoveryModule],
+      controllers: [HealthController, OpenApiController, ...controllers],
+      providers: [
+        { provide: CONFIG, useValue: config },
+        { provide: Database, useValue: database },
+        {
+          provide: API_DOCUMENT,
+          useValue: () => (document ??= buildOpenApi(listEndpoints(app))),
+        },
+      ],
+    },
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest documents a plain object here
+    { logger: false, bodyParser: false, abortOnError: false },
+  );
+
+  app.set('trust proxy', config.TRUSTED_PROXIES);
+  app.set('query parser', 'simple');
+  app.disable('x-powered-by');
+  app.use(requestContext(logger));
+  app.use(
+    helmet({
+      // The API returns data, never pages, so a browser may load nothing from it.
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      strictTransportSecurity: { maxAge: 63_072_000, includeSubDomains: true, preload: true },
+    }),
+  );
+  app.use(
+    (
+      _request: unknown,
+      response: { setHeader: (k: string, v: string) => void },
+      next: () => void,
+    ) => {
+      // Answers can hold personal work, so nothing between here and the browser keeps a copy.
+      response.setHeader('Cache-Control', 'no-store');
+      next();
+    },
+  );
+  app.useBodyParser('json', { limit: BODY_LIMIT });
+  app.useGlobalFilters(new ProblemFilter(logger));
+  app.useGlobalGuards(new EndpointGuard(readIdentity, new RateLimits()));
+  app.enableShutdownHooks();
+  app.getHttpServer().once('close', () => void database.close());
+
+  await app.init();
+  listEndpoints(app);
+  return app;
+}
