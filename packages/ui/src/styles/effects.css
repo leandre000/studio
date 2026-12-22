@@ -7,8 +7,12 @@
   transition-duration: 0.01ms !important;
   backdrop-filter: none !important;
 }
-[data-effects='reduced'] .s-btn:hover {
+[data-effects='reduced'] :is(.s-btn, .s-card--lifted):hover {
   transform: none;
+}
+/* The bounce becomes a short colour fade (TDB 3.13, rule 5). */
+[data-effects='reduced'] .s-nav__item {
+  transition-duration: var(--dur-fast) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -18,7 +22,10 @@
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
-  .s-btn:hover {
+  :is(.s-btn, .s-card--lifted):hover {
     transform: none;
+  }
+  .s-nav .s-nav__item {
+    transition-duration: var(--dur-fast) !important;
   }
 }

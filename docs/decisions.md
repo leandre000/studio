@@ -44,3 +44,5 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Buttons need a reason to be off.** `disabledReason` replaces the usual `disabled`, so the reason is always written beside the control. Controls that are off can still be reached by keyboard and screen readers.
 
 **Tailwind arrives with the web app.** The controls use plain CSS built on the colour and type names, so they look the same wherever they are used. Tailwind will read those same names for page layout.
+
+**Tables draw every row for now.** The documents ask for a table that draws only the rows on screen. The first tables are short lists of people, so that comes with the first long list.
