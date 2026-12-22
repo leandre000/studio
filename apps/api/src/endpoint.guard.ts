@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { can } from '@studio/shared';
 import type { Request } from 'express';
@@ -5,10 +6,9 @@ import type { z } from 'zod';
 import { ENDPOINT, type EndpointOptions } from './endpoint.ts';
 import { Problem, type FieldError } from './problem.ts';
 import type { RateLimits } from './rate-limits.ts';
-import { contextOf, type Identity } from './request-context.ts';
+import { contextOf, type Caller } from './request-context.ts';
 
-/** Finds out who is asking. The identity module supplies the real one. */
-export type IdentityReader = (request: Request) => Promise<Identity | null>;
+export type CallerReader = (request: Request) => Promise<Caller | null>;
 
 const validated = new WeakMap<Request, Record<Part, unknown>>();
 const PARTS = ['params', 'query', 'body'] as const;
@@ -16,11 +16,13 @@ type Part = (typeof PARTS)[number];
 
 /** Checks every request in a fixed order: who, how often, allowed or not, well formed or not. */
 export class EndpointGuard implements CanActivate {
-  readonly #readIdentity: IdentityReader;
+  readonly #readCaller: CallerReader;
+  readonly #appOrigin: string;
   readonly #rateLimits: RateLimits;
 
-  constructor(readIdentity: IdentityReader, rateLimits: RateLimits) {
-    this.#readIdentity = readIdentity;
+  constructor(readCaller: CallerReader, rateLimits: RateLimits, appOrigin: string) {
+    this.#readCaller = readCaller;
+    this.#appOrigin = appOrigin;
     this.#rateLimits = rateLimits;
   }
 
@@ -29,16 +31,25 @@ export class EndpointGuard implements CanActivate {
     const endpoint = Reflect.getMetadata(ENDPOINT, execution.getHandler()) as EndpointOptions;
     const context = contextOf(request);
     context.route = (request.route as { path: string }).path;
-    context.identity = await this.#readIdentity(request);
+    const changes = endpoint.method !== 'GET';
+    // Browsers always say which site a change comes from, and pages cannot fake it.
+    if (changes && request.get('origin') !== this.#appOrigin) throw new Problem('FORBIDDEN');
+    const caller = await this.#readCaller(request);
+    context.caller = caller;
 
     await this.#rateLimits.check(`${endpoint.method} ${context.route}`, endpoint.rateLimits ?? [], {
-      userId: context.identity?.userId,
+      userId: caller?.identity.userId,
+      email: typedEmail(request.body),
       address: request.ip ?? 'unknown',
     });
 
     if (endpoint.access !== 'public') {
-      if (!context.identity) throw new Problem('AUTH_REQUIRED');
-      if (endpoint.access !== 'signed-in' && !can(context.identity.roles, endpoint.access)) {
+      if (!caller) throw new Problem('AUTH_REQUIRED');
+      if (changes && !matchesCsrf(caller.session.csrfToken, request.get('x-csrf-token'))) {
+        throw new Problem('FORBIDDEN');
+      }
+      if (caller.mfaPending && !endpoint.beforeMfa) throw new Problem('AUTH_MFA_REQUIRED');
+      if (endpoint.access !== 'signed-in' && !can(caller.identity.roles, endpoint.access)) {
         throw new Problem('FORBIDDEN');
       }
     }
@@ -46,6 +57,17 @@ export class EndpointGuard implements CanActivate {
     validated.set(request, parse(request, endpoint));
     return true;
   }
+}
+
+function matchesCsrf(expected: string, given: string | undefined): boolean {
+  const [a, b] = [Buffer.from(expected), Buffer.from(given ?? '')];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Read before the input is checked, so that wrong input counts too. */
+function typedEmail(body: unknown): string | undefined {
+  const email = (body as { email?: unknown } | undefined)?.email;
+  return typeof email === 'string' ? email.toLowerCase().slice(0, 254) : undefined;
 }
 
 function parse(request: Request, endpoint: EndpointOptions): Record<Part, unknown> {

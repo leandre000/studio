@@ -147,8 +147,8 @@ describe('the gates in front of a future provider', () => {
 });
 
 describe('calls to other hosts', () => {
-  it('allows none yet', () => {
-    expect([...ALLOWED_HOSTS]).toEqual([]);
+  it('allows only the leaked password check', () => {
+    expect([...ALLOWED_HOSTS]).toEqual(['api.pwnedpasswords.com']);
   });
 
   it.each([

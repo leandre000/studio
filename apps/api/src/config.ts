@@ -13,6 +13,20 @@ const schema = z.object({
   APP_ORIGIN: z.url({ protocol: /^https?$/ }).refine((url) => new URL(url).origin === url, {
     error: 'Use the origin only, such as https://studio.example, with no path or final slash',
   }),
+  /**
+   * Keys for values encrypted in the database, as `name:key,name:key` with 32-byte
+   * base64 keys. The first encrypts; the rest only read older values.
+   */
+  ENCRYPTION_KEYS: z.string().transform((text, context) =>
+    text.split(',').map((pair) => {
+      const [name = '', key = ''] = pair.split(':');
+      const bytes = Buffer.from(key, 'base64');
+      if (!/^\w{1,20}$/.test(name) || bytes.length !== 32) {
+        context.addIssue('Each one must be a name, a colon and 32 bytes in base64');
+      }
+      return [name, bytes] as const;
+    }),
+  ),
   /** How many proxies sit in front of the API, so the client address can be trusted. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).default(0),
   LIVE_ENABLED: flag.default(false),

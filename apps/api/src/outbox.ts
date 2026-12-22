@@ -1,0 +1,33 @@
+import type { DB } from '@studio/db';
+import type { Transaction } from 'kysely';
+import { newId } from './ids.ts';
+import type { SecretBox } from './secret-box.ts';
+
+/** What each email needs to be written. Links in here work, so they are encrypted. */
+export interface EmailTemplates {
+  invitation: { link: string };
+  password_reset: { link: string };
+  password_changed: { at: string };
+  account_locked: { until: string };
+}
+
+/**
+ * Queues an email in the same transaction as the change it is about, so neither can
+ * happen without the other. Sending comes with the email service.
+ */
+export async function queueEmail<T extends keyof EmailTemplates>(
+  trx: Transaction<DB>,
+  box: SecretBox,
+  email: { userId: string; template: T; data: EmailTemplates[T] },
+): Promise<void> {
+  const id = newId();
+  await trx
+    .insertInto('email_outbox')
+    .values({
+      id,
+      user_id: email.userId,
+      template: email.template,
+      payload_enc: box.seal(JSON.stringify(email.data), id),
+    })
+    .execute();
+}

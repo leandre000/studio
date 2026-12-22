@@ -25,7 +25,7 @@ async function describeSchema(): Promise<string[]> {
     SELECT format('policy %s %s %s %s %s', tablename, policyname, cmd, qual, with_check)
       FROM pg_policies WHERE schemaname = 'public'
     UNION ALL
-    SELECT format('function %s', p.oid::regprocedure) FROM pg_proc p
+    SELECT format('function %s %s', p.oid::regprocedure, p.proacl) FROM pg_proc p
       WHERE pronamespace = 'public'::regnamespace
     UNION ALL
     SELECT format('grant %s %s %s', table_name, grantee, privilege_type)

@@ -14,8 +14,11 @@ import type { z } from 'zod';
 const METHODS = { GET: Get, POST: Post, PUT: Put, PATCH: Patch, DELETE: Delete } as const;
 
 export interface RateLimit {
-  /** `account` falls back to the address when nobody is signed in. */
-  by: 'account' | 'address';
+  /**
+   * `account` falls back to the address when nobody is signed in. `email` counts the
+   * address typed into the form, for endpoints used before signing in.
+   */
+  by: 'account' | 'address' | 'email';
   limit: number;
   windowSeconds: number;
 }
@@ -26,6 +29,8 @@ export interface EndpointOptions {
   summary: string;
   /** Who may call it: anyone, anyone signed in, or holders of a permission. */
   access: 'public' | 'signed-in' | Permission;
+  /** Also open to staff who still have to finish two-step sign-in. */
+  beforeMfa?: true;
   params?: z.ZodObject;
   query?: z.ZodObject;
   body?: z.ZodType;

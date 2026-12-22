@@ -8,8 +8,8 @@ import { z } from 'zod';
 import { Database } from '../src/database.ts';
 import { inputOf } from '../src/endpoint.guard.ts';
 import { Endpoint } from '../src/endpoint.ts';
-import { contextOf } from '../src/request-context.ts';
-import { startTestApi, userIdFor, type TestApi } from './helpers.ts';
+import { callerOf } from '../src/request-context.ts';
+import { APP_ORIGIN, startTestApi, userIdFor, type TestApi } from './helpers.ts';
 
 const body = z.strictObject({ name: z.string().min(1), when: z.iso.datetime() });
 const params = z.strictObject({ id: z.uuid() });
@@ -55,7 +55,7 @@ class SampleController {
     response: z.object({ id: z.uuid(), student: z.boolean() }),
   })
   async me(@Req() req: Request): Promise<unknown> {
-    return this.#database.as(contextOf(req).identity, async (trx) => {
+    return this.#database.as(callerOf(req).identity, async (trx) => {
       const { rows } = await sql`
         SELECT app_user_id() AS id, app_has_role('student') AS student`.execute(trx);
       return rows[0];
@@ -117,7 +117,10 @@ describe('health', () => {
 
 describe('input', () => {
   it('accepts what the endpoint describes', async () => {
-    const response = await request(api.server).post(`/api/v1/samples/${id}?limit=5`).send(good);
+    const response = await request(api.server)
+      .post(`/api/v1/samples/${id}?limit=5`)
+      .set('Origin', APP_ORIGIN)
+      .send(good);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ name: 'Quadrat 4' });
   });
@@ -128,7 +131,10 @@ describe('input', () => {
     ['an unknown query parameter', '?sort=name', good, 'query'],
     ['a value over the limit', '?limit=500', good, 'query.limit'],
   ])('refuses %s', async (_, query, input, field) => {
-    const response = await request(api.server).post(`/api/v1/samples/${id}${query}`).send(input);
+    const response = await request(api.server)
+      .post(`/api/v1/samples/${id}${query}`)
+      .set('Origin', APP_ORIGIN)
+      .send(input);
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ field }] });
   });
@@ -139,7 +145,11 @@ describe('input', () => {
 
   it('refuses broken JSON and very large bodies', async () => {
     const send = (text: string) =>
-      request(api.server).post(`/api/v1/samples/${id}`).type('json').send(text);
+      request(api.server)
+        .post(`/api/v1/samples/${id}`)
+        .set('Origin', APP_ORIGIN)
+        .type('json')
+        .send(text);
     expect((await send('{"name":')).body).toMatchObject({ code: 'VALIDATION_FAILED' });
     expect((await send(JSON.stringify({ name: 'x'.repeat(300_000) }))).status).toBe(400);
   });

@@ -7,13 +7,19 @@ import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
 import type { Config } from './config.ts';
 import { Database } from './database.ts';
-import { EndpointGuard, type IdentityReader } from './endpoint.guard.ts';
+import { EndpointGuard, type CallerReader } from './endpoint.guard.ts';
+import { fetchAllowed } from './egress.ts';
+import { AuthController } from './identity/auth.controller.ts';
+import { IdentityService } from './identity/identity.service.ts';
+import { leakCheck } from './identity/passwords.ts';
+import { UsersController } from './identity/users.controller.ts';
 import { HealthController } from './health.controller.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
 import { OpenApiController } from './openapi.controller.ts';
 import { ProblemFilter } from './problem.filter.ts';
 import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
+import { SecretBox } from './secret-box.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
 
 @Module({})
@@ -22,8 +28,10 @@ class AppModule {}
 export interface AppParts {
   config: Config;
   logger: Logger;
-  /** Until the identity module arrives, nobody is signed in. */
-  readIdentity?: IdentityReader;
+  /** Finds out who is asking, for tests that do not sign in. */
+  readCaller?: CallerReader;
+  /** Reaches other hosts, for tests that must not. */
+  fetcher?: typeof fetchAllowed;
   /** Extra controllers, for tests. */
   controllers?: Type[];
 }
@@ -33,20 +41,35 @@ const BODY_LIMIT = '256kb';
 export async function createApp({
   config,
   logger,
-  readIdentity = () => Promise.resolve(null),
+  readCaller,
+  fetcher = fetchAllowed,
   controllers = [],
 }: AppParts): Promise<INestApplication> {
   const database = new Database(config.DATABASE_URL, config.DATABASE_POOL_MAX, logger);
+  const identity = new IdentityService({
+    database,
+    box: new SecretBox(config.ENCRYPTION_KEYS),
+    isLeaked: leakCheck(logger, fetcher),
+    appOrigin: config.APP_ORIGIN,
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
     {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [HealthController, OpenApiController, AiController, ...controllers],
+      controllers: [
+        HealthController,
+        OpenApiController,
+        AiController,
+        AuthController,
+        UsersController,
+        ...controllers,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
+        { provide: IdentityService, useValue: identity },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,
@@ -87,7 +110,9 @@ export async function createApp({
   );
   app.useBodyParser('json', { limit: BODY_LIMIT });
   app.useGlobalFilters(new ProblemFilter(logger));
-  app.useGlobalGuards(new EndpointGuard(readIdentity, new RateLimits()));
+  app.useGlobalGuards(
+    new EndpointGuard(readCaller ?? identity.readCaller, new RateLimits(), config.APP_ORIGIN),
+  );
   app.enableShutdownHooks();
   app.getHttpServer().once('close', () => void database.close());
 

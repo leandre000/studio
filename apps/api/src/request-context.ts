@@ -8,9 +8,17 @@ export interface Identity {
   roles: Role[];
 }
 
+/** Someone signed in, and the session they are using. */
+export interface Caller {
+  identity: Identity;
+  session: { id: string; csrfToken: string };
+  /** Staff who have not finished two-step sign-in. They can do almost nothing yet. */
+  mfaPending: boolean;
+}
+
 export interface RequestContext {
   traceId: string;
-  identity: Identity | null;
+  caller: Caller | null;
   /** Route pattern, such as `/api/v1/users/:id`. Never the real URL, which can hold tokens. */
   route: string | null;
 }
@@ -23,10 +31,19 @@ export function contextOf(request: Request): RequestContext {
   return context;
 }
 
+/** Who is asking. The guard has already refused anyone else, unless the endpoint is public. */
+export function callerOf(request: Request): Caller;
+export function callerOf(request: Request, needed: 'optional'): Caller | null;
+export function callerOf(request: Request, needed?: 'optional'): Caller | null {
+  const { caller } = contextOf(request);
+  if (!caller && needed !== 'optional') throw new Error('This endpoint must not be public');
+  return caller;
+}
+
 /** Gives each request a trace ID and writes one log line when it ends (TDB 5.8). */
 export function requestContext(logger: Logger) {
   return (request: Request, response: Response, next: NextFunction): void => {
-    const context: RequestContext = { traceId: randomUUID(), identity: null, route: null };
+    const context: RequestContext = { traceId: randomUUID(), caller: null, route: null };
     contexts.set(request, context);
     response.setHeader('X-Trace-Id', context.traceId);
 
@@ -35,7 +52,7 @@ export function requestContext(logger: Logger) {
       logger.info(
         {
           traceId: context.traceId,
-          userId: context.identity?.userId,
+          userId: context.caller?.identity.userId,
           method: request.method,
           route: context.route ?? 'unmatched',
           status: response.statusCode,
