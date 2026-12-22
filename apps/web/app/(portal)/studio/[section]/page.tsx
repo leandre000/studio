@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { EmptySection } from '../../../../components/empty-section.tsx';
 import { findSection } from '../../../../lib/portals.ts';
 
-type Props = PageProps<'/studio/[section]'>;
+interface Props {
+  params: Promise<{ section: string }>;
+}
 
 const sectionOf = async ({ params }: Props) => findSection(`/studio/${(await params).section}`);
 
