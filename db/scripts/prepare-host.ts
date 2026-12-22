@@ -29,6 +29,8 @@ await bootstrapRoles(admin.href, {
 });
 const applied = await migrate(addressOf(migrator).href, 'up');
 await runSeed(addressOf(migrator).href, 'reference');
+// The only hosted site is for testing. Leave this out of production (TDB 4.6).
+await runSeed(addressOf(migrator).href, 'demo');
 console.log(applied.length > 0 ? `Applied: ${applied.join(', ')}` : 'Nothing to migrate.');
 
 const appAddress = addressOf(app);

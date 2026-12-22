@@ -1,15 +1,17 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
-import { migrate } from '@studio/db/migrations';
+import { migrate, runSeed } from '@studio/db/migrations';
 import { createTestDatabase } from '@studio/db/testing';
 import { serveHttps } from './https.ts';
 import { API_PORT, APP_ORIGIN, ENCRYPTION_KEY } from './settings.ts';
 
-/** Starts the built API on an empty, migrated database, and HTTPS. Returns how to stop it again. */
+/** Starts the built API on a new database with the demo courses, and HTTPS. Returns how to stop it again. */
 export default async function startApi(): Promise<() => Promise<void>> {
   const database = await createTestDatabase();
   await migrate(database.migratorUrl, 'up');
+  await runSeed(database.migratorUrl, 'reference');
+  await runSeed(database.migratorUrl, 'demo');
 
   // Tests inherit these too, to reach the database and make the first administrator.
   Object.assign(process.env, {

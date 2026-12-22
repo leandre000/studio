@@ -8,6 +8,8 @@ import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
 import type { Config } from './config.ts';
+import { CoursesController } from './courses/courses.controller.ts';
+import { CoursesService } from './courses/courses.service.ts';
 import { EmailSender } from './email/sender.ts';
 import { Database } from './database.ts';
 import { EndpointGuard, type CallerReader } from './endpoint.guard.ts';
@@ -83,6 +85,7 @@ export async function createApp({
         MfaController,
         ProfileController,
         UsersController,
+        CoursesController,
         ...controllers,
       ],
       providers: [
@@ -91,6 +94,7 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
+        { provide: CoursesService, useValue: new CoursesService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,
@@ -156,7 +160,6 @@ export async function createApp({
       logger.error({ err: error }, 'could not invite the first administrator');
     });
   }
-  sender.wake();
   sender.wake();
   listEndpoints(app);
   return app;

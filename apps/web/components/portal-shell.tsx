@@ -8,7 +8,14 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { showAppearance } from '../lib/appearance.ts';
 import { useSessionHere } from '../lib/hooks.ts';
-import { isPortalPage, portalFor, settingsOf, visibleGroups, type Portal } from '../lib/portals.ts';
+import {
+  isPortalPage,
+  portalFor,
+  sectionHrefOf,
+  settingsOf,
+  visibleGroups,
+  type Portal,
+} from '../lib/portals.ts';
 import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
 import { Logo } from './logo.tsx';
@@ -25,7 +32,8 @@ const pagesOf = (session: Session): string[] => {
 const belongsHere = (session: Session, here: string) => {
   if (nextPage(session) !== portalFor(session.roles).home) return false;
   // An address that does not exist stays, so that the page can say so.
-  return pagesOf(session).includes(here) || !isPortalPage(here);
+  const section = sectionHrefOf(here);
+  return pagesOf(session).includes(section) || !isPortalPage(section);
 };
 
 /** The frame around every portal page: who is signed in, and how to get around. */
@@ -75,7 +83,7 @@ interface FrameProps {
 }
 
 function RailLinks({ portal, session }: Omit<FrameProps, 'children'>) {
-  const here = usePathname();
+  const here = sectionHrefOf(usePathname());
   return visibleGroups(portal, session.roles).map(({ title, sections }) => (
     <div key={title ?? ''} className="flex shrink-0 gap-1 md:flex-col">
       {title && <p className="s-small s-muted hidden px-3 pt-4 pb-1 md:block">{title}</p>}
@@ -115,7 +123,7 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
 
 /** A floating rail, and on a phone the round bar at the bottom (TDB 3.13, rule 5). */
 function StudentFrame({ portal, session, children }: FrameProps) {
-  const here = usePathname();
+  const here = sectionHrefOf(usePathname());
   const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
   const items = portal.groups
     .flatMap((group) => group.sections)

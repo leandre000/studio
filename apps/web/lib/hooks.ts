@@ -41,6 +41,33 @@ export function useContinue(): () => Promise<void> {
   }, [router]);
 }
 
+/**
+ * What the API has under this key. `undefined` until it answers. `load` has to stay the
+ * same function between renders.
+ */
+export function useLoaded<T>(
+  load: (key: string) => Promise<T>,
+  key: string,
+): { data: T | undefined; error: ApiError | undefined } {
+  const [answer, setAnswer] = useState<{ key: string; data?: T; error?: ApiError }>();
+  useEffect(() => {
+    let isCurrent = true;
+    load(key)
+      .then((data) => {
+        if (isCurrent) setAnswer({ key, data });
+      })
+      .catch((problem: unknown) => {
+        if (isCurrent) setAnswer({ key, error: asApiError(problem) });
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [load, key]);
+  // An answer for the page before this one does not count.
+  const current = answer?.key === key ? answer : undefined;
+  return { data: current?.data, error: current?.error };
+}
+
 const isNextStep = (session: Session, here: string) => nextPage(session) === here;
 
 /** The session, on pages that need one. Sends people elsewhere if they do not belong here. */

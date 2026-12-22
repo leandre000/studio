@@ -246,5 +246,9 @@ export const findSection = (href: string): Section | undefined =>
     (section) => section.href === href,
   );
 
+/** A course is part of the journey, for the menu and for who may open it. */
+export const sectionHrefOf = (href: string): string =>
+  href.startsWith('/studio/courses/') ? '/studio/journey' : href;
+
 export const isPortalPage = (href: string): boolean =>
   findSection(href) !== undefined || PORTALS.some((portal) => settingsOf(portal) === href);

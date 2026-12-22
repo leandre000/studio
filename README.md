@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, sign-in, settings and the empty student and staff portals are here. `docs/phase-0-exit.md` says what is left.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, sign-in, settings and the student and staff portals are here. `docs/phase-0-exit.md` says what is left. Phase 1 (the student's side) has started with the course pages.
 
 ## Start in five minutes
 
@@ -11,7 +11,7 @@ You need Node 24, Docker, and pnpm (run `corepack enable` once, or `npm install 
 ```sh
 pnpm install
 cp .env.example .env
-pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the six courses
+pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the six courses and demo content
 pnpm check       # format, lint, types, unused code, tests
 pnpm first-admin --email you@example.org --name "Your name"   # prints a link to choose a password
 pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json

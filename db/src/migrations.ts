@@ -27,7 +27,7 @@ export async function migrate(
 }
 
 /** `reference` runs in every environment. Demo and sandbox data come in later phases. */
-export async function runSeed(databaseUrl: string, name: 'reference'): Promise<void> {
+export async function runSeed(databaseUrl: string, name: 'reference' | 'demo'): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- `name` is a fixed list
   const sql = await readFile(new URL(`../seeds/${name}.sql`, import.meta.url), 'utf8');
   const client = new Client({ connectionString: databaseUrl });

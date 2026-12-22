@@ -21,6 +21,8 @@
   --roof: #8fb8ff;
   --water: #12b5d9;
   --shine: rgb(255 255 255 / 0.45);
+  --mapedge: rgb(10 16 32 / 0.45);
+  --disc: #23335f;
 }
 [data-theme='light'] {
   --sky: linear-gradient(180deg, #9cdcff 0%, #d3f0ff 70%, #effaff 100%);
@@ -39,6 +41,8 @@
   --roof: #3b3f8f;
   --water: #22c3e6;
   --shine: rgb(255 255 255 / 0.7);
+  --mapedge: rgb(20 70 120 / 0.28);
+  --disc: #ddf0fd;
 }
 
 @theme inline {
@@ -121,4 +125,66 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--r-hero);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* The six courses: a list on small screens, places along a road on wide ones. */
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+.stop-disc {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 6px solid #8aa0c4;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--mapedge);
+}
+.stop[data-open] .stop-disc {
+  border-color: var(--blue-500);
+}
+.stop-lock {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #8aa0c4;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.stop-label {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  line-height: 20px;
+}
+@media (min-width: 1280px) {
+  .stop-place {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: 170px;
+    transform: translate(-50%, -66px);
+  }
+  .stop {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+  .stop-disc {
+    width: 132px;
+    height: 132px;
+  }
 }
