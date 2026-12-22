@@ -14,6 +14,7 @@
     "@studio/db": "workspace:*",
     "@studio/shared": "workspace:*",
     "@types/pg": "8.23.1",
+    "lighthouse": "13.9.1",
     "otplib": "13.6.0",
     "pg": "8.23.1"
   }

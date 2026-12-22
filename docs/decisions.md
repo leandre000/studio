@@ -88,3 +88,5 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The settings screen shows only what works.** Calm mode and the weekly goal arrive with the writing ring in Phase 1, and notification choices with notifications. The approved screen shows a town beside each device. That would need a location service, so the screen shows when the device was last used instead.
 
 **The theme is also remembered in the browser.** The account keeps the choice. The copy in the browser only stops a flash of the wrong theme while the page loads.
+
+**Speed and size are checked with Lighthouse inside the browser tests.** The student home needs someone signed in, which Lighthouse CI on its own does not do. Lighthouse cannot measure INP without a person tapping, so total blocking time under 200 ms stands in for it. The tests use HTTPS with HTTP/2, as the host does. Over HTTP/1.1 the same page took 2.8 s to show its main content, over the 2.5 s budget, against 2.0 s over HTTP/2.

@@ -22,7 +22,7 @@ pnpm dev:web     # http://localhost:3000, in a second terminal
 
 The component tests need a browser once: `pnpm --filter @studio/ui exec playwright install chromium`.
 
-`pnpm e2e` builds the API and web app, then walks through signing in as a person would, at desktop and phone size. It uses the development ports, so stop `dev:api` and `dev:web` first.
+`pnpm e2e` builds the API and web app, then walks through signing in as a person would, in Chromium, Firefox and Safari's engine, then checks speed and size. It uses the development ports, so stop `dev:api` and `dev:web` first. It needs `openssl`, and the browsers once: `pnpm --filter @studio/e2e exec playwright install`. For a quick run, add `--project desktop`.
 
 The tests start their own PostgreSQL in Docker. To use a server you already have, set `TEST_DATABASE_ADMIN_URL` to an administrator URL. Each run creates and drops its own database.
 

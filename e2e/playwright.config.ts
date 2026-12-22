@@ -1,7 +1,16 @@
 import { defineConfig } from '@playwright/test';
-import { APP_ORIGIN } from './settings.ts';
+import { APP_ORIGIN, WEB_PORT } from './settings.ts';
 
 const isCi = Boolean(process.env['CI']);
+
+const BUDGETS = '**/budgets.spec.ts';
+const DESKTOP = { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' } as const;
+const PHONE = {
+  viewport: { width: 390, height: 844 },
+  colorScheme: 'light',
+  hasTouch: true,
+  isMobile: true,
+} as const;
 
 export default defineConfig({
   testDir: 'tests',
@@ -9,22 +18,22 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCi,
   reporter: isCi ? [['github'], ['list']] : 'list',
-  use: { baseURL: APP_ORIGIN, trace: 'retain-on-failure' },
+  use: { baseURL: APP_ORIGIN, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' } },
+    { name: 'desktop', testIgnore: BUDGETS, use: DESKTOP },
+    { name: 'phone', testIgnore: BUDGETS, use: PHONE },
+    { name: 'firefox', testIgnore: BUDGETS, use: { ...DESKTOP, browserName: 'firefox' } },
+    { name: 'safari', testIgnore: BUDGETS, use: { ...PHONE, browserName: 'webkit' } },
+    // Alone and last, so that other tests do not slow it down.
     {
-      name: 'phone',
-      use: {
-        viewport: { width: 390, height: 844 },
-        colorScheme: 'light',
-        hasTouch: true,
-        isMobile: true,
-      },
+      name: 'budgets',
+      testMatch: BUDGETS,
+      dependencies: ['desktop', 'phone', 'firefox', 'safari'],
     },
   ],
   webServer: {
     command: 'pnpm --filter @studio/web start',
-    url: `${APP_ORIGIN}/sign-in`,
+    url: `http://localhost:${WEB_PORT}/sign-in`,
     reuseExistingServer: false,
   },
 });
