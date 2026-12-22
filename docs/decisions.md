@@ -138,3 +138,5 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Submit, the evidence panel and feedback are not on the writing page yet.** They come with the parts they belong to.
 
 **PostgreSQL 18 instead of 16.** The Neon project chosen for the test site runs 18, and Neon cannot change the version of a project. Local work and the checks on GitHub use 18 too, so that they test what is really used.
+
+**`hast-util-sanitize` cleans what students write, not `sanitize-html`.** Vercel does not let an older-style package load a newer-style one, which `sanitize-html` does, so the API could not start there. Its older versions have known security holes. The list of what is allowed is the same, and so are the tests with attacks. The browser tests now run the API under the same restriction as Vercel.
