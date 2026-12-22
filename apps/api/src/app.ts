@@ -3,6 +3,8 @@ import { DiscoveryModule, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import { AiController } from './ai/ai.controller.ts';
+import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
 import type { Config } from './config.ts';
 import { Database } from './database.ts';
 import { EndpointGuard, type IdentityReader } from './endpoint.guard.ts';
@@ -41,10 +43,11 @@ export async function createApp({
     {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [HealthController, OpenApiController, ...controllers],
+      controllers: [HealthController, OpenApiController, AiController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
+        { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,
           useValue: () => (document ??= buildOpenApi(listEndpoints(app))),

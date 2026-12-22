@@ -46,3 +46,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Tailwind arrives with the web app.** The controls use plain CSS built on the colour and type names, so they look the same wherever they are used. Tailwind will read those same names for page layout.
 
 **Tables draw every row for now.** The documents ask for a table that draws only the rows on screen. The first tables are short lists of people, so that comes with the first long list.
+
+**The AI gateway has gates but no counters.** The main switch, the list of roles per capability and the person's own choice are checked, and each request would be written to the audit log. Three things come with the first approved provider, because nothing can be counted or checked before then: rate limits and the cost cap, the consent flag on each piece of evidence, and removing names from text.
+
+**The API may call no outside host yet.** `apps/api/src/egress.ts` holds the list, and it is empty. A lint rule and a test keep to it. Whether the hosting platform can also block other hosts is checked when the staging site is set up (step 6).
