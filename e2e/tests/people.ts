@@ -88,6 +88,8 @@ export async function setUpTwoStep(page: Page): Promise<{ secret: string; codes:
 export async function acceptPrivacy(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Your work stays yours' })).toBeVisible();
   await page.getByRole('button', { name: /^Accept and/ }).click();
+  // The app moves on by itself, which would cut off a page the test opens meanwhile.
+  await page.waitForURL((url) => url.pathname !== '/privacy');
 }
 
 export const expectStudentHome = (page: Page, person: Person) =>
