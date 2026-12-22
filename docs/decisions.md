@@ -136,3 +136,5 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Unsent text stays on the device after signing out.** Deleting it could lose writing that never got online. The studio only shows it to the student whose section it is. Someone who knows how to look inside the browser of a shared computer could still find it, so this is a choice to confirm.
 
 **Submit, the evidence panel and feedback are not on the writing page yet.** They come with the parts they belong to.
+
+**PostgreSQL 18 instead of 16.** The Neon project chosen for the test site runs 18, and Neon cannot change the version of a project. Local work and the checks on GitHub use 18 too, so that they test what is really used.

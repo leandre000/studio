@@ -18,12 +18,12 @@ export interface TestDatabase {
   drop: () => Promise<void>;
 }
 
-/** An empty PostgreSQL 16 database, from TEST_DATABASE_ADMIN_URL or a container. */
+/** An empty PostgreSQL 18 database, from TEST_DATABASE_ADMIN_URL or a container. */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const configuredUrl = process.env['TEST_DATABASE_ADMIN_URL'];
   const container = configuredUrl
     ? undefined
-    : await new PostgreSqlContainer('postgres:16-alpine').start();
+    : await new PostgreSqlContainer('postgres:18-alpine').start();
   const serverUrl = configuredUrl ?? container?.getConnectionUri() ?? '';
   const name = `test_${randomUUID().replaceAll('-', '')}`;
 
