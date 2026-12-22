@@ -1,0 +1,41 @@
+name: Nightly backup
+
+# An encrypted copy, restored every night to prove that it works.
+# See docs/runbooks/restore-from-backup.md.
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    name: Back up and test the copy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Back up
+        run: |
+          if [[ -z $DATABASE_URL_ADMIN || -z $BACKUP_PASSPHRASE ]]; then
+            echo '::warning::No backup was made. Add DATABASE_URL_ADMIN and BACKUP_PASSPHRASE as repository secrets.'
+            exit 0
+          fi
+          scripts/backup.sh "$RUNNER_TEMP/backup"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-backup
+          path: ${{ runner.temp }}/backup
+          if-no-files-found: ignore
+          retention-days: 30

@@ -36,6 +36,9 @@ const takenEmail = () =>
     errors: [{ field: 'body.email', message: 'This address already has an account' }],
   });
 
+/** Acts before there is anybody. */
+const INSTALLER: Identity = { userId: '', roles: ['admin'] };
+
 /** Accounts as administrators manage them, and changing an email address (FR-ADM-003). */
 export class PeopleService {
   readonly #database: Database;
@@ -100,13 +103,34 @@ export class PeopleService {
    * command. Refuses once there is an administrator.
    */
   async inviteFirstAdmin(person: { email: string; fullName: string }): Promise<string> {
-    const installer: Identity = { userId: '', roles: ['admin'] };
-    const exists = await this.#database.as(installer, (trx) =>
+    const exists = await this.#database.as(INSTALLER, (trx) =>
       trx.selectFrom('user_roles').select('user_id').where('role', '=', 'admin').executeTakeFirst(),
     );
     if (exists) throw new Error('There is already an administrator, who can invite others');
-    return (await this.#createAccount(installer, { ...person, roles: ['admin'] }, undefined, false))
+    return (await this.#createAccount(INSTALLER, { ...person, roles: ['admin'] }, undefined, false))
       .link;
+  }
+
+  /**
+   * For a new installation nobody can run commands on. Emails the invitation, and a new one
+   * at a later start if it expired unused. Does nothing once there is an administrator.
+   */
+  async ensureFirstAdmin(person: { email: string; fullName: string }): Promise<void> {
+    const { rows } = await this.#database.as(INSTALLER, (trx) =>
+      sql<{ id: string; waiting: boolean }>`
+        SELECT u.id,
+               u.status <> 'invited' OR EXISTS (
+                 SELECT FROM invitations i WHERE i.user_id = u.id AND i.expires_at > now()
+                                             AND i.revoked_at IS NULL) AS waiting
+          FROM users u JOIN user_roles r ON r.user_id = u.id
+         WHERE r.role = 'admin'`.execute(trx),
+    );
+    const [first] = rows;
+    if (!first) {
+      await this.#createAccount(INSTALLER, { ...person, roles: ['admin'] }, undefined, true);
+    } else if (rows.length === 1 && !first.waiting) {
+      await this.renewInvitation(INSTALLER, first.id, undefined);
+    }
   }
 
   async #createAccount(
@@ -157,7 +181,7 @@ export class PeopleService {
       });
       await writeAudit(trx, {
         action: 'users.invited_again',
-        actorId: admin.userId,
+        actorId: admin.userId || null,
         target: { type: 'user', id: userId },
         address,
       });

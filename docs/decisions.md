@@ -90,3 +90,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The theme is also remembered in the browser.** The account keeps the choice. The copy in the browser only stops a flash of the wrong theme while the page loads.
 
 **Speed and size are checked with Lighthouse inside the browser tests.** The student home needs someone signed in, which Lighthouse CI on its own does not do. Lighthouse cannot measure INP, because it does not tap anything. A second test taps and types on a slowed-down page and measures it. The tests use HTTPS with HTTP/2, as the host does. Over HTTP/1.1 the same page took 2.8 s to show its main content, over the 2.5 s budget, against 2.0 s over HTTP/2.
+
+**The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions in Phase 2 need connections that stay open, so this has to be looked at again then. `docs/infra.md` describes the set-up.
+
+**Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
+
+**Emails are sent after the answer, by whichever request put them in the queue.** There is no worker that runs all the time. An email that failed is tried again the next time somebody uses the site, once its waiting time is over.
+
+**Emails come from Resend's test address until there is a domain.** It delivers only to the owner of the Resend account. The first administrator is therefore invited at that address.
+
+**Backups are kept in GitHub for now, encrypted.** The documents name Cloudflare R2, which needs another account. Each backup is restored into an empty database before the run counts as successful. Real data needs a second storage provider (C14).
+
+**The test database is allowed to sleep.** Keeping it awake would use up the free hours.

@@ -32,6 +32,18 @@ describe('loadConfig', () => {
     },
   );
 
+  it('takes a random key from the host, and empty settings as missing', () => {
+    const config = loadConfig({
+      ...valid,
+      ENCRYPTION_KEYS: Buffer.alloc(32, 1).toString('base64'),
+      RESEND_API_KEY: '',
+      FIRST_ADMIN_EMAIL: ' ',
+    });
+    expect(config.ENCRYPTION_KEYS).toEqual([['main', Buffer.alloc(32, 1)]]);
+    expect(config.RESEND_API_KEY).toBeUndefined();
+    expect(config.FIRST_ADMIN_EMAIL).toBeUndefined();
+  });
+
   it('[FR-AIR-001] refuses to start with AI turned on', () => {
     expect(() => loadConfig({ ...valid, AI_ENABLED: 'true' })).toThrow(/AI_ENABLED/);
   });

@@ -1,11 +1,14 @@
 import { Module, type INestApplication, type Type } from '@nestjs/common';
 import { DiscoveryModule, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { waitUntil } from '@vercel/functions';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
 import type { Config } from './config.ts';
+import { EmailSender } from './email/sender.ts';
 import { Database } from './database.ts';
 import { EndpointGuard, type CallerReader } from './endpoint.guard.ts';
 import { fetchAllowed } from './egress.ts';
@@ -58,6 +61,14 @@ export async function createApp({
     appOrigin: config.APP_ORIGIN,
   });
   const people = new PeopleService({ database, box, appOrigin: config.APP_ORIGIN });
+  const sender = new EmailSender({
+    database,
+    box,
+    fetcher,
+    logger,
+    apiKey: config.RESEND_API_KEY,
+    from: config.EMAIL_FROM,
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -95,6 +106,18 @@ export async function createApp({
   app.set('query parser', 'simple');
   app.disable('x-powered-by');
   app.use(requestContext(logger));
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    // The host may stop the process after an answer, unless it knows there is more to do.
+    const finished = new Promise<void>((resolve) => {
+      response.once('close', () => {
+        // Only a change can queue an email.
+        if (request.method !== 'GET') sender.wake();
+        resolve(sender.idle());
+      });
+    });
+    waitUntil(finished);
+    next();
+  });
   app.use(
     helmet({
       // The API returns data, never pages, so a browser may load nothing from it.
@@ -124,9 +147,17 @@ export async function createApp({
     new EndpointGuard(readCaller ?? identity.readCaller, new RateLimits(), config.APP_ORIGIN),
   );
   app.enableShutdownHooks();
-  app.getHttpServer().once('close', () => void database.close());
+  app.getHttpServer().once('close', () => void sender.stop().then(() => database.close()));
 
   await app.init();
+  const { FIRST_ADMIN_EMAIL: email, FIRST_ADMIN_NAME: fullName } = config;
+  if (email) {
+    await people.ensureFirstAdmin({ email, fullName }).catch((error: unknown) => {
+      logger.error({ err: error }, 'could not invite the first administrator');
+    });
+  }
+  sender.wake();
+  sender.wake();
   listEndpoints(app);
   return app;
 }

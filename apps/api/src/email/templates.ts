@@ -1,0 +1,102 @@
+import type { EmailTemplates } from '../outbox.ts';
+
+export interface EmailText {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+interface Content {
+  subject: string;
+  paragraphs: string[];
+  button?: { label: string; link: string };
+}
+
+const NOT_YOU = 'If this was not you, change your password and tell your administrator.';
+const IGNORE = 'If you did not ask for this, you can ignore this email.';
+
+/** Everyone is in Rwanda, and an email cannot know where it is read. */
+const when = (at: string): string =>
+  `${new Date(at).toLocaleString('en-GB', {
+    timeZone: 'Africa/Kigali',
+    dateStyle: 'long',
+    timeStyle: 'short',
+  })} (Kigali time)`;
+
+const CONTENT: { [T in keyof EmailTemplates]: (data: EmailTemplates[T]) => Content } = {
+  invitation: ({ link }) => ({
+    subject: 'You are invited to the RCIL Learning Studio',
+    paragraphs: [
+      'You have an account at the RCIL Learning Studio. Choose a password to open it.',
+      'The link works once, for 48 hours. If it has expired, ask your administrator for a new one.',
+    ],
+    button: { label: 'Choose a password', link },
+  }),
+  password_reset: ({ link }) => ({
+    subject: 'Choose a new password',
+    paragraphs: ['Use this link to choose a new password. It works once, for 30 minutes.', IGNORE],
+    button: { label: 'Choose a new password', link },
+  }),
+  password_changed: ({ at }) => ({
+    subject: 'Your password was changed',
+    paragraphs: [`Your password was changed on ${when(at)}.`, NOT_YOU],
+  }),
+  account_locked: ({ until }) => ({
+    subject: 'Your account is locked for a while',
+    paragraphs: [
+      `Someone got your password or code wrong several times, so nobody can sign in until ${when(until)}.`,
+      NOT_YOU,
+    ],
+  }),
+  email_change: ({ link }) => ({
+    subject: 'Confirm your new email address',
+    paragraphs: [
+      'Use this link to sign in with this address from now on. It works once, for 30 minutes.',
+      IGNORE,
+    ],
+    button: { label: 'Confirm this address', link },
+  }),
+  email_changed: () => ({
+    subject: 'Your email address was changed',
+    paragraphs: ['You now sign in with a different email address, not this one.', NOT_YOU],
+  }),
+  mfa_on: ({ at }) => ({
+    subject: 'Two-step sign-in is on',
+    paragraphs: [`Two-step sign-in was turned on for your account on ${when(at)}.`, NOT_YOU],
+  }),
+  mfa_off: ({ at }) => ({
+    subject: 'Two-step sign-in is off',
+    paragraphs: [`Two-step sign-in was turned off for your account on ${when(at)}.`, NOT_YOU],
+  }),
+};
+
+const escape = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+export function writeEmail<T extends keyof EmailTemplates>(
+  template: T,
+  fullName: string,
+  data: EmailTemplates[T],
+): EmailText {
+  const { subject, paragraphs, button } = CONTENT[template](data);
+  const greeting = `Muraho ${fullName},`;
+  const text = [greeting, ...paragraphs, ...(button ? [button.link] : []), 'RCIL Learning Studio'];
+  // Mail programs understand only plain, old-fashioned HTML with its styles written in place.
+  const line = (words: string) => `<p style="margin:0 0 16px">${escape(words)}</p>`;
+  const html = `<!doctype html>
+<html lang="en"><body style="margin:0;padding:24px;background:#f3f8fd">
+<div style="max-width:520px;margin:0 auto;padding:32px;background:#ffffff;border-radius:16px;font:16px/24px Arial,sans-serif;color:#0f172a">
+${[greeting, ...paragraphs].map(line).join('\n')}
+${
+  button
+    ? `<p style="margin:24px 0"><a href="${escape(button.link)}" style="display:inline-block;padding:14px 22px;background:#0b6ea8;border-radius:12px;color:#ffffff;font-weight:bold;text-decoration:none">${escape(button.label)}</a></p>`
+    : ''
+}
+<p style="margin:24px 0 0;color:#475569">RCIL Learning Studio</p>
+</div></body></html>`;
+  return { subject, text: text.join('\n\n'), html };
+}

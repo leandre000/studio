@@ -18,7 +18,7 @@ export interface EmailTemplates {
 
 /**
  * Queues an email in the same transaction as the change it is about, so neither can
- * happen without the other. Sending comes with the email service.
+ * happen without the other. `EmailSender` sends it.
  */
 export async function queueEmail<T extends keyof EmailTemplates>(
   trx: Transaction<DB>,

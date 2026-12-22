@@ -98,7 +98,7 @@ describe('health', () => {
   it('reports the API and the database', async () => {
     for (const path of ['/healthz', '/readyz']) {
       const response = await request(api.server).get(path).expect(200);
-      expect(response.body).toEqual({ status: 'ok', db: 'ok' });
+      expect(response.body).toEqual({ status: 'ok', db: 'ok', version: 'local' });
     }
   });
 
@@ -107,7 +107,9 @@ describe('health', () => {
       env: { DATABASE_URL: 'postgres://studio_app:x@127.0.0.1:1/none' },
     });
     try {
-      await request(asleep.server).get('/healthz').expect(200, { status: 'ok', db: 'waking' });
+      await request(asleep.server)
+        .get('/healthz')
+        .expect(200, { status: 'ok', db: 'waking', version: 'local' });
       await request(asleep.server).get('/readyz').expect(503);
     } finally {
       await asleep.close();

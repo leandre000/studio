@@ -1,0 +1,105 @@
+name: Deploy to the test site
+
+# Runs after every merge that passes CI. See docs/infra.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+
+env:
+  RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
+  SITE: https://rcil-studio.vercel.app
+  API: https://rcil-studio-api.vercel.app
+  SERVER_PROJECT: prj_cAHwjIwvGiRr7O5L1F661tW775tc
+  WEB_PROJECT: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
+  VERCEL_ORG_ID: team_mjB8069uooEuoyvjK8vmOWss
+  VERCEL_TELEMETRY_DISABLED: 1
+
+jobs:
+  deploy:
+    name: Back up, prepare the database, deploy, check
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Are the secrets there?
+        id: ready
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=()
+          for name in DATABASE_URL_ADMIN VERCEL_TOKEN BACKUP_PASSPHRASE; do
+            [[ -n ${!name} ]] || missing+=("$name")
+          done
+          if ((${#missing[@]})); then
+            echo "::warning::Nothing was deployed. Add these repository secrets: ${missing[*]}"
+          else
+            echo 'yes=true' >>"$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.ready.outputs.yes
+        with:
+          ref: ${{ env.RELEASE }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.ready.outputs.yes
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.ready.outputs.yes
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.ready.outputs.yes
+      - name: Back up first, in case a migration goes wrong
+        if: steps.ready.outputs.yes
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup.sh "$RUNNER_TEMP/backup"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.yes
+        with:
+          name: backup-before-deploy
+          path: ${{ runner.temp }}/backup
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Database roles, migrations and reference data
+        if: steps.ready.outputs.yes
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
+        run: node db/scripts/prepare-host.ts
+      - name: Give the API its secrets
+        if: steps.ready.outputs.yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ env.SERVER_PROJECT }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
+        run: node scripts/host-settings.mjs
+      - name: Deploy the API, then the website
+        if: steps.ready.outputs.yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Vercel turns away uploads whose last commit was written by somebody else.
+          rm -rf .git
+          for project in "$SERVER_PROJECT" "$WEB_PROJECT"; do
+            VERCEL_PROJECT_ID=$project pnpm dlx vercel@69.7.0 deploy --prod --yes \
+              --token="$VERCEL_TOKEN" --env "RELEASE=$RELEASE"
+          done
+      - name: Is this version live, and does it answer as it should?
+        if: steps.ready.outputs.yes
+        run: scripts/smoke.sh "$SITE" "$API" "$RELEASE"
