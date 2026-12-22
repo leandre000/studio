@@ -24,7 +24,10 @@
     "db:seed": "pnpm --filter @studio/db seed",
     "setup": "pnpm stack:up && pnpm db:bootstrap && pnpm db:migrate && pnpm db:seed",
     "reset": "pnpm stack:reset && pnpm run setup",
-    "check:unused": "knip"
+    "check:unused": "knip",
+    "db:types": "pnpm --filter @studio/db types && prettier --write db/src/types.ts",
+    "build": "turbo run build",
+    "dev:api": "pnpm --filter @studio/api dev"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [

@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database and shared rules are here. The API, web app and design system come next.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules and API skeleton are here. Sign-in, the web app and the design system come next.
 
 ## Start in five minutes
 
@@ -13,23 +13,25 @@ pnpm install
 cp .env.example .env
 pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the six courses
 pnpm check       # format, lint, types, unused code, tests
+pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json
 ```
 
-`pnpm run reset` wipes the local database and sets it up again. `pnpm db:rollback` reverses the latest migration.
+`pnpm run reset` wipes the local database and sets it up again. `pnpm db:rollback` reverses the latest migration. After changing a migration, run `pnpm db:types` so the API's queries match the tables.
 
 The tests start their own PostgreSQL in Docker. To use a server you already have, set `TEST_DATABASE_ADMIN_URL` to an administrator URL. Each run creates and drops its own database.
 
 ## What is where
 
-| Folder                      | What it holds                                                              |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `packages/shared`           | Roles, permissions, error codes and other values the API and web app share |
-| `packages/config`           | Shared TypeScript and ESLint settings                                      |
-| `db`                        | SQL migrations, seeds, and the tests that prove who can read what          |
-| `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt            |
-| `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code           |
-| `docs/decisions.md`         | Choices made while building, with reasons                                  |
-| `docs/DECISIONS-PENDING.md` | Choices still waiting for a named owner                                    |
+| Folder                      | What it holds                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`                  | The API. Every route is declared with `@Endpoint`, which sets who may call it, what it accepts and how it is documented |
+| `packages/shared`           | Roles, permissions, error codes and other values the API and web app share                                              |
+| `packages/config`           | Shared TypeScript and ESLint settings                                                                                   |
+| `db`                        | SQL migrations, seeds, and the tests that prove who can read what                                                       |
+| `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt                                                         |
+| `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code                                                        |
+| `docs/decisions.md`         | Choices made while building, with reasons                                                                               |
+| `docs/DECISIONS-PENDING.md` | Choices still waiting for a named owner                                                                                 |
 
 ## How we work
 
