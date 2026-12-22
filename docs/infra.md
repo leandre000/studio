@@ -6,7 +6,7 @@ Test data only (OI-01). Everything runs on free plans.
 | -------- | --------------------------------- | --------------------------------------- |
 | Website  | Vercel, project `rcil-studio`     | https://rcil-studio.vercel.app          |
 | API      | Vercel, project `rcil-studio-api` | https://rcil-studio-api.vercel.app      |
-| Database | Neon, PostgreSQL 16, Frankfurt    | in the secret `DATABASE_URL_ADMIN`      |
+| Database | Neon, PostgreSQL 18, Frankfurt    | in the secret `DATABASE_URL_ADMIN`      |
 | Email    | Resend                            | sends from `onboarding@resend.dev`      |
 | Backups  | GitHub, encrypted, kept 30 days   | the runs of the workflow that made them |
 

@@ -10,6 +10,7 @@ import { showAppearance } from '../lib/appearance.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
   isPortalPage,
+  isWorkbook,
   portalFor,
   sectionHrefOf,
   settingsOf,
@@ -123,7 +124,9 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
 
 /** A floating rail, and on a phone the round bar at the bottom (TDB 3.13, rule 5). */
 function StudentFrame({ portal, session, children }: FrameProps) {
-  const here = sectionHrefOf(usePathname());
+  const path = usePathname();
+  const here = sectionHrefOf(path);
+  if (isWorkbook(path)) return <main className="min-h-dvh">{children}</main>;
   const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
   const items = portal.groups
     .flatMap((group) => group.sections)

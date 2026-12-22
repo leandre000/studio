@@ -4,6 +4,9 @@
 # Usage: scripts/backup.sh <folder>
 set -euo pipefail
 : "${DATABASE_URL_ADMIN:?}" "${BACKUP_PASSPHRASE:?}"
+# Pasting a secret into GitHub easily adds a line break.
+BACKUP_PASSPHRASE=${BACKUP_PASSPHRASE//[$'\r\n']/}
+DATABASE_URL_ADMIN=${DATABASE_URL_ADMIN//[[:space:]]/}
 folder=${1:?Give a folder}
 mkdir -p "$folder"
 work=$(mktemp -d)

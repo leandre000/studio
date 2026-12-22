@@ -11,7 +11,7 @@ You need Node 24, Docker, and pnpm (run `corepack enable` once, or `npm install 
 ```sh
 pnpm install
 cp .env.example .env
-pnpm run setup   # starts PostgreSQL 16, creates the roles and tables, adds the six courses and demo content
+pnpm run setup   # starts PostgreSQL 18, creates the roles and tables, adds the six courses and demo content
 pnpm check       # format, lint, types, unused code, tests
 pnpm first-admin --email you@example.org --name "Your name"   # prints a link to choose a password
 pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json

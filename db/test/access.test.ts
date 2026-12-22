@@ -78,6 +78,20 @@ beforeAll(async () => {
      VALUES ($1, $1, $2, $5), ($3, $3, $4, $5)`,
     [people.aline.id, cohortA, people.eric.id, cohortB, id(201)],
   );
+  // Each has written in the one module.
+  await db.admin.query(
+    `INSERT INTO workbooks (id, enrollment_id, module_id, owner_id)
+     SELECT id, id, $1, user_id FROM enrollments`,
+    [id(201)],
+  );
+  await db.admin.query(
+    `INSERT INTO workbook_sections (id, workbook_id, position, title)
+     SELECT id, id, 1, 'Findings' FROM workbooks`,
+  );
+  await db.admin.query(
+    `INSERT INTO workbook_versions (id, section_id, revision, content_md, word_count, saved_by)
+     SELECT id, id, 1, '', 0, id FROM workbook_sections`,
+  );
   await db.admin.query(`INSERT INTO audit_log (action) VALUES ('test.seeded')`);
   await db.admin.query(`INSERT INTO audit_ip SELECT id, '192.0.2.1' FROM audit_log`);
   await db.admin.query(
@@ -160,6 +174,9 @@ describe('every table', () => {
     user_prefs: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 1, funder: 1, unassigned: 1 },
     user_roles: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     users: { aline: 1, eric: 1, reviewerA: 2, leadB: 2, admin: 7, funder: 1, unassigned: 1 },
+    workbook_sections: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    workbook_versions: { aline: 1, eric: 1 },
+    workbooks: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
   };
 
   it('appears in the access table below', async () => {
@@ -243,6 +260,36 @@ describe('writing', () => {
         query,
       ).rejects.toThrow(denied);
     }
+  });
+
+  it('[FR-WBK-009] lets only the student change a workbook', async () => {
+    const write = (client: PoolClient) =>
+      client.query(`UPDATE workbook_sections SET content_md = 'x'`);
+    for (const name of names) {
+      const { rowCount } = await asPerson(name, write);
+      expect(rowCount, name).toBe(name === 'aline' || name === 'eric' ? 1 : 0);
+    }
+    const open = (client: PoolClient) =>
+      client.query(
+        `INSERT INTO workbooks (id, enrollment_id, module_id, owner_id)
+         VALUES (gen_random_uuid(), $1, $2, app_user_id())`,
+        // Eric's place on the course, and a module of a version nobody is on.
+        [people.eric.id, id(202)],
+      );
+    await expect(asPerson('aline', open)).rejects.toThrow(denied);
+    await expect(asPerson('eric', open)).rejects.toThrow(denied);
+  });
+
+  it('[FR-WBK-003] never lets a recent or submitted version be deleted', async () => {
+    const remove = (client: PoolClient) => client.query('DELETE FROM workbook_versions');
+    expect((await asPerson('aline', remove)).rowCount).toBe(0);
+    await db.admin.query(
+      `UPDATE workbook_versions SET created_at = now() - interval '40 days',
+         retained_reason = CASE WHEN saved_by = $1 THEN 'submitted' END`,
+      [people.aline.id],
+    );
+    expect((await asPerson('aline', remove)).rowCount).toBe(0);
+    expect((await asPerson('eric', remove)).rowCount).toBe(1);
   });
 
   it('lets people revoke only their own sessions', async () => {

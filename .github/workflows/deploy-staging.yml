@@ -98,7 +98,7 @@ jobs:
           rm -rf .git
           for project in "$SERVER_PROJECT" "$WEB_PROJECT"; do
             VERCEL_PROJECT_ID=$project pnpm dlx vercel@69.7.0 deploy --prod --yes \
-              --token="$VERCEL_TOKEN" --env "RELEASE=$RELEASE"
+              --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE"
           done
       - name: Is this version live, and does it answer as it should?
         if: steps.ready.outputs.yes

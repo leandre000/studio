@@ -32,6 +32,10 @@ export const MILESTONES = [
 ] as const;
 export type Milestone = (typeof MILESTONES)[number];
 
+/** How far along a section of a workbook is (FR-WBK-006). */
+export const MATURITIES = ['outline', 'drafting', 'revising', 'final'] as const;
+export type Maturity = (typeof MATURITIES)[number];
+
 export const COURSE_CODES = [
   'RES 101',
   'RES 202',

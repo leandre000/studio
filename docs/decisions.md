@@ -114,3 +114,27 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Course pages do not show progress yet.** The approved screen shows which outcomes are verified. That needs the Evidence Board, which comes later in Phase 1, so nothing is shown rather than a wrong zero. The slides and files under "To read and use" come with teaching resources.
 
 **A small hook loads pages instead of TanStack Query.** Two pages that each read one address do not need it. The workbook, which saves and works offline, is where to look at it again.
+
+**Each section of a workbook has its own revision number.** The documents put one on the whole workbook. Then writing in one section on a laptop and in another on a phone would look like a conflict, although nothing clashes.
+
+**The sections of a workbook are kept with the module.** The documents say the course defines them, but not where. A module starts with Introduction, Methodology and Findings, and the course builder will be able to change them. A workbook keeps the sections it was made with.
+
+**Old versions are thinned out when a new one is kept.** The documents describe a separate job, which free hosting does not run reliably. The last version of each day in Rwanda stays, and submitted versions always stay. The database itself refuses to delete anything newer than 30 days.
+
+**Only the student sees earlier versions.** Staff see the workbook as it is now.
+
+**Writing time is added up as signs of typing come in.** There is no `writing_events` table yet. It can come with the weekly writing ring, if that needs more detail.
+
+**Pictures in a workbook wait for the Evidence Board.** Until then the server takes them out, together with everything else the editor cannot make.
+
+**The writing page may load 400 KB of scripts, not 250.** The 250 KB limit in the documents names the student dashboard, and stays as it is there. The checklist for finishing also asks for "bundle budgets" on the workbook, without a number. The editor alone is about 165 KB. It loads after the rest of the page, and the page meets the same 2.5 second limit.
+
+**Saved text is never put into the page as HTML.** The editor reads the Markdown itself, for writing, for earlier versions and for comparing two texts.
+
+**Opening the workbook without a connection waits for the installable app.** A page that is already open keeps working and saves on the device. Loading it fresh needs the offline shell, which is a later step in Phase 1.
+
+**Unsent text stays on the device after signing out.** Deleting it could lose writing that never got online. The studio only shows it to the student whose section it is. Someone who knows how to look inside the browser of a shared computer could still find it, so this is a choice to confirm.
+
+**Submit, the evidence panel and feedback are not on the writing page yet.** They come with the parts they belong to.
+
+**PostgreSQL 18 instead of 16.** The Neon project chosen for the test site runs 18, and Neon cannot change the version of a project. Local work and the checks on GitHub use 18 too, so that they test what is really used.

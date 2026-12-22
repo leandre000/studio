@@ -156,6 +156,7 @@ export interface Modules {
   id: string;
   position: number;
   real_world_lens: string | null;
+  section_titles: Generated<string[]>;
   title: string;
   updated_at: Generated<Timestamp>;
   word_target: number | null;
@@ -269,6 +270,55 @@ export interface Users {
   updated_at: Generated<Timestamp>;
 }
 
+export interface Workbooks {
+  active_seconds: Generated<number>;
+  created_at: Generated<Timestamp>;
+  enrollment_id: string;
+  id: string;
+  /**
+   * The last sign of typing. Time counts as writing only up to 5 minutes after it.
+   */
+  last_active_at: Timestamp | null;
+  module_id: string;
+  owner_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface WorkbookSections {
+  /**
+   * Made from content_md by the API, with everything unsafe taken out.
+   */
+  content_html_clean: Generated<string>;
+  content_md: Generated<string>;
+  created_at: Generated<Timestamp>;
+  id: string;
+  maturity: Generated<string>;
+  position: number;
+  /**
+   * Goes up with every save. A save based on an older one is refused, so nothing is overwritten.
+   */
+  revision: Generated<number>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  word_count: Generated<number>;
+  workbook_id: string;
+}
+
+export interface WorkbookVersions {
+  authored_by: Generated<string>;
+  content_md: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  /**
+   * When set, the version is never deleted.
+   */
+  retained_reason: string | null;
+  revision: number;
+  saved_by: string;
+  section_id: string;
+  word_count: number;
+}
+
 export interface DB {
   ai_consents: AiConsents;
   audit_ip: AuditIp;
@@ -292,4 +342,7 @@ export interface DB {
   user_prefs: UserPrefs;
   user_roles: UserRoles;
   users: Users;
+  workbook_sections: WorkbookSections;
+  workbook_versions: WorkbookVersions;
+  workbooks: Workbooks;
 }
