@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { Client, Pool, type PoolClient } from 'pg';
 import type { Role } from '@studio/shared';
@@ -35,15 +36,20 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     return url.href;
   };
 
-  const runOnServer = async (sql: string): Promise<void> => {
-    const client = new Client({ connectionString: serverUrl });
-    await client.connect();
-    await client.query(sql);
-    await client.end();
-  };
-
-  await runOnServer(`CREATE DATABASE ${name}`);
+  const server = new Client({ connectionString: serverUrl });
+  await server.connect();
+  await server.query(`CREATE DATABASE ${name}`);
+  // Roles belong to the whole server, so test runs side by side take turns creating them.
+  await server.query(`SELECT pg_advisory_lock(hashtext('studio_test_roles'))`);
   await bootstrapRoles(urlFor(), PASSWORDS);
+  await server.query(`SELECT pg_advisory_unlock_all()`);
+
+  const hasConnections = async (): Promise<boolean> => {
+    const { rowCount } = await server.query('SELECT 1 FROM pg_stat_activity WHERE datname = $1', [
+      name,
+    ]);
+    return rowCount !== 0;
+  };
 
   const admin = new Pool({ connectionString: urlFor(), max: 2 });
   const appUrl = urlFor(DATABASE_ROLES.app, PASSWORDS.app);
@@ -55,7 +61,11 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     app,
     drop: async () => {
       await Promise.all([admin.end(), app.end()]);
-      await runOnServer(`DROP DATABASE ${name} WITH (FORCE)`);
+      // A pool reports itself closed slightly before the server lets its connections go.
+      // Forcing the drop in that gap would end them with an error.
+      while (await hasConnections()) await setTimeout(20);
+      await server.query(`DROP DATABASE ${name}`);
+      await server.end();
       await container?.stop();
     },
   };

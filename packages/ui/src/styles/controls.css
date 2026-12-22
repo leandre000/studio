@@ -1,0 +1,589 @@
+/* Every control shows the same five states plus focus (TDB 3.13). */
+
+@keyframes s-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes s-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes s-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes s-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Button */
+
+.s-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.s-action--full {
+  display: flex;
+  align-items: stretch;
+}
+
+.s-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: 52px;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-fast),
+    background-color var(--dur-fast),
+    filter var(--dur-instant);
+}
+
+/* Both labels share one cell, so the button is always as wide as the longer one. */
+.s-btn__labels {
+  display: grid;
+}
+.s-btn__label {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.s-btn__label[data-hidden] {
+  visibility: hidden;
+}
+
+.s-btn--primary {
+  background: var(--blue-500);
+  color: var(--text-on-bright);
+  box-shadow: 0 4px 0 var(--blue-600);
+}
+.s-btn--secondary {
+  background: var(--glass-strong);
+  border-color: var(--glass-border);
+  color: var(--text);
+  box-shadow: 0 4px 0 var(--depth-edge);
+}
+.s-btn--ghost {
+  color: var(--link);
+  padding: 0 14px;
+}
+.s-btn--danger {
+  border-width: 1px;
+  border-color: var(--st-revision);
+  color: var(--st-revision);
+}
+.s-btn--icon {
+  width: var(--target-min);
+  padding: 0;
+}
+
+@media (hover: hover) {
+  .s-btn:hover {
+    transform: translateY(-2px);
+  }
+  .s-btn--primary:hover {
+    background: var(--blue-400);
+    box-shadow:
+      0 6px 0 var(--blue-600),
+      var(--state-hover-ring),
+      var(--state-hover-glow);
+  }
+  .s-btn--secondary:hover {
+    background: color-mix(in srgb, var(--glass-strong) 80%, var(--blue-300) 20%);
+    box-shadow:
+      0 6px 0 var(--depth-edge),
+      0 0 0 4px rgb(88 204 255 / 0.16);
+  }
+  .s-btn--ghost:hover {
+    background: rgb(88 204 255 / 0.12);
+    transform: none;
+  }
+  .s-btn--danger:hover {
+    background: var(--st-revision-bg);
+    box-shadow: 0 0 0 4px rgb(255 92 92 / 0.16);
+  }
+}
+
+.s-btn:active {
+  filter: brightness(var(--state-press-brightness));
+  transform: translateY(3px);
+  transition-duration: var(--dur-instant);
+}
+.s-btn--primary:active {
+  background: var(--blue-500);
+  box-shadow: 0 1px 0 var(--blue-600);
+}
+.s-btn--secondary:active {
+  box-shadow: 0 1px 0 var(--depth-edge);
+}
+.s-btn--ghost:active {
+  background: rgb(88 204 255 / 0.2);
+  transform: translateY(1px);
+}
+.s-btn--danger:active {
+  background: var(--st-revision-bg);
+  box-shadow: none;
+}
+
+.s-btn[aria-busy='true'] {
+  pointer-events: none;
+  cursor: progress;
+}
+.s-btn[aria-disabled='true'] {
+  opacity: var(--state-disabled-opacity);
+  filter: saturate(0.5);
+  transform: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.s-spinner {
+  flex-shrink: 0;
+  animation: s-spin 0.9s linear infinite;
+}
+
+/* Fields */
+
+.s-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.s-field__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.s-hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.s-error {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--st-revision);
+}
+.s-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.s-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-control);
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: 17px;
+  transition: border-color var(--dur-fast);
+}
+.s-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.s-input:hover {
+  border-color: var(--link);
+}
+.s-input:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.s-input[aria-invalid='true'] {
+  border-color: var(--st-revision);
+}
+.s-input[aria-disabled='true'],
+.s-input[data-disabled] {
+  opacity: 0.64;
+  border-style: dashed;
+  border-color: var(--field-line);
+  cursor: not-allowed;
+}
+.s-input-wrap {
+  position: relative;
+  display: flex;
+}
+.s-input-wrap .s-input--trailing {
+  padding-right: 56px;
+}
+.s-input__trailing {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: var(--target-min);
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.s-input__trailing:hover {
+  color: var(--text);
+}
+
+/* Select */
+
+.s-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.s-select[data-placeholder] {
+  color: var(--text-muted);
+}
+.s-select__list {
+  z-index: 60;
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  padding: 6px;
+  border: 2px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(10 16 32 / 0.4);
+  animation: s-fade-in var(--dur-fast) var(--ease-out);
+}
+.s-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--target-min);
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.s-select__option[data-highlighted] {
+  background: rgb(88 204 255 / 0.16);
+  outline: none;
+}
+.s-select__option[data-state='checked'] {
+  color: var(--link);
+}
+
+/* Checkbox and switch */
+
+.s-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.s-choice--switch {
+  justify-content: space-between;
+  gap: 16px;
+}
+.s-choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.s-choice__label {
+  padding: 11px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.s-choice__label:has(+ .s-hint) {
+  padding-bottom: 0;
+}
+.s-choice__text .s-hint {
+  padding-bottom: 11px;
+}
+
+.s-checkbox {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  cursor: pointer;
+}
+.s-checkbox__box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--text-on-bright);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast);
+}
+.s-checkbox[data-state='checked'] .s-checkbox__box {
+  background: var(--blue-500);
+  border-color: var(--blue-600);
+}
+
+.s-switch {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  cursor: pointer;
+}
+.s-switch__track {
+  display: block;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-full);
+  background: var(--track);
+  transition: background-color var(--dur-fast);
+}
+.s-switch__thumb {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.s-switch[data-state='checked'] .s-switch__track {
+  background: var(--blue-500);
+  border-color: var(--blue-600);
+}
+.s-switch[data-state='checked'] .s-switch__thumb {
+  background: var(--ink-900);
+  transform: translateX(24px);
+}
+
+@media (hover: hover) {
+  .s-checkbox:hover .s-checkbox__box,
+  .s-switch:hover .s-switch__track {
+    border-color: var(--link);
+    box-shadow: var(--state-hover-ring);
+  }
+}
+.s-checkbox:active .s-checkbox__box {
+  transform: scale(0.92);
+}
+.s-switch:active .s-switch__track {
+  filter: brightness(0.9);
+}
+.s-checkbox[aria-disabled='true'],
+.s-switch[aria-disabled='true'] {
+  opacity: var(--state-disabled-opacity);
+  filter: saturate(0.5);
+  cursor: not-allowed;
+}
+
+/* Dialog */
+
+.s-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--scrim);
+  animation: s-fade-in var(--dur-base) var(--ease-out);
+}
+.s-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  height: fit-content;
+  margin: auto;
+  padding: 28px;
+  overflow-y: auto;
+  border: 2px solid var(--glass-border);
+  border-radius: var(--r-hero);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 5px 0 var(--depth-edge);
+  animation: s-rise-in var(--dur-base) var(--ease-out);
+}
+.s-dialog:focus {
+  outline: none;
+}
+.s-dialog__title {
+  margin: 0;
+  padding-right: 48px;
+}
+.s-dialog__text {
+  margin: 0;
+  color: var(--text-muted);
+}
+.s-dialog__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+.s-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (width < 640px) {
+  /* A sheet that rises from the bottom, in reach of the thumb. */
+  .s-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    margin: 0;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    border-radius: var(--r-hero) var(--r-hero) 0 0;
+    border-width: 2px 0 0;
+  }
+  .s-dialog__actions {
+    flex-direction: column;
+  }
+  .s-dialog__actions .s-action {
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+/* Toast */
+
+.s-toasts {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, 100vw);
+  margin: 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  list-style: none;
+  outline: none;
+}
+.s-toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border: 2px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 5px 0 var(--depth-edge);
+}
+.s-toast[data-state='open'] {
+  animation: s-rise-in var(--dur-base) var(--ease-out);
+}
+.s-toast[data-state='closed'] {
+  animation: s-fade-out var(--dur-fast) var(--ease-in);
+}
+.s-toast--success > svg {
+  color: var(--st-verified);
+}
+.s-toast--problem > svg {
+  color: var(--st-revision);
+}
+.s-toast--info > svg {
+  color: var(--link);
+}
+.s-toast__title {
+  font-weight: 700;
+}
+
+/* Tooltip */
+
+.s-tooltip {
+  z-index: 60;
+  max-width: 280px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  animation: s-fade-in var(--dur-fast) var(--ease-out);
+}
+.s-tooltip__arrow {
+  fill: var(--text);
+}
+
+/* Tabs */
+
+.s-tabs__list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  /* Room for the focus ring, which scrolling would cut off. */
+  margin: -5px;
+  padding: 5px;
+}
+.s-tabs__tab {
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+}
+@media (hover: hover) {
+  .s-tabs__tab:hover {
+    background: var(--glass-strong);
+    color: var(--text);
+  }
+}
+.s-tabs__tab:active {
+  filter: brightness(var(--state-press-brightness));
+}
+.s-tabs__tab[data-state='active'] {
+  background: var(--blue-500);
+  color: var(--text-on-bright);
+  box-shadow: 0 4px 0 var(--blue-600);
+}
+.s-tabs__panel {
+  padding-top: 20px;
+}

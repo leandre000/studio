@@ -50,6 +50,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm check:unused
+      - name: Browser for the component tests
+        run: pnpm --filter @studio/ui exec playwright install --with-deps chromium-headless-shell
       - name: Tests, including migrations up, down and up again
         env:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
