@@ -2,8 +2,10 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
+// Pasting a secret into GitHub easily adds a line break.
+const read = (/** @type {string} */ name) => process.env[name]?.trim();
 const need = (/** @type {string} */ name) => {
-  const value = process.env[name];
+  const value = read(name);
   if (!value) throw new Error(`${name} is missing`);
   return value;
 };
@@ -37,13 +39,9 @@ const settings = [
     target,
   },
 ];
-if (process.env.RESEND_API_KEY) {
-  settings.push({
-    key: 'RESEND_API_KEY',
-    value: process.env.RESEND_API_KEY,
-    type: 'sensitive',
-    target,
-  });
+const resendKey = read('RESEND_API_KEY');
+if (resendKey) {
+  settings.push({ key: 'RESEND_API_KEY', value: resendKey, type: 'sensitive', target });
 }
 // Made once and never replaced: what it encrypted could not be read any more. It stays
 // readable in Vercel, so that a copy can be kept somewhere safe.
