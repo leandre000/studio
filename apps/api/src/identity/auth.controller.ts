@@ -8,6 +8,7 @@ import { inputOf } from '../endpoint.guard.ts';
 import { Problem } from '../problem.ts';
 import { callerOf } from '../request-context.ts';
 import { IdentityService, type Origin } from './identity.service.ts';
+import { PeopleService } from './people.service.ts';
 import { newPassword } from './passwords.ts';
 import { clearSessionToken, setSessionToken } from './tokens.ts';
 
@@ -24,6 +25,7 @@ const signIn = z.strictObject({ email, password: z.string().min(1).max(256) });
 const forgot = z.strictObject({ email });
 const linkOnly = z.strictObject({ token });
 const choosePassword = z.strictObject({ token, password: newPassword });
+const changeEmail = z.strictObject({ email, password: z.string().min(1).max(256) });
 const sessionId = z.strictObject({ id: z.uuid() });
 
 const invitation = z.object({
@@ -60,13 +62,16 @@ const originOf = (request: Request): Origin => ({
 @Controller()
 export class AuthController {
   readonly #identity: IdentityService;
+  readonly #people: PeopleService;
   readonly #database: Database;
 
   constructor(
     @Inject(IdentityService) identity: IdentityService,
+    @Inject(PeopleService) people: PeopleService,
     @Inject(Database) database: Database,
   ) {
     this.#identity = identity;
+    this.#people = people;
     this.#database = database;
   }
 
@@ -236,6 +241,33 @@ export class AuthController {
     const { id } = inputOf(request, 'params', sessionId);
     const ended = await this.#identity.endSession(callerOf(request).identity, id, request.ip);
     if (!ended) throw new Problem('NOT_FOUND');
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/auth/email/change',
+    summary: 'Ask to use another email address. A link goes to the new one',
+    access: 'signed-in',
+    body: changeEmail,
+    rateLimits: [{ by: 'account', limit: 5, windowSeconds: 60 * 60 }],
+  })
+  async changeEmail(@Req() request: Request): Promise<void> {
+    const input = inputOf(request, 'body', changeEmail);
+    const { identity } = callerOf(request);
+    await this.#people.changeOwnEmail(identity, input.email, input.password, request.ip);
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/auth/email/verify',
+    summary: 'Confirm a changed email address',
+    access: 'public',
+    body: linkOnly,
+    rateLimits: [PER_ADDRESS],
+    errors: ['NOT_FOUND'],
+  })
+  async verifyEmail(@Req() request: Request): Promise<void> {
+    await this.#people.finishEmailChange(inputOf(request, 'body', linkOnly).token, request.ip);
   }
 
   /** Always a new token, so one planted before sign-in is worth nothing. */

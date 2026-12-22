@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "pnpm build && node --env-file-if-exists=../../.env dist/main.js",
+    "first-admin": "pnpm build && node --env-file-if-exists=../../.env dist/first-admin.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

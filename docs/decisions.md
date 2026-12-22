@@ -62,3 +62,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Choosing a password signs the person in.** The approved screens say "Set password and continue". A reset still ends every other session first.
 
 **Staff cannot open anything until two-step sign-in is built (step 8).** They can sign in and out, and nothing else.
+
+**Administrators cannot change their own role or turn themselves off.** Another administrator has to. This is what guarantees that one always remains.
+
+**The first administrator is made from the command line.** `pnpm first-admin` prints a link once, and refuses when there is already an administrator.
+
+**Changing an email address needs the password, and tells the old address.** The documents ask only for the new address to be verified. If the new address already has an account, the person is not told, but an administrator is.

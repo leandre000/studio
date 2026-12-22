@@ -27,6 +27,7 @@
     "check:unused": "knip",
     "db:types": "pnpm --filter @studio/db types && prettier --write db/src/types.ts",
     "build": "turbo run build",
+    "first-admin": "pnpm --filter @studio/api first-admin",
     "dev:api": "pnpm --filter @studio/api dev",
     "storybook": "pnpm --filter @studio/ui storybook"
   },
