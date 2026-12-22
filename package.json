@@ -27,7 +27,8 @@
     "check:unused": "knip",
     "db:types": "pnpm --filter @studio/db types && prettier --write db/src/types.ts",
     "build": "turbo run build",
-    "dev:api": "pnpm --filter @studio/api dev"
+    "dev:api": "pnpm --filter @studio/api dev",
+    "storybook": "pnpm --filter @studio/ui storybook"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
@@ -43,6 +44,8 @@
     "@studio/config": "workspace:*",
     "@types/node": "^24.19.5",
     "eslint": "10.17.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-security": "4.2.1",
     "globals": "17.15.0",
     "husky": "9.1.7",

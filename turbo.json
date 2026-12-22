@@ -3,13 +3,14 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", "storybook-static/**"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
     },
     "test": {
-      "env": ["TEST_DATABASE_ADMIN_URL"]
+      "env": ["TEST_DATABASE_ADMIN_URL"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     }
   }
 }

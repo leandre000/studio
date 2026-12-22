@@ -20,6 +20,7 @@ savePrefix: ''
 
 # Optional native speed-ups for the test containers client; plain JavaScript is enough.
 allowBuilds:
+  esbuild: false
   cpu-features: false
   protobufjs: false
   ssh2: false

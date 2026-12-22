@@ -1,0 +1,24 @@
+/* Loaded last. Colour and press changes stay, so every state can still be told apart. */
+
+[data-effects='reduced'] *,
+[data-effects='reduced'] *::before,
+[data-effects='reduced'] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+  backdrop-filter: none !important;
+}
+[data-effects='reduced'] .s-btn:hover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .s-btn:hover {
+    transform: none;
+  }
+}

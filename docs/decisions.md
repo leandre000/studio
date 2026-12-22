@@ -40,3 +40,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Course leads cannot edit courses yet.** The permission table says a course lead edits their "own course", but no table records which course that is. Only administrators can write course content until the course builder is designed in Phase 3.
 
 **Tables brought forward.** `consents` and `user_prefs` move from Phase 1 to Phase 0, because the privacy notice and the settings screen need them.
+
+**Buttons need a reason to be off.** `disabledReason` replaces the usual `disabled`, so the reason is always written beside the control. Controls that are off can still be reached by keyboard and screen readers.
+
+**Tailwind arrives with the web app.** The controls use plain CSS built on the colour and type names, so they look the same wherever they are used. Tailwind will read those same names for page layout.

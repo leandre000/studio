@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules and API skeleton are here. Sign-in, the web app and the design system come next.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, API skeleton and core controls are here. The remaining components, sign-in and the web app come next.
 
 ## Start in five minutes
 
@@ -18,6 +18,8 @@ pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json
 
 `pnpm run reset` wipes the local database and sets it up again. `pnpm db:rollback` reverses the latest migration. After changing a migration, run `pnpm db:types` so the API's queries match the tables.
 
+The component tests need a browser once: `pnpm --filter @studio/ui exec playwright install chromium`.
+
 The tests start their own PostgreSQL in Docker. To use a server you already have, set `TEST_DATABASE_ADMIN_URL` to an administrator URL. Each run creates and drops its own database.
 
 ## What is where
@@ -25,6 +27,7 @@ The tests start their own PostgreSQL in Docker. To use a server you already have
 | Folder                      | What it holds                                                                                                           |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`                  | The API. Every route is declared with `@Endpoint`, which sets who may call it, what it accepts and how it is documented |
+| `packages/ui`               | Colours, type and controls. `pnpm storybook` shows every state in both themes                                           |
 | `packages/shared`           | Roles, permissions, error codes and other values the API and web app share                                              |
 | `packages/config`           | Shared TypeScript and ESLint settings                                                                                   |
 | `db`                        | SQL migrations, seeds, and the tests that prove who can read what                                                       |

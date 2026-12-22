@@ -1,0 +1,126 @@
+/* The one place colours are defined (TDB 3.2, 3.9). Components use these names, never hex values.
+   Values follow the approved screens in docs/design/ui-0.5. */
+
+:root {
+  /* Brand */
+  --blue-300: #58ccff;
+  --blue-400: #3fbef9;
+  --blue-500: #1cb0f6;
+  --blue-600: #1899d6;
+  --purple-600: #7c3aed;
+  --cyan-400: #22d3ee;
+  --green-400: #58cc77;
+  --gold-400: #facc15;
+  --orange-400: #ff9f1c;
+  --red-400: #ff5c5c;
+  --ink-900: #0f172a;
+
+  /* Text on blue, cyan, green, gold and orange fills. White fails contrast there. */
+  --text-on-bright: var(--ink-900);
+  --text-on-purple: #ffffff;
+
+  --grad-aurora: linear-gradient(135deg, #1cb0f6 0%, #7c3aed 58%, #22d3ee 100%);
+  --grad-growth: linear-gradient(135deg, #58cc77 0%, #22d3ee 100%);
+  --grad-gold: linear-gradient(135deg, #facc15 0%, #ff9f1c 100%);
+
+  --font-sans:
+    'SF Pro Display', 'SF Pro Text', -apple-system, 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --r-control: 12px;
+  --r-card: 20px;
+  --r-hero: 28px;
+  --r-full: 999px;
+
+  --dur-instant: 90ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 400ms;
+  --dur-hero: 700ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --target-min: 48px;
+  --state-press-brightness: 0.96;
+  --state-disabled-opacity: 0.48;
+  --state-hover-ring: 0 0 0 4px rgb(88 204 255 / 0.22);
+  --state-hover-glow: 0 12px 28px rgb(28 176 246 / 0.3);
+}
+
+/* Dark is the signature theme, and the default. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f172a;
+  --bg-deep: #0a1020;
+  --surface: #141e36;
+  --raised: #1b2746;
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-strong: rgb(255 255 255 / 0.1);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --field-bg: var(--bg-deep);
+  --field-line: #7486a6;
+  --track: rgb(255 255 255 / 0.12);
+  --depth-edge: #0b1226;
+  --scrim: rgb(5 9 20 / 0.72);
+
+  --text: #f1f5f9;
+  --text-muted: #a5b4cc;
+  --link: #58ccff;
+  --focus: #58ccff;
+
+  --st-verified: #58cc77;
+  --st-verified-bg: rgb(88 204 119 / 0.16);
+  --st-review: #ff9f1c;
+  --st-review-bg: rgb(255 159 28 / 0.16);
+  --st-peer: #facc15;
+  --st-peer-bg: rgb(250 204 21 / 0.16);
+  --st-revision: #ff7a7a;
+  --st-revision-bg: rgb(255 92 92 / 0.16);
+  --st-draft: #b79bff;
+  --st-draft-bg: rgb(124 58 237 / 0.2);
+
+  --grad-night:
+    radial-gradient(1200px 600px at 20% -10%, rgb(28 176 246 / 0.28), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgb(124 58 237 / 0.26), transparent 55%), var(--bg);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f3f8fd;
+  --bg-deep: #e8f1fa;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.88);
+  --glass-border: #d9e7f3;
+  --field-bg: #ffffff;
+  --field-line: #64748b;
+  --track: rgb(15 23 42 / 0.1);
+  --depth-edge: #cfe0ee;
+  --scrim: rgb(15 23 42 / 0.48);
+
+  --text: #0f172a;
+  --text-muted: #475569;
+  --link: #0b6ea8;
+  --focus: #0b6ea8;
+
+  --st-verified: #1b7a38;
+  --st-verified-bg: #e3f6e9;
+  --st-review: #9a5200;
+  --st-review-bg: #fff0d9;
+  --st-peer: #7a5e00;
+  --st-peer-bg: #fff6cc;
+  --st-revision: #a4232f;
+  --st-revision-bg: #ffe3e3;
+  --st-draft: #5b21b6;
+  --st-draft-bg: #eee5fd;
+
+  --grad-night:
+    radial-gradient(1200px 600px at 20% -10%, rgb(88 204 255 / 0.34), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgb(124 58 237 / 0.12), transparent 55%), var(--bg);
+}

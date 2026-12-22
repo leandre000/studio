@@ -1,0 +1,46 @@
+import { X } from 'lucide-react';
+import { Dialog as Radix } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { IconButton } from './button.tsx';
+
+export interface DialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The button that opens it. Focus returns there when it closes. */
+  trigger?: ReactNode;
+  title: string;
+  /** What this is about, or what will happen. */
+  description: string;
+  children?: ReactNode;
+  /** The main action first, then the way out. Wrap a button in `DialogClose` to close on press. */
+  actions: ReactNode;
+}
+
+/** A sheet from the bottom on phones, and a centred window on larger screens. */
+export function Dialog({ trigger, title, description, children, actions, ...rest }: DialogProps) {
+  return (
+    <Radix.Root {...rest}>
+      {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
+      <Radix.Portal>
+        <Radix.Overlay className="s-scrim" />
+        <Radix.Content className="s-dialog">
+          <Radix.Title className="s-dialog__title s-h2">{title}</Radix.Title>
+          <Radix.Description className="s-dialog__text">{description}</Radix.Description>
+          {children}
+          <div className="s-dialog__actions">{actions}</div>
+          <div className="s-dialog__close">
+            <Radix.Close asChild>
+              <IconButton label="Close">
+                <X size={20} aria-hidden />
+              </IconButton>
+            </Radix.Close>
+          </div>
+        </Radix.Content>
+      </Radix.Portal>
+    </Radix.Root>
+  );
+}
+
+export function DialogClose({ children }: { children: ReactNode }) {
+  return <Radix.Close asChild>{children}</Radix.Close>;
+}
