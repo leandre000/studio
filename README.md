@@ -27,7 +27,7 @@ The tests start their own PostgreSQL in Docker. To use a server you already have
 | Folder                      | What it holds                                                                                                           |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`                  | The API. Every route is declared with `@Endpoint`, which sets who may call it, what it accepts and how it is documented |
-| `packages/ui`               | Colours, type and controls. `pnpm storybook` shows every state in both themes                                           |
+| `packages/ui`               | Colours, type, controls and display parts. `pnpm storybook` shows them in both themes                                   |
 | `packages/shared`           | Roles, permissions, error codes and other values the API and web app share                                              |
 | `packages/config`           | Shared TypeScript and ESLint settings                                                                                   |
 | `db`                        | SQL migrations, seeds, and the tests that prove who can read what                                                       |
