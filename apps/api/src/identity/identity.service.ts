@@ -182,6 +182,29 @@ export class IdentityService {
     });
   }
 
+  async endOtherSessions(
+    identity: Identity,
+    keptSessionId: string,
+    address: string | undefined,
+  ): Promise<void> {
+    await this.#database.as(identity, async (trx) => {
+      const ended = await trx
+        .updateTable('sessions')
+        .set({ revoked_at: sql`now()` })
+        .where('user_id', '=', identity.userId)
+        .where('id', '!=', keptSessionId)
+        .where('revoked_at', 'is', null)
+        .executeTakeFirst();
+      if (ended.numUpdatedRows === 0n) return;
+      await writeAudit(trx, {
+        action: 'auth.sign_out_others',
+        actorId: identity.userId,
+        target: { type: 'user', id: identity.userId },
+        address,
+      });
+    });
+  }
+
   /** For changes that a borrowed, signed-in computer must not be able to make. */
   async checkOwnPassword(identity: Identity, password: string): Promise<void> {
     const stored = await this.#database.as(identity, async (trx) => {

@@ -75,8 +75,23 @@ export async function acceptPrivacy(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Accept and/ }).click();
 }
 
-export const expectHome = (page: Page, person: Person) =>
-  expect(page.getByRole('heading', { name: `Hello, ${person.fullName}` })).toBeVisible();
+export const expectStudentHome = (page: Page, person: Person) =>
+  expect(page.getByRole('heading', { name: `Murakaza neza, ${person.fullName}` })).toBeVisible();
+
+export const expectStaffHome = (page: Page) =>
+  expect(page.getByRole('heading', { name: 'No cohort yet' })).toBeVisible();
+
+/** The same page is behind the name in the rail and "You" on a student's phone. */
+export async function openSettings(page: Page): Promise<void> {
+  await page.getByRole('link', { name: /^You$|your settings$/ }).click();
+  await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible();
+}
+
+export async function signOut(page: Page): Promise<void> {
+  await openSettings(page);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+}
 
 /** Invites someone as an administrator would, and returns them with their link. */
 export async function invite(admin: Page, fullName: string): Promise<Person & { link: string }> {

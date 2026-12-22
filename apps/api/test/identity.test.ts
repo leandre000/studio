@@ -494,6 +494,50 @@ describe('[NFR-CMP-001] the privacy notice', () => {
   });
 });
 
+describe('your own account', () => {
+  const change = (browser: Browser, body: object) =>
+    request(api.server)
+      .patch('/api/v1/me')
+      .set({ Origin: APP_ORIGIN, 'X-CSRF-Token': browser.csrf, Cookie: browser.cookie })
+      .send(body);
+  const session = async (browser: Browser) =>
+    (await browser.send('get', '/session')).body as object;
+
+  it('keeps a new name and look, one at a time or together', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    expect(await session(browser)).toMatchObject({
+      mfaEnabled: false,
+      appearance: { theme: 'system', reduceEffects: false, dataSaver: false },
+    });
+    expect((await change(browser, { theme: 'light' })).status).toBe(204);
+    expect((await change(browser, { fullName: ' Keza ', dataSaver: true })).status).toBe(204);
+    expect((await change(browser, {})).status).toBe(204);
+    expect(await session(browser)).toMatchObject({
+      user: { id, fullName: 'Keza' },
+      appearance: { theme: 'light', reduceEffects: false, dataSaver: true },
+    });
+    expect(await actionsAbout(id)).toEqual(['auth.sign_in', 'user.changed_own_name']);
+  });
+
+  it('refuses anything else, such as a role or an email address', async () => {
+    const browser = await signedIn((await addPerson('student')).email);
+    for (const body of [{ roles: ['admin'] }, { email: 'a@example.test' }, { fullName: ' ' }]) {
+      expect((await change(browser, body)).status).toBe(400);
+    }
+  });
+
+  it('[FR-AUTH-009] signs out everywhere else, and nobody else', async () => {
+    const { email } = await addPerson('student');
+    const [here, there] = [await signedIn(email), await signedIn(email)];
+    const stranger = await signedIn((await addPerson('student')).email);
+    expect((await here.send('delete', '/sessions')).status).toBe(204);
+    expect((await there.send('get', '/session')).status).toBe(401);
+    expect((await here.send('get', '/session')).status).toBe(200);
+    expect((await stranger.send('get', '/session')).status).toBe(200);
+  });
+});
+
 describe('changes sent from somewhere else', () => {
   it('are refused without the right origin or CSRF token', async () => {
     const browser = await signedIn((await addPerson('student')).email);

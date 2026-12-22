@@ -3,7 +3,7 @@ export function Picture({
   name,
   size = 84,
 }: {
-  name: 'copy' | 'drafts' | 'envelope' | 'location' | 'publishing' | 'shield';
+  name: 'camera' | 'copy' | 'drafts' | 'envelope' | 'location' | 'publishing' | 'shield';
   size?: number;
 }) {
   return (

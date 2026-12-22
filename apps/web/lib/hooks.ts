@@ -41,8 +41,13 @@ export function useContinue(): () => Promise<void> {
   }, [router]);
 }
 
-/** The session, on pages that need one. Sends people elsewhere if this is not their next step. */
-export function useSessionHere(): { session: Session | undefined; error: ApiError | undefined } {
+const isNextStep = (session: Session, here: string) => nextPage(session) === here;
+
+/** The session, on pages that need one. Sends people elsewhere if they do not belong here. */
+export function useSessionHere(belongs: (session: Session, here: string) => boolean = isNextStep): {
+  session: Session | undefined;
+  error: ApiError | undefined;
+} {
   const router = useRouter();
   const here = usePathname();
   const [session, setSession] = useState<Session>();
@@ -52,9 +57,8 @@ export function useSessionHere(): { session: Session | undefined; error: ApiErro
     getSession()
       .then((found) => {
         if (!isCurrent) return;
-        const next = nextPage(found);
-        if (next === here && found) setSession(found);
-        else router.replace(next);
+        if (found && belongs(found, here)) setSession(found);
+        else router.replace(nextPage(found));
       })
       .catch((problem: unknown) => {
         if (isCurrent) setError(asApiError(problem));
@@ -62,7 +66,7 @@ export function useSessionHere(): { session: Session | undefined; error: ApiErro
     return () => {
       isCurrent = false;
     };
-  }, [router, here]);
+  }, [router, here, belongs]);
   return { session, error };
 }
 

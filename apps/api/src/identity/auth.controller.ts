@@ -1,5 +1,5 @@
 import { Controller, Inject, Req, Res } from '@nestjs/common';
-import { PRIVACY_NOTICE_VERSION, ROLES } from '@studio/shared';
+import { PRIVACY_NOTICE_VERSION, ROLES, THEMES } from '@studio/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Database } from '../database.ts';
@@ -45,6 +45,12 @@ const currentSession = z.object({
   mfa: z.enum(['done', 'verify', 'set_up']),
   /** Whether the current privacy notice has been accepted. */
   privacyAccepted: z.boolean(),
+  mfaEnabled: z.boolean(),
+  appearance: z.object({
+    theme: z.enum(THEMES),
+    reduceEffects: z.boolean(),
+    dataSaver: z.boolean(),
+  }),
 });
 const sessionList = z.object({
   sessions: z.array(
@@ -193,7 +199,7 @@ export class AuthController {
   })
   async session(@Req() request: Request): Promise<z.infer<typeof currentSession>> {
     const { identity, session, mfa } = callerOf(request);
-    const { accepted, ...user } = await this.#database.as(identity, (trx) =>
+    const row = await this.#database.as(identity, (trx) =>
       trx
         .selectFrom('users')
         .leftJoin('consents', (join) =>
@@ -202,16 +208,25 @@ export class AuthController {
             .on('kind', '=', 'privacy_notice')
             .on('document_version', '=', PRIVACY_NOTICE_VERSION),
         )
-        .select(['users.id', 'email', 'full_name as fullName', 'accepted_at as accepted'])
+        .leftJoin('user_prefs', 'user_prefs.user_id', 'users.id')
+        .select(['users.id', 'email', 'full_name', 'mfa_enabled', 'accepted_at'])
+        .select(['theme', 'reduce_effects', 'data_saver'])
         .where('users.id', '=', identity.userId)
         .executeTakeFirstOrThrow(),
     );
     return {
-      user,
+      user: { id: row.id, email: row.email, fullName: row.full_name },
       roles: identity.roles,
       csrfToken: session.csrfToken,
       mfa,
-      privacyAccepted: accepted !== null,
+      privacyAccepted: row.accepted_at !== null,
+      mfaEnabled: row.mfa_enabled,
+      // Nobody has a row until they change something.
+      appearance: {
+        theme: THEMES.find((theme) => theme === row.theme) ?? 'system',
+        reduceEffects: row.reduce_effects ?? false,
+        dataSaver: row.data_saver ?? false,
+      },
     };
   }
 
@@ -267,6 +282,17 @@ export class AuthController {
         lastSeenAt: row.last_seen_at.toISOString(),
       })),
     };
+  }
+
+  @Endpoint({
+    method: 'DELETE',
+    path: '/api/v1/auth/sessions',
+    summary: 'Sign out everywhere else',
+    access: 'signed-in',
+  })
+  async endOtherSessions(@Req() request: Request): Promise<void> {
+    const { identity, session } = callerOf(request);
+    await this.#identity.endOtherSessions(identity, session.id, request.ip);
   }
 
   @Endpoint({

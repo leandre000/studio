@@ -1,5 +1,7 @@
 import type { Role } from '@studio/shared';
+import type { Appearance } from '@studio/ui';
 import { ApiError, callApi, rememberCsrfToken } from './api.ts';
+import { portalFor } from './portals.ts';
 
 export interface Session {
   user: { id: string; email: string; fullName: string };
@@ -7,6 +9,8 @@ export interface Session {
   csrfToken: string;
   mfa: 'done' | 'verify' | 'set_up';
   privacyAccepted: boolean;
+  mfaEnabled: boolean;
+  appearance: Appearance;
 }
 
 /** `null` when nobody is signed in. */
@@ -27,5 +31,5 @@ export function nextPage(session: Session | null): string {
   if (session.mfa === 'verify') return '/two-step';
   if (session.mfa === 'set_up') return '/two-step/set-up';
   if (!session.privacyAccepted) return '/privacy';
-  return '/';
+  return portalFor(session.roles).home;
 }
