@@ -1,0 +1,20 @@
+/**
+ * Hosts the API may call over HTTP. Empty until a step needs one, such as email or
+ * file storage. An AI host may be added only through a change request (FR-AIR-007).
+ */
+export const ALLOWED_HOSTS: ReadonlySet<string> = new Set();
+
+/** The only way out over HTTP. A lint rule stops other code from using `fetch` directly. */
+export async function fetchAllowed(
+  url: string,
+  init: RequestInit = {},
+  allowed: ReadonlySet<string> = ALLOWED_HOSTS,
+): Promise<Response> {
+  const { hostname, protocol } = new URL(url);
+  // The host only: the rest of an address can hold a token.
+  if (protocol !== 'https:' || !allowed.has(hostname)) {
+    throw new Error(`Calls to ${hostname} are not allowed`);
+  }
+  // A redirect could lead to a host that is not on the list.
+  return fetch(url, { ...init, redirect: 'error' });
+}
