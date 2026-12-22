@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - db
+  - e2e
 
 engineStrict: true
 minimumReleaseAgeExclude:
@@ -17,6 +18,10 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.77.0'
   - typescript-eslint@8.77.0
 savePrefix: ''
+
+overrides:
+  # Next.js only needs it to resize pictures, which this app does not do. Its licence is LGPL.
+  sharp: '-'
 
 # Optional native speed-ups for the test containers client; plain JavaScript is enough.
 allowBuilds:

@@ -1,0 +1,12 @@
+/** A small drawing from the approved screens. Decoration only, so it has no description. */
+export function Picture({
+  name,
+  size = 84,
+}: {
+  name: 'copy' | 'drafts' | 'envelope' | 'location' | 'publishing' | 'shield';
+  size?: number;
+}) {
+  return (
+    <img src={`/pictures/${name}.svg`} alt="" width={size} height={size} className="shrink-0" />
+  );
+}

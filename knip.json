@@ -4,8 +4,8 @@
     "apps/api": {
       "entry": ["src/main.ts", "src/first-admin.ts"]
     },
-    "packages/ui": {
-      "ignoreDependencies": ["@fontsource-variable/.*"]
+    "apps/web": {
+      "entry": ["public/theme.js"]
     }
   }
 }

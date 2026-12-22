@@ -8,6 +8,8 @@ const allowed = new Set([
   'BSD-3-Clause',
   'BlueOak-1.0.0',
   'CC0-1.0',
+  // Data about browsers, used while building.
+  'CC-BY-4.0',
   'ISC',
   'MIT',
   'MIT-0',

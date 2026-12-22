@@ -14,6 +14,7 @@ concurrency:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
   checks:
@@ -57,6 +58,10 @@ jobs:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm test
       - run: pnpm build
+      - name: Journeys in a real browser
+        env:
+          TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: pnpm e2e
       - name: Database types match the migrations
         env:
           DATABASE_URL_ADMIN: postgres://postgres:ci@localhost:5432/postgres
