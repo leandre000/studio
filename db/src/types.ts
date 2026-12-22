@@ -248,9 +248,14 @@ export interface Users {
   email: string;
   email_verified_at: Timestamp | null;
   failed_logins: Generated<number>;
+  first_failed_at: Timestamp | null;
   full_name: string;
   id: string;
   last_login_at: Timestamp | null;
+  /**
+   * Locks since the last sign-in. Each one lasts twice as long.
+   */
+  lock_count: Generated<number>;
   locked_until: Timestamp | null;
   mfa_enabled: Generated<boolean>;
   mfa_secret_enc: Buffer | null;

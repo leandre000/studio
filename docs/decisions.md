@@ -49,4 +49,16 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The AI gateway has gates but no counters.** The main switch, the list of roles per capability and the person's own choice are checked, and each request would be written to the audit log. Three things come with the first approved provider, because nothing can be counted or checked before then: rate limits and the cost cap, the consent flag on each piece of evidence, and removing names from text.
 
-**The API may call no outside host yet.** `apps/api/src/egress.ts` holds the list, and it is empty. A lint rule and a test keep to it. Whether the hosting platform can also block other hosts is checked when the staging site is set up (step 6).
+**The API may call only listed hosts.** `apps/api/src/egress.ts` holds the list. It has one entry, the leaked password check. A lint rule and a test keep to it. Whether the hosting platform can also block other hosts is checked when the staging site is set up (step 6).
+
+**Funders get the short session.** The documents give session lengths for staff (30 minutes unused, 12 hours at most) and students (7 days, 30 days). Funders are not mentioned, so they get the staff lengths, and so does a student who also has a staff role.
+
+**A lock lasts at most 16 hours.** The documents say each lock doubles, with no end. Without one, somebody could shut a person out for months by typing wrong passwords.
+
+**A locked account gets the same answer as a wrong password.** Saying "locked" would reveal that the account exists. The person is told by email.
+
+**If the leaked password check is down, the password is accepted.** Otherwise nobody could accept an invitation while that service is unavailable. The failure is logged.
+
+**Choosing a password signs the person in.** The approved screens say "Set password and continue". A reset still ends every other session first.
+
+**Staff cannot open anything until two-step sign-in is built (step 8).** They can sign in and out, and nothing else.

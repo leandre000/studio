@@ -12,7 +12,7 @@ export class RateLimits {
   async check(
     endpoint: string,
     limits: readonly RateLimit[],
-    caller: { userId: string | undefined; address: string },
+    caller: { userId: string | undefined; email: string | undefined; address: string },
   ): Promise<void> {
     for (const { by, limit, windowSeconds } of limits) {
       const name = `${endpoint} ${by} ${limit}/${windowSeconds}`;
@@ -21,7 +21,12 @@ export class RateLimits {
         limiter = new RateLimiterMemory({ points: limit, duration: windowSeconds });
         this.#limiters.set(name, limiter);
       }
-      const key = by === 'account' ? (caller.userId ?? caller.address) : caller.address;
+      const keys = {
+        account: caller.userId ?? caller.address,
+        email: caller.email ?? caller.address,
+        address: caller.address,
+      };
+      const key = keys[by];
       try {
         await limiter.consume(key);
       } catch (error) {

@@ -1,8 +1,10 @@
 /**
- * Hosts the API may call over HTTP. Empty until a step needs one, such as email or
- * file storage. An AI host may be added only through a change request (FR-AIR-007).
+ * Hosts the API may call over HTTP. An AI host may be added only through a change request (FR-AIR-007).
  */
-export const ALLOWED_HOSTS: ReadonlySet<string> = new Set();
+export const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
+  // Has this password leaked? (TDB 5.2)
+  'api.pwnedpasswords.com',
+]);
 
 /** The only way out over HTTP. A lint rule stops other code from using `fetch` directly. */
 export async function fetchAllowed(
