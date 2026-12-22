@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { expect, type Page } from '@playwright/test';
 import { generate } from 'otplib';
 import { Pool } from 'pg';
@@ -53,8 +54,12 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
 }
 
 /** What an authenticator app shows. Each code works once, so later ones need a later step. */
-export const codeFor = (secret: string, step = 0): Promise<string> =>
-  generate({ secret, epoch: Math.floor(Date.now() / 1000) + step * 30 });
+export async function codeFor(secret: string, step = 0): Promise<string> {
+  // An earlier code stops working at the end of this step, so leave time to type it.
+  const left = 30_000 - (Date.now() % 30_000);
+  if (step < 0 && left < 5_000) await setTimeout(left + 10);
+  return generate({ secret, epoch: Math.floor(Date.now() / 1000) + step * 30 });
+}
 
 /** From the set-up screen to saved recovery codes. */
 export async function setUpTwoStep(page: Page): Promise<{ secret: string; codes: string[] }> {

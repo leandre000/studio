@@ -312,7 +312,8 @@ describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
   const codeAt = async (secret: string, steps = 0): Promise<string> => {
     // Not in the last second of a step, or it could change before the API sees the code.
     const left = 30_000 - (Date.now() % 30_000);
-    if (left < 1_000) await setTimeout(left);
+    // Timers can fire a millisecond early, which would be the old step after all.
+    if (left < 1_000) await setTimeout(left + 10);
     return generate({ secret, epoch: Math.floor(Date.now() / 1000) + steps * 30 });
   };
   const stateOf = async (browser: Browser) =>
