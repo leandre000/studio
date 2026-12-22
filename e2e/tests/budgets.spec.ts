@@ -1,20 +1,36 @@
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import lighthouse from 'lighthouse';
 import { APP_ORIGIN } from '../settings.ts';
 import { expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, expectStudentHome, openSettings, signIn } from './people.ts';
+import {
+  acceptPrivacy,
+  addPerson,
+  expectStudentHome,
+  joinCourse,
+  openSettings,
+  signIn,
+  type Person,
+} from './people.ts';
 
 const DEBUG_PORT = 9333;
+
+// One at a time: they share a port, and would slow each other down while being measured.
+test.describe.configure({ mode: 'default' });
 
 /** TDB 6.4. Lighthouse makes the browser act like a mid-range phone on 4G. */
 const BUDGETS = {
   'largest-contentful-paint': 2500,
   'cumulative-layout-shift': 0.1,
 };
-const SCRIPT_BYTES = 250 * 1024;
+const HOME_SCRIPT_BYTES = 250 * 1024;
+/** The editor adds about 165 KB, and loads after the rest of the page (docs/decisions.md). */
+const WRITING_SCRIPT_BYTES = 400 * 1024;
 const INP_MS = 200;
 
-test('the student home stays within its speed and size budgets', async () => {
+async function expectWithinBudgets(
+  scriptBytes: number,
+  open: (page: Page, student: Person) => Promise<void>,
+) {
   const context = await chromium.launchPersistentContext(test.info().outputPath('profile'), {
     args: [`--remote-debugging-port=${DEBUG_PORT}`, '--ignore-certificate-errors'],
     baseURL: APP_ORIGIN,
@@ -23,11 +39,12 @@ test('the student home stays within its speed and size budgets', async () => {
   const student = await addPerson('student');
   await signIn(page, student.email);
   await acceptPrivacy(page);
-  await expectStudentHome(page, student);
+  await open(page, student);
+  const address = page.url();
 
   // Lighthouse would sign the student out if it cleared the browser itself.
   await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
-  const result = await lighthouse(`${APP_ORIGIN}/studio`, {
+  const result = await lighthouse(address, {
     port: DEBUG_PORT,
     disableStorageReset: true,
     onlyCategories: ['performance'],
@@ -35,7 +52,7 @@ test('the student home stays within its speed and size budgets', async () => {
   await context.close();
 
   expect(result?.lhr.runtimeError).toBeUndefined();
-  expect(result?.lhr.finalDisplayedUrl).toBe(`${APP_ORIGIN}/studio`);
+  expect(result?.lhr.finalDisplayedUrl).toBe(address);
   const audits = result?.lhr.audits ?? {};
   for (const [name, limit] of Object.entries(BUDGETS)) {
     const value = audits[name]?.numericValue;
@@ -50,7 +67,20 @@ test('the student home stays within its speed and size budgets', async () => {
   test.info().annotations.push({ type: 'script bytes', description: String(bytes) });
   // An empty total would mean the scripts came from the cache.
   expect(bytes).toBeGreaterThan(10 * 1024);
-  expect(bytes).toBeLessThanOrEqual(SCRIPT_BYTES);
+  expect(bytes).toBeLessThanOrEqual(scriptBytes);
+}
+
+test('the student home stays within its speed and size budgets', async () => {
+  await expectWithinBudgets(HOME_SCRIPT_BYTES, expectStudentHome);
+});
+
+test('the writing page stays within its speed and size budgets', async () => {
+  await expectWithinBudgets(WRITING_SCRIPT_BYTES, async (page, student) => {
+    await joinCourse(student, 'RES 202');
+    await page.goto('/studio/courses/RES-202');
+    await page.getByRole('button', { name: 'Write: In the field' }).click();
+    await expect(page.getByRole('textbox', { name: 'Introduction' })).toBeVisible();
+  });
 });
 
 // Lighthouse does not tap anything, so this measures INP by using the page.

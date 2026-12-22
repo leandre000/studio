@@ -18,6 +18,8 @@ const change = z.strictObject({
   revision,
   contentMd: z.string().max(100_000, 'This section is too long to save. Split it up').optional(),
   maturity: z.enum(MATURITIES).optional(),
+  /** Keeps both the text it replaces and the new one as versions, after a conflict. */
+  keepBoth: z.boolean().optional(),
 });
 const restore = z.strictObject({ revision });
 
@@ -42,7 +44,6 @@ const section = saved.extend({
   position: z.int(),
   title: z.string(),
   contentMd: z.string(),
-  contentHtml: z.string(),
 });
 const workbook = about.extend({ mine: z.boolean(), sections: z.array(section) });
 const version = z.strictObject({
@@ -52,7 +53,7 @@ const version = z.strictObject({
   createdAt: z.iso.datetime(),
 });
 const versions = z.strictObject({ versions: z.array(version) });
-const versionText = version.extend({ contentHtml: z.string() });
+const versionText = version.extend({ contentMd: z.string() });
 
 export type WorkbookSummary = z.infer<typeof about>;
 export type WorkbookDetail = z.infer<typeof workbook>;

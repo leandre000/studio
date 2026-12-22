@@ -177,7 +177,6 @@ export class WorkbookService {
           revision: section.revision,
           wordCount: section.word_count,
           contentMd: section.content_md,
-          contentHtml: section.content_html_clean,
           updatedAt: section.updated_at.toISOString(),
         })),
       };
@@ -192,8 +191,7 @@ export class WorkbookService {
     trx: Transaction<DB>,
     userId: string,
     path: SectionPath,
-    { revision, contentMd, maturity }: SectionChange,
-    alwaysKeep = false,
+    { revision, contentMd, maturity, keepBoth = false }: SectionChange,
   ): Promise<Saved> {
     const before = await ownSection(trx, userId, path)
       .select(['s.id', 's.revision', 's.content_md', 's.word_count'])
@@ -220,7 +218,7 @@ export class WorkbookService {
       .executeTakeFirstOrThrow();
 
     if (after.content_md !== before.content_md) {
-      if (alwaysKeep) await keepVersion(trx, userId, before);
+      if (keepBoth) await keepVersion(trx, userId, before);
       const last = await trx
         .selectFrom('workbook_versions')
         .where('section_id', '=', path.sectionId)
@@ -232,7 +230,7 @@ export class WorkbookService {
         !last ||
         after.revision - last.revision >= SAVES_PER_VERSION ||
         after.updated_at.getTime() - last.created_at.getTime() >= VERSION_EVERY_MS;
-      if (alwaysKeep || isDue) await keepVersion(trx, userId, after);
+      if (keepBoth || isDue) await keepVersion(trx, userId, after);
     }
     return {
       revision: after.revision,
@@ -267,14 +265,14 @@ export class WorkbookService {
       revision: row.revision,
       wordCount: row.word_count,
       createdAt: row.created_at.toISOString(),
-      contentHtml: safeHtml(row.content_md),
+      contentMd: row.content_md,
     };
   }
 
   async restore(identity: Identity, path: VersionPath, revision: number): Promise<Saved> {
     return this.#database.as(identity, async (trx) => {
       const { content_md: contentMd } = await this.#version(trx, identity.userId, path);
-      return this.#save(trx, identity.userId, path, { revision, contentMd }, true);
+      return this.#save(trx, identity.userId, path, { revision, contentMd, keepBoth: true });
     });
   }
 

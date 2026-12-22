@@ -1,0 +1,354 @@
+'use client';
+
+import { countWords, MATURITIES, type Maturity } from '@studio/shared';
+import { Button, ProgressRing, Select } from '@studio/ui';
+import {
+  Check,
+  CloudOff,
+  House,
+  LoaderCircle,
+  Maximize2,
+  Minimize2,
+  TriangleAlert,
+} from 'lucide-react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Waking } from '../../../../../components/waking.tsx';
+import { countOf } from '../../../../../lib/courses.ts';
+import { deviceDrafts } from '../../../../../lib/drafts.ts';
+import { useLoaded } from '../../../../../lib/hooks.ts';
+import { SectionSync, type SyncState } from '../../../../../lib/section-sync.ts';
+import {
+  getWorkbook,
+  saveSection,
+  sendHeartbeat,
+  type Section,
+  type Workbook as WorkbookData,
+} from '../../../../../lib/workbook.ts';
+
+/** Two frames on, whatever was being drawn is on the screen. */
+const painted = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)));
+  });
+
+// The editor is large. On a slow phone its download would hold up the rest of the page.
+const Editor = dynamic(() => painted().then(async () => (await import('./editor.tsx')).Editor), {
+  ssr: false,
+});
+const Versions = dynamic(
+  () => painted().then(async () => (await import('./versions.tsx')).Versions),
+  { ssr: false },
+);
+const Conflict = dynamic(() => import('./conflict.tsx').then((module) => module.Conflict), {
+  ssr: false,
+});
+
+const MATURITY_NAMES: Record<Maturity, string> = {
+  outline: 'Outline',
+  drafting: 'Drafting',
+  revising: 'Revising',
+  final: 'Final',
+};
+const MATURITY_OPTIONS = MATURITIES.map((value) => ({
+  value,
+  label: MATURITY_NAMES[value],
+}));
+
+const HEARTBEAT_MS = 30_000;
+/** The counter changes at most twice a second (TDB 3.6). */
+const COUNT_MS = 500;
+/** A pace over less time than this says nothing. */
+const PACE_FROM_SECONDS = 300;
+
+/** The workbook, and what this device still has to send. */
+async function load(id: string) {
+  const workbook = await getWorkbook(id);
+  const drafts = await Promise.all(
+    workbook.sections.map(({ id: sectionId }) =>
+      deviceDrafts.read(sectionId).catch(() => undefined),
+    ),
+  );
+  return { workbook, drafts };
+}
+
+function makeSync(
+  workbookId: string,
+  section: Section,
+  draft: Parameters<typeof deviceDrafts.write>[0] | undefined,
+) {
+  return new SectionSync({
+    section,
+    draft,
+    drafts: deviceDrafts,
+    save: (revision, change) => saveSection(workbookId, section.id, revision, change),
+    fetchSection: async () => {
+      const { sections } = await getWorkbook(workbookId);
+      const now = sections.find(({ id }) => id === section.id);
+      if (!now) throw new Error('The section is gone');
+      return now;
+    },
+  });
+}
+
+function saveText({ status, onDevice, problem }: SyncState) {
+  switch (status) {
+    case 'saved':
+      return { icon: Check, text: 'Saved on this device and online' };
+    case 'saving':
+      return { icon: LoaderCircle, text: 'Saving' };
+    case 'offline':
+      return onDevice
+        ? { icon: CloudOff, text: 'Offline. Saved on this device' }
+        : { icon: TriangleAlert, text: 'Not saved. Keep this page open' };
+    case 'conflict':
+      return { icon: TriangleAlert, text: 'Changed on another device' };
+    case 'failed':
+      return { icon: TriangleAlert, text: `Not saved online. ${problem ?? ''}` };
+  }
+}
+
+function SaveIndicator({ state }: { state: SyncState }) {
+  const { icon: Icon, text } = saveText(state);
+  return (
+    <p
+      role="status"
+      className={`s-small flex items-center gap-2 ${state.status === 'saved' ? 'text-ok' : ''}`}
+    >
+      <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
+      {text}
+    </p>
+  );
+}
+
+export function Workbook({ id }: { id: string }) {
+  const { data, error } = useLoaded(load, id);
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-[480px] px-5 py-14">
+        <Waking error={error} />
+      </div>
+    );
+  }
+  return <WritingDesk key={id} workbook={data.workbook} drafts={data.drafts} />;
+}
+
+function WritingDesk({
+  workbook,
+  drafts,
+}: {
+  workbook: WorkbookData;
+  drafts: Awaited<ReturnType<typeof load>>['drafts'];
+}) {
+  const { id, sections, title, wordTarget, activeSeconds } = workbook;
+  const [syncs] = useState(
+    () =>
+      new Map(sections.map((section, index) => [section.id, makeSync(id, section, drafts[index])])),
+  );
+  const [counts, setCounts] = useState(
+    () =>
+      new Map(
+        sections.map((section, index) => {
+          const draft = drafts[index]?.contentMd;
+          return [section.id, draft === undefined ? section.wordCount : countWords(draft)];
+        }),
+      ),
+  );
+  const [currentId, setCurrentId] = useState(sections[0]?.id);
+  const [isFocused, setIsFocused] = useState(false);
+  const section = sections.find((one) => one.id === currentId);
+  const sync = currentId === undefined ? undefined : syncs.get(currentId);
+
+  useEffect(() => {
+    const saveAll = () => {
+      for (const one of syncs.values()) void one.flush();
+    };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') saveAll();
+    };
+    // Text left on the device by an earlier visit goes online straight away.
+    saveAll();
+    addEventListener('online', saveAll);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      removeEventListener('online', saveAll);
+      document.removeEventListener('visibilitychange', onHide);
+      saveAll();
+      for (const one of syncs.values()) one.stop();
+    };
+  }, [syncs]);
+
+  const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+  const pace = Math.round(total / (activeSeconds / 3600));
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-(--bg-deep)">
+      <header className="border-line bg-bg sticky top-0 z-20 flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2">
+        <Link href="/studio" aria-label="Back to Home" className="s-btn s-btn--ghost s-btn--icon">
+          <House size={22} strokeWidth={1.75} aria-hidden />
+        </Link>
+        <div className="mr-auto min-w-0">
+          <p className="truncate font-bold">{title}</p>
+          <p className="s-small s-muted">{workbook.courseCode}</p>
+        </div>
+        {sync && <SectionState sync={sync} />}
+        <div className="flex items-center gap-3">
+          {wordTarget !== null && (
+            <ProgressRing
+              size={44}
+              label="Words written"
+              value={total}
+              max={wordTarget}
+              valueText={`${total} of ${countOf(wordTarget, 'word')}`}
+            />
+          )}
+          <div className="tabular-nums">
+            <p className="font-bold">
+              {wordTarget === null
+                ? countOf(total, 'word')
+                : `${total.toLocaleString('en-GB')} / ${countOf(wordTarget, 'word')}`}
+            </p>
+            {activeSeconds >= PACE_FROM_SECONDS && (
+              <p className="s-small s-muted">{countOf(pace, 'word')} an hour</p>
+            )}
+          </div>
+        </div>
+        <span className="hidden md:block">
+          <Button
+            aria-pressed={isFocused}
+            icon={
+              isFocused ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />
+            }
+            onClick={() => {
+              setIsFocused(!isFocused);
+            }}
+          >
+            Focus mode
+          </Button>
+        </span>
+      </header>
+      <div className="flex flex-1 flex-col md:flex-row">
+        <nav
+          aria-label="Sections"
+          className={`flex shrink-0 gap-1 overflow-x-auto px-3 py-3 md:sticky md:top-[72px] md:h-[calc(100dvh-72px)] md:w-60 md:flex-col md:overflow-y-auto ${isFocused ? 'md:hidden' : ''}`}
+        >
+          {sections.map((one) => (
+            <button
+              key={one.id}
+              type="button"
+              className="rail-link shrink-0 text-left"
+              aria-current={one.id === currentId ? 'true' : undefined}
+              onClick={() => {
+                void sync?.flush();
+                setCurrentId(one.id);
+              }}
+            >
+              <span>
+                {one.title}
+                <span className="block text-xs leading-4 tabular-nums">
+                  {countOf(counts.get(one.id) ?? 0, 'word')}
+                </span>
+              </span>
+            </button>
+          ))}
+        </nav>
+        {section && sync && (
+          <SectionDesk
+            key={section.id}
+            workbookId={id}
+            section={section}
+            sync={sync}
+            onCount={(count) => {
+              setCounts((earlier) => new Map(earlier).set(section.id, count));
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+const useSync = (sync: SectionSync) =>
+  useSyncExternalStore(sync.subscribe, sync.getState, sync.getState);
+
+const SectionState = ({ sync }: { sync: SectionSync }) => <SaveIndicator state={useSync(sync)} />;
+
+function SectionDesk({
+  workbookId,
+  section,
+  sync,
+  onCount,
+}: {
+  workbookId: string;
+  section: Section;
+  sync: SectionSync;
+  onCount: (count: number) => void;
+}) {
+  const state = useSync(sync);
+  const { edition } = state;
+  // Read again only when the text was replaced, not on every key.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `edition` says when
+  const text = useMemo(() => sync.text, [sync, edition]);
+  const lastBeat = useRef(0);
+  const latestWords = useRef('');
+  const counting = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const onChange = useCallback(
+    (markdown: string, words: string) => {
+      sync.change(markdown);
+      latestWords.current = words;
+      counting.current ??= setTimeout(() => {
+        counting.current = undefined;
+        onCount(countWords(latestWords.current));
+      }, COUNT_MS);
+      if (Date.now() - lastBeat.current < HEARTBEAT_MS) return;
+      lastBeat.current = Date.now();
+      // Only the measured time suffers when one is lost.
+      void sendHeartbeat(workbookId).catch(() => undefined);
+    },
+    [sync, onCount, workbookId],
+  );
+
+  return (
+    <article className="flex min-w-0 flex-1 flex-col px-5 pt-6 pb-3 md:px-10">
+      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h1 className="s-h1">{section.title}</h1>
+          <div className="w-40">
+            <Select
+              label="Stage"
+              value={state.maturity}
+              options={MATURITY_OPTIONS}
+              onValueChange={(value) => {
+                const maturity = MATURITIES.find((known) => known === value);
+                if (maturity) sync.setMaturity(maturity);
+              }}
+            />
+          </div>
+        </div>
+        <Editor key={edition} label={section.title} text={text} onChange={onChange} />
+        <div>
+          <Versions
+            workbookId={workbookId}
+            sectionId={section.id}
+            onRestore={(contentMd) => {
+              sync.restore(contentMd);
+              onCount(countWords(contentMd));
+            }}
+          />
+        </div>
+      </div>
+      {state.theirs !== undefined && (
+        <Conflict
+          mine={sync.text}
+          theirs={state.theirs}
+          onChoose={(whose) => {
+            sync.choose(whose);
+            onCount(countWords(sync.text));
+          }}
+        />
+      )}
+    </article>
+  );
+}

@@ -188,3 +188,92 @@
     height: 132px;
   }
 }
+
+/* The writing area. The first rules are the ones the editor would otherwise add itself. */
+.ProseMirror {
+  position: relative;
+  flex: 1;
+  outline: none;
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+}
+.ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+  width: 20px;
+  border-top: 2px solid var(--text);
+}
+.writing {
+  font-size: 18px;
+  line-height: 30px;
+}
+.writing[contenteditable='true'] {
+  min-height: 45dvh;
+  padding: 8px;
+  border-radius: 12px;
+}
+.writing[contenteditable='true']:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.writing > * + * {
+  margin-top: 16px;
+}
+.writing h1,
+.writing h2,
+.writing h3 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 32px;
+}
+.writing h3 {
+  font-size: 20px;
+}
+.writing ul {
+  padding-left: 24px;
+  list-style: disc;
+}
+.writing ol {
+  padding-left: 24px;
+  list-style: decimal;
+}
+.writing blockquote {
+  padding-left: 16px;
+  border-left: 4px solid var(--blue-500);
+}
+.writing a {
+  color: var(--link);
+  text-decoration: underline;
+}
+.writing code,
+.writing pre {
+  font-family: var(--font-mono);
+  font-size: 16px;
+}
+.writing .tableWrapper {
+  overflow-x: auto;
+}
+.writing table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.writing th,
+.writing td {
+  min-width: 80px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-border);
+  text-align: left;
+  vertical-align: top;
+}
+.writing th {
+  background: var(--glass-strong);
+  font-weight: 700;
+}
+.s-btn[aria-pressed='true'] {
+  border-color: var(--blue-500);
+  color: var(--link);
+}

@@ -1,9 +1,11 @@
 'use client';
 
 import type { CourseCode } from '@studio/shared';
-import { GlassCard } from '@studio/ui';
+import { Button, GlassCard } from '@studio/ui';
 import { ChevronDown, Globe } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { FormError } from '../../../../../components/form-parts.tsx';
 import { Picture } from '../../../../../components/picture.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import {
@@ -14,7 +16,8 @@ import {
   type CourseDetail,
   type Module,
 } from '../../../../../lib/courses.ts';
-import { useLoaded } from '../../../../../lib/hooks.ts';
+import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
+import { openWorkbook } from '../../../../../lib/workbook.ts';
 
 /** Deadlines are days in Rwanda, wherever the reader is. */
 const inKigali = (options: Intl.DateTimeFormatOptions) =>
@@ -22,7 +25,24 @@ const inKigali = (options: Intl.DateTimeFormatOptions) =>
 const DAY = inKigali({ day: 'numeric' });
 const MONTH = inKigali({ month: 'short' });
 
-function ModuleCard({ module }: { module: Module }) {
+/** Opens the student's workbook for a module. The first time, this makes it. */
+function WriteButton({ module }: { module: Module }) {
+  const router = useRouter();
+  const { pending, error, run } = useAction(async () => {
+    const { id } = await openWorkbook(module.id);
+    router.push(`/studio/workbook/${id}`);
+  });
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <Button loading={pending} aria-label={`Write: ${module.title}`} onClick={run}>
+        Write
+      </Button>
+      <FormError>{error?.message}</FormError>
+    </div>
+  );
+}
+
+function ModuleCard({ module, canWrite }: { module: Module; canWrite: boolean }) {
   return (
     <details open className="s-card s-card--flat group p-5">
       <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-4">
@@ -61,6 +81,7 @@ function ModuleCard({ module }: { module: Module }) {
           </li>
         ))}
       </ul>
+      {canWrite && <WriteButton module={module} />}
     </details>
   );
 }
@@ -143,7 +164,7 @@ export function Course({ code }: { code: CourseCode }) {
       <div className="flex flex-wrap items-start gap-7">
         <div className="flex min-w-0 flex-[999_1_min(480px,100%)] flex-col gap-5">
           {course.modules.map((module) => (
-            <ModuleCard key={module.id} module={module} />
+            <ModuleCard key={module.id} module={module} canWrite={course.enrolled} />
           ))}
           {course.modules.length === 0 && (
             <GlassCard className="flex flex-col gap-2 p-6">

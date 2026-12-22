@@ -126,3 +126,13 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Writing time is added up as signs of typing come in.** There is no `writing_events` table yet. It can come with the weekly writing ring, if that needs more detail.
 
 **Pictures in a workbook wait for the Evidence Board.** Until then the server takes them out, together with everything else the editor cannot make.
+
+**The writing page may load 400 KB of scripts, not 250.** The 250 KB limit in the documents names the student dashboard, and stays as it is there. The checklist for finishing also asks for "bundle budgets" on the workbook, without a number. The editor alone is about 165 KB. It loads after the rest of the page, and the page meets the same 2.5 second limit.
+
+**Saved text is never put into the page as HTML.** The editor reads the Markdown itself, for writing, for earlier versions and for comparing two texts.
+
+**Opening the workbook without a connection waits for the installable app.** A page that is already open keeps working and saves on the device. Loading it fresh needs the offline shell, which is a later step in Phase 1.
+
+**Unsent text stays on the device after signing out.** Deleting it could lose writing that never got online. The studio only shows it to the student whose section it is. Someone who knows how to look inside the browser of a shared computer could still find it, so this is a choice to confirm.
+
+**Submit, the evidence panel and feedback are not on the writing page yet.** They come with the parts they belong to.

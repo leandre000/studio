@@ -246,9 +246,14 @@ export const findSection = (href: string): Section | undefined =>
     (section) => section.href === href,
   );
 
-/** A course is part of the journey, for the menu and for who may open it. */
-export const sectionHrefOf = (href: string): string =>
-  href.startsWith('/studio/courses/') ? '/studio/journey' : href;
+/** The page in the menu that a page belongs to. It also decides who may open it. */
+export function sectionHrefOf(href: string): string {
+  if (href.startsWith('/studio/courses/')) return '/studio/journey';
+  return isWorkbook(href) ? '/studio/workbook' : href;
+}
+
+/** Writing fills the whole screen, without the menu. */
+export const isWorkbook = (href: string): boolean => href.startsWith('/studio/workbook/');
 
 export const isPortalPage = (href: string): boolean =>
   findSection(href) !== undefined || PORTALS.some((portal) => settingsOf(portal) === href);

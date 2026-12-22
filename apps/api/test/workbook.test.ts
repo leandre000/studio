@@ -103,7 +103,11 @@ describe('[FR-WBK-002] saving', () => {
     expect(answer.body).toMatchObject({ revision: 1, wordCount: 3, maturity: 'outline' });
     const [section] = (await read()).sections;
     expect(section?.contentMd).toContain('## Plots');
-    expect(section?.contentHtml).toBe('<h2>Plots</h2>\n<p>Ten quadrats</p>\n');
+    const { rows } = await api.database.admin.query<{ html: string }>(
+      'SELECT content_html_clean AS html FROM workbook_sections WHERE id = $1',
+      [section?.id],
+    );
+    expect(rows[0]?.html).toBe('<h2>Plots</h2>\n<p>Ten quadrats</p>\n');
     expect((await read()).wordCount).toBe(3);
   });
 
@@ -151,12 +155,21 @@ describe('[FR-WBK-003] earlier versions', () => {
     const [first] = await versions();
     const path = `${sectionPath()}/versions/${first?.id ?? ''}`;
     expect((await call('get', path).expect(200)).body).toMatchObject({
-      contentHtml: '<p>First <strong>words</strong></p>\n',
+      contentMd: 'First **words**',
     });
     await call('post', `${path}/restore`).send({ revision: 1 }).expect(409);
     const restored = await call('post', `${path}/restore`).send({ revision: 2 }).expect(200);
     expect((restored.body as Saved).revision).toBe(3);
     expect((await read()).sections[0]?.contentMd).toBe('First **words**');
+    expect((await versions()).map(({ revision }) => revision)).toEqual([3, 2, 1]);
+  });
+
+  it('[NFR-REL-004] keep both texts when a conflict is settled', async () => {
+    await save(0, 'Start').expect(200);
+    await save(1, 'From the laptop').expect(200);
+    await call('patch', sectionPath())
+      .send({ revision: 2, contentMd: 'From the phone', keepBoth: true })
+      .expect(200);
     expect((await versions()).map(({ revision }) => revision)).toEqual([3, 2, 1]);
   });
 
