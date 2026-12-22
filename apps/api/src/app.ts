@@ -12,6 +12,8 @@ import { fetchAllowed } from './egress.ts';
 import { AuthController } from './identity/auth.controller.ts';
 import { IdentityService } from './identity/identity.service.ts';
 import { leakCheck } from './identity/passwords.ts';
+import { MfaController } from './identity/mfa.controller.ts';
+import { MfaService } from './identity/mfa.service.ts';
 import { PeopleService } from './identity/people.service.ts';
 import { UsersController } from './identity/users.controller.ts';
 import { HealthController } from './health.controller.ts';
@@ -66,6 +68,7 @@ export async function createApp({
         OpenApiController,
         AiController,
         AuthController,
+        MfaController,
         UsersController,
         ...controllers,
       ],
@@ -73,6 +76,7 @@ export async function createApp({
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
         { provide: IdentityService, useValue: identity },
+        { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {

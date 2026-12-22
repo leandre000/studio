@@ -12,6 +12,8 @@ export interface EmailTemplates {
   /** `to` is where these go, instead of the address on the account. */
   email_change: { to: string; link: string };
   email_changed: { to: string };
+  mfa_on: { at: string };
+  mfa_off: { at: string };
 }
 
 /**

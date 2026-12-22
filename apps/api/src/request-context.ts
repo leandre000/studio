@@ -12,8 +12,11 @@ export interface Identity {
 export interface Caller {
   identity: Identity;
   session: { id: string; csrfToken: string };
-  /** Staff who have not finished two-step sign-in. They can do almost nothing yet. */
-  mfaPending: boolean;
+  /**
+   * `verify` or `set_up` while a second step is still needed. Until it is `done`, the
+   * person can do almost nothing. People who do not use two-step sign-in are `done`.
+   */
+  mfa: 'done' | 'verify' | 'set_up';
 }
 
 export interface RequestContext {

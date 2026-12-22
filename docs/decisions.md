@@ -61,7 +61,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Choosing a password signs the person in.** The approved screens say "Set password and continue". A reset still ends every other session first.
 
-**Staff cannot open anything until two-step sign-in is built (step 8).** They can sign in and out, and nothing else.
+**Wrong two-step codes count towards the same lock as wrong passwords.** Someone who has the password would otherwise have endless tries at the code.
+
+**An administrator can reset someone's two-step sign-in.** The documents do not say what happens when a person loses their phone and their recovery codes. A reset signs them out, tells them by email, and makes staff set it up again. Nobody can reset their own.
 
 **Administrators cannot change their own role or turn themselves off.** Another administrator has to. This is what guarantees that one always remains.
 

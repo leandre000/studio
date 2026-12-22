@@ -9,6 +9,7 @@ import { queueEmail } from '../outbox.ts';
 import { Problem } from '../problem.ts';
 import type { Caller, Identity } from '../request-context.ts';
 import type { SecretBox } from '../secret-box.ts';
+import { countFailure } from './lockout.ts';
 import { deadLink, linkTo } from './links.ts';
 import {
   DECOY_HASH,
@@ -44,6 +45,16 @@ async function evenly<T>(work: Promise<T>): Promise<T> {
 const wrongDetails = () =>
   new Problem('AUTH_REQUIRED', { detail: 'That email and password do not match' });
 
+function secondStep(session: {
+  roles: Role[];
+  mfa_enabled: boolean;
+  mfa_passed: boolean;
+}): Caller['mfa'] {
+  if (session.mfa_enabled) return session.mfa_passed ? 'done' : 'verify';
+  const needed = session.roles.some((role) => MFA_REQUIRED_ROLES.some((staff) => staff === role));
+  return needed ? 'set_up' : 'done';
+}
+
 /** Signing in and out, and choosing a password (FR-AUTH-001 to 004, 008, 009). */
 export class IdentityService {
   readonly #database: Database;
@@ -73,6 +84,7 @@ export class IdentityService {
         csrf_secret: Buffer;
         roles: Role[];
         mfa_enabled: boolean;
+        mfa_passed: boolean;
       }>`SELECT * FROM auth_use_session(${hashToken(token)})`.execute(trx);
       return rows[0];
     });
@@ -81,10 +93,7 @@ export class IdentityService {
     return {
       identity: { userId, roles },
       session: { id: session.session_id, csrfToken: session.csrf_secret.toString('base64url') },
-      // Until two-step sign-in is built, nobody can pass it, so accounts that need it cannot open anything.
-      mfaPending:
-        session.mfa_enabled ||
-        roles.some((role) => MFA_REQUIRED_ROLES.some((required) => required === role)),
+      mfa: secondStep(session),
     };
   };
 
@@ -99,7 +108,6 @@ export class IdentityService {
         id: string;
         password_hash: string | null;
         locked: boolean;
-        mfa_enabled: boolean;
       }>`SELECT * FROM auth_find_user(${email})`.execute(trx);
       return rows[0];
     });
@@ -109,9 +117,6 @@ export class IdentityService {
       await this.#recordFailure(user, origin);
       throw wrongDetails();
     }
-    // The second step is not built yet, so an account that needs it stays shut.
-    if (user.mfa_enabled) throw new Problem('AUTH_MFA_REQUIRED');
-
     const token = await this.#startSession(user.id, origin, 'auth.sign_in');
     if (!token) throw wrongDetails();
     return token;
@@ -126,16 +131,7 @@ export class IdentityService {
       const entry = { actorId: null, address: origin.address, ...(target && { target }) };
       await writeAudit(trx, { ...entry, action: 'auth.sign_in_failed' });
       if (!user || user.locked) return;
-      const { rows } = await sql<{ until: Date | null }>`
-        SELECT auth_record_failure(${user.id}) AS until`.execute(trx);
-      const until = rows[0]?.until;
-      if (!until) return;
-      await writeAudit(trx, { ...entry, action: 'auth.locked' });
-      await queueEmail(trx, this.#box, {
-        userId: user.id,
-        template: 'account_locked',
-        data: { until: until.toISOString() },
-      });
+      await countFailure(trx, this.#box, user.id, origin.address);
     });
   }
 
@@ -184,6 +180,21 @@ export class IdentityService {
       });
       return true;
     });
+  }
+
+  /** For changes that a borrowed, signed-in computer must not be able to make. */
+  async checkOwnPassword(identity: Identity, password: string): Promise<void> {
+    const stored = await this.#database.as(identity, async (trx) => {
+      const { rows } = await sql<{ password_hash: string }>`
+        SELECT found.password_hash FROM users, auth_find_user(users.email) AS found
+         WHERE users.id = ${identity.userId}`.execute(trx);
+      return rows[0]?.password_hash;
+    });
+    if (!stored || !(await verifyPassword(password, stored))) {
+      throw new Problem('VALIDATION_FAILED', {
+        errors: [{ field: 'body.password', message: 'That is not your password' }],
+      });
+    }
   }
 
   /** Says nothing about whether the address has an account. */

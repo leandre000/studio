@@ -48,7 +48,7 @@ export class EndpointGuard implements CanActivate {
       if (changes && !matchesCsrf(caller.session.csrfToken, request.get('x-csrf-token'))) {
         throw new Problem('FORBIDDEN');
       }
-      if (caller.mfaPending && !endpoint.beforeMfa) throw new Problem('AUTH_MFA_REQUIRED');
+      if (caller.mfa !== 'done' && !endpoint.beforeMfa) throw new Problem('AUTH_MFA_REQUIRED');
       if (endpoint.access !== 'signed-in' && !can(caller.identity.roles, endpoint.access)) {
         throw new Problem('FORBIDDEN');
       }

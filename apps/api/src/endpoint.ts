@@ -29,7 +29,7 @@ export interface EndpointOptions {
   summary: string;
   /** Who may call it: anyone, anyone signed in, or holders of a permission. */
   access: 'public' | 'signed-in' | Permission;
-  /** Also open to staff who still have to finish two-step sign-in. */
+  /** Also open to people who still have to finish two-step sign-in. */
   beforeMfa?: true;
   params?: z.ZodObject;
   query?: z.ZodObject;

@@ -16,7 +16,7 @@ import { clearSessionToken, setSessionToken } from './tokens.ts';
 const PER_ADDRESS: RateLimit = { by: 'address', limit: 300, windowSeconds: 15 * 60 };
 
 /** The browser may keep the cookie this long. The server ends sessions sooner. */
-const COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+export const COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const email = z.email().max(254);
 const token = z.string().length(43);
@@ -39,8 +39,8 @@ const currentSession = z.object({
   roles: z.array(z.enum(ROLES)),
   /** Send it back as `X-CSRF-Token` with every change. */
   csrfToken: z.string(),
-  /** True while the person still has to finish two-step sign-in. */
-  mfaPending: z.boolean(),
+  /** What is left of signing in: enter a code, or set up two-step sign-in first. */
+  mfa: z.enum(['done', 'verify', 'set_up']),
 });
 const sessionList = z.object({
   sessions: z.array(
@@ -82,7 +82,7 @@ export class AuthController {
     access: 'public',
     body: signIn,
     rateLimits: [{ by: 'email', limit: 10, windowSeconds: 15 * 60 }, PER_ADDRESS],
-    errors: ['AUTH_REQUIRED', 'AUTH_MFA_REQUIRED'],
+    errors: ['AUTH_REQUIRED'],
   })
   async login(
     @Req() request: Request,
@@ -188,7 +188,7 @@ export class AuthController {
     response: currentSession,
   })
   async session(@Req() request: Request): Promise<z.infer<typeof currentSession>> {
-    const { identity, session, mfaPending } = callerOf(request);
+    const { identity, session, mfa } = callerOf(request);
     const user = await this.#database.as(identity, (trx) =>
       trx
         .selectFrom('users')
@@ -196,7 +196,7 @@ export class AuthController {
         .where('id', '=', identity.userId)
         .executeTakeFirstOrThrow(),
     );
-    return { user, roles: identity.roles, csrfToken: session.csrfToken, mfaPending };
+    return { user, roles: identity.roles, csrfToken: session.csrfToken, mfa };
   }
 
   @Endpoint({
@@ -254,7 +254,8 @@ export class AuthController {
   async changeEmail(@Req() request: Request): Promise<void> {
     const input = inputOf(request, 'body', changeEmail);
     const { identity } = callerOf(request);
-    await this.#people.changeOwnEmail(identity, input.email, input.password, request.ip);
+    await this.#identity.checkOwnPassword(identity, input.password);
+    await this.#people.changeOwnEmail(identity, input.email, request.ip);
   }
 
   @Endpoint({

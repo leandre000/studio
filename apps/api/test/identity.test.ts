@@ -1,4 +1,6 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Role } from '@studio/shared';
+import { generate } from 'otplib';
 import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -122,7 +124,7 @@ describe('[FR-AUTH-001] signing in', () => {
     expect((await browser.send('get', '/session')).body).toMatchObject({
       user: { id, email },
       roles: ['student'],
-      mfaPending: false,
+      mfa: 'done',
     });
     expect(await actionsAbout(id)).toEqual(['auth.sign_in']);
   });
@@ -304,14 +306,170 @@ describe('sessions', () => {
   });
 });
 
-describe('[FR-AUTH-005] staff who have not set up two-step sign-in', () => {
-  it.each(['reviewer', 'course_lead', 'admin'] as const)('%s can only sign out', async (role) => {
-    const browser = await signedIn((await addPerson(role)).email);
-    expect((await browser.send('get', '/session')).body).toMatchObject({ mfaPending: true });
+describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
+  const STAFF = ['reviewer', 'course_lead', 'admin'] as const;
+  /** The code an authenticator app shows, now or some 30-second steps away. */
+  const codeAt = async (secret: string, steps = 0): Promise<string> => {
+    // Not in the last second of a step, or it could change before the API sees the code.
+    const left = 30_000 - (Date.now() % 30_000);
+    if (left < 1_000) await setTimeout(left);
+    return generate({ secret, epoch: Math.floor(Date.now() / 1000) + steps * 30 });
+  };
+  const stateOf = async (browser: Browser) =>
+    ((await browser.send('get', '/session')).body as { mfa: string }).mfa;
+  const verify = (browser: Browser, body: object) => browser.send('post', '/mfa/verify', body);
+
+  async function setUp(browser: Browser): Promise<{ secret: string; codes: string[] }> {
+    const { secret } = (await browser.send('post', '/mfa/enroll')).body as { secret: string };
+    const confirmed = await browser.send('post', '/mfa/confirm', {
+      code: await codeAt(secret, -1),
+    });
+    expect(confirmed.status).toBe(200);
+    return { secret, codes: (confirmed.body as { recoveryCodes: string[] }).recoveryCodes };
+  }
+
+  it.each(STAFF)('%s can open nothing until it is set up', async (role) => {
+    const { id, email } = await addPerson(role);
+    const browser = await signedIn(email);
+    expect(await stateOf(browser)).toBe('set_up');
     const refused = await browser.send('get', '/sessions');
     expect(refused.status).toBe(401);
     expect(refused.body).toMatchObject({ code: 'AUTH_MFA_REQUIRED' });
-    expect((await browser.send('post', '/logout')).status).toBe(204);
+
+    const before = browser.cookie;
+    const { codes } = await setUp(browser);
+    expect(await stateOf(browser)).toBe('done');
+    expect((await browser.send('get', '/sessions')).status).toBe(200);
+    // The session got a new token, so a copy taken before is worth nothing.
+    await request(api.server).get('/api/v1/auth/session').set('Cookie', before).expect(401);
+    expect(new Set(codes).size).toBe(10);
+    expect((await emailsTo(id)).map((sent) => sent.template)).toEqual(['mfa_on']);
+  });
+
+  it('asks for a code at every sign-in, and takes each code once', async () => {
+    const { id, email } = await addPerson('reviewer');
+    const { secret } = await setUp(await signedIn(email));
+    const browser = await signedIn(email);
+    expect(await stateOf(browser)).toBe('verify');
+    expect((await browser.send('get', '/sessions')).status).toBe(401);
+    // Not a way round it.
+    expect((await browser.send('post', '/mfa/enroll')).status).toBe(403);
+
+    const code = await codeAt(secret);
+    expect((await verify(browser, { code: `${code.slice(0, 3)} ${code.slice(3)}` })).status).toBe(
+      204,
+    );
+    expect(await stateOf(browser)).toBe('done');
+    const second = await signedIn(email);
+    expect((await verify(second, { code })).status).toBe(400);
+    expect((await verify(second, { code: await codeAt(secret, 1) })).status).toBe(204);
+    expect(await actionsAbout(id)).toEqual([
+      'auth.sign_in',
+      'auth.mfa_on',
+      'auth.sign_in',
+      'auth.mfa_passed',
+      'auth.sign_in',
+      'auth.mfa_failed',
+      'auth.mfa_passed',
+    ]);
+  });
+
+  it('refuses a code more than one step early or late', async () => {
+    const { email } = await addPerson('reviewer');
+    const { secret } = await setUp(await signedIn(email));
+    const browser = await signedIn(email);
+    for (const steps of [-3, 3]) {
+      expect((await verify(browser, { code: await codeAt(secret, steps) })).status).toBe(400);
+    }
+  });
+
+  it('takes each recovery code once, however it is typed', async () => {
+    const { email } = await addPerson('course_lead');
+    const { codes } = await setUp(await signedIn(email));
+    const [first = '', second = ''] = codes;
+    const typed = first.toLowerCase().replaceAll('-', ' ');
+    expect((await verify(await signedIn(email), { recoveryCode: typed })).status).toBe(204);
+    expect((await verify(await signedIn(email), { recoveryCode: first })).status).toBe(400);
+    expect((await verify(await signedIn(email), { recoveryCode: second })).status).toBe(204);
+  });
+
+  it('locks after five wrong codes, even when the password is typed again in between', async () => {
+    const { id, email } = await addPerson('admin');
+    const { secret } = await setUp(await signedIn(email));
+    for (let i = 0; i < 5; i++) {
+      const status = (await verify(await signedIn(email), { recoveryCode: 'x'.repeat(16) })).status;
+      expect(status).toBe(400);
+    }
+    expect((await new Browser().signIn(email)).status).toBe(401);
+    expect((await emailsTo(id)).at(-1)?.template).toBe('account_locked');
+
+    // A session waiting for its code is stopped too, even by the right one.
+    await run('UPDATE users SET locked_until = NULL WHERE id = $1', [id]);
+    const waiting = await signedIn(email);
+    await run(`UPDATE users SET locked_until = now() + interval '1 hour' WHERE id = $1`, [id]);
+    expect((await verify(waiting, { code: await codeAt(secret) })).status).toBe(400);
+  });
+
+  it('keeps the secret and the recovery codes unreadable in the database', async () => {
+    const { id, email } = await addPerson('reviewer');
+    const { secret, codes } = await setUp(await signedIn(email));
+    const [user] = await run<{ mfa_secret_enc: Buffer }>(
+      'SELECT mfa_secret_enc FROM users WHERE id = $1',
+      [id],
+    );
+    expect(user?.mfa_secret_enc.toString('latin1')).not.toContain(secret);
+    const stored = JSON.stringify(
+      await run('SELECT code_hash FROM mfa_recovery_codes WHERE user_id = $1', [id]),
+    );
+    expect(stored).not.toContain(codes[0]?.replaceAll('-', ''));
+  });
+
+  it('is asked for after a password reset as well', async () => {
+    const { id, email } = await addPerson('student');
+    await setUp(await signedIn(email));
+    await new Browser().send('post', '/password/forgot', { email });
+    const token = tokenIn((await emailsTo(id)).at(-1)?.data.link);
+    const browser = new Browser();
+    await browser.send('post', '/password/reset', { token, password: NEW_PASSWORD });
+    expect(await stateOf(browser)).toBe('verify');
+  });
+
+  it('is optional for students, who can turn it off with their password', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    expect(await stateOf(browser)).toBe('done');
+    await setUp(browser);
+    expect((await browser.send('post', '/mfa/off', { password: 'not the password' })).status).toBe(
+      400,
+    );
+    expect((await browser.send('post', '/mfa/off', { password: PASSWORD })).status).toBe(204);
+    expect(await stateOf(await signedIn(email))).toBe('done');
+    expect((await emailsTo(id)).at(-1)?.template).toBe('mfa_off');
+  });
+
+  it.each(STAFF)('%s cannot turn it off', async (role) => {
+    const browser = await signedIn((await addPerson(role)).email);
+    await setUp(browser);
+    expect((await browser.send('post', '/mfa/off', { password: PASSWORD })).status).toBe(403);
+    expect(await stateOf(browser)).toBe('done');
+  });
+
+  it('can be reset by another administrator, which also signs the person out', async () => {
+    const lost = await addPerson('reviewer');
+    const theirs = await signedIn(lost.email);
+    await setUp(theirs);
+    const { id, email } = await addPerson('admin');
+    const admin = await signedIn(email);
+    await setUp(admin);
+    const reset = (browser: Browser, who: string) =>
+      request(api.server)
+        .delete(`/api/v1/users/${who}/mfa`)
+        .set({ Origin: APP_ORIGIN, 'X-CSRF-Token': browser.csrf, Cookie: browser.cookie });
+    expect((await reset(theirs, id)).status).toBe(403);
+    expect((await reset(admin, id)).status).toBe(403);
+    expect((await reset(admin, lost.id)).status).toBe(204);
+    expect((await theirs.send('get', '/session')).status).toBe(401);
+    expect(await stateOf(await signedIn(lost.email))).toBe('set_up');
   });
 });
 
