@@ -1,0 +1,87 @@
+import { randomUUID } from 'node:crypto';
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { Client, Pool, type PoolClient } from 'pg';
+import type { Role } from '@studio/shared';
+import { bootstrapRoles, DATABASE_ROLES } from '../src/roles.ts';
+
+// Fixed, because roles are shared by every test database on the same server.
+const PASSWORDS = { migrator: 'test-migrator', app: 'test-app', readonly: 'test-readonly' };
+
+export interface TestDatabase {
+  migratorUrl: string;
+  /** Superuser. For arranging data, never for checking access. */
+  admin: Pool;
+  app: Pool;
+  drop: () => Promise<void>;
+}
+
+/** An empty PostgreSQL 16 database, from TEST_DATABASE_ADMIN_URL or a container. */
+export async function createTestDatabase(): Promise<TestDatabase> {
+  const configuredUrl = process.env['TEST_DATABASE_ADMIN_URL'];
+  const container = configuredUrl
+    ? undefined
+    : await new PostgreSqlContainer('postgres:16-alpine').start();
+  const serverUrl = configuredUrl ?? container?.getConnectionUri() ?? '';
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+
+  const urlFor = (user?: string, password?: string): string => {
+    const url = new URL(serverUrl);
+    url.pathname = `/${name}`;
+    if (user && password) {
+      url.username = user;
+      url.password = password;
+    }
+    return url.href;
+  };
+
+  const runOnServer = async (sql: string): Promise<void> => {
+    const client = new Client({ connectionString: serverUrl });
+    await client.connect();
+    await client.query(sql);
+    await client.end();
+  };
+
+  await runOnServer(`CREATE DATABASE ${name}`);
+  await bootstrapRoles(urlFor(), PASSWORDS);
+
+  const admin = new Pool({ connectionString: urlFor(), max: 2 });
+  const app = new Pool({
+    connectionString: urlFor(DATABASE_ROLES.app, PASSWORDS.app),
+    max: 2,
+  });
+  return {
+    migratorUrl: urlFor(DATABASE_ROLES.migrator, PASSWORDS.migrator),
+    admin,
+    app,
+    drop: async () => {
+      await Promise.all([admin.end(), app.end()]);
+      await runOnServer(`DROP DATABASE ${name} WITH (FORCE)`);
+      await container?.stop();
+    },
+  };
+}
+
+export interface Identity {
+  id: string;
+  roles: (Role | 'system')[];
+}
+
+/** Runs one transaction as the API would for this person, then rolls it back. */
+export async function actAs<T>(
+  pool: Pool,
+  identity: Identity | null,
+  work: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config('app.user_id', $1, true), set_config('app.roles', $2, true)`,
+      [identity?.id ?? '', identity?.roles.join(',') ?? ''],
+    );
+    return await work(client);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
+}
