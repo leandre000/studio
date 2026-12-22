@@ -1,5 +1,6 @@
 @import 'tailwindcss';
-@import '@studio/ui/styles.css';
+/* In a layer below Tailwind's utilities, so a page can adjust a component's spacing. */
+@import '@studio/ui/styles.css' layer(components);
 
 /* The illustrated landscape: night in the dark theme, day in the light one. */
 :root,
@@ -48,6 +49,7 @@
   --color-line: var(--glass-border);
   --color-ok: var(--st-verified);
   --background-image-sky: var(--sky);
+  --background-image-night: var(--grad-night);
 }
 
 .code-box {
@@ -65,6 +67,54 @@
 :focus + * > .code-box[data-next] {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* The portals. A rail beside the page, or a row above it on a phone. */
+.rail-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--rail-link-height, 54px);
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  color: var(--text-muted);
+  font-weight: 700;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast),
+    color var(--dur-fast);
+}
+.rail-link:hover {
+  background: var(--glass-strong);
+  color: var(--text);
+}
+.rail-link[aria-current] {
+  background: var(--blue-500);
+  color: var(--text-on-bright);
+  box-shadow: 0 4px 0 var(--blue-600);
+}
+
+.bubble {
+  position: relative;
+  padding: 22px 24px;
+  border: 2px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 5px 0 var(--depth-edge);
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 34px;
+  left: -11px;
+  width: 18px;
+  height: 18px;
+  border: solid var(--glass-border);
+  border-width: 0 0 2px 2px;
+  background: var(--surface);
+  transform: rotate(45deg);
 }
 
 .privacy-card {

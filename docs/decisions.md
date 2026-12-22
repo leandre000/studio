@@ -80,3 +80,11 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The leaked password line does not show a tick while typing.** The approved screen shows "Not found in known leaks" already ticked. The check runs when the form is sent, so the line says that instead.
 
 **Form and data libraries wait for the first screen that needs them.** The documents name React Hook Form and TanStack Query. The account screens have one or two fields each, and the API already checks them and says what is wrong.
+
+**Portal pages that are not built yet say what will be there.** The approved first-day screens have buttons such as "Write my first page" and "Create a cohort". Those buttons arrive with the features behind them, so nobody presses one that does nothing.
+
+**People see only the menu items their role allows.** Someone who opens a page of another portal is taken to their own. A person with several roles lands in the staff portal. The API checks every request again, whatever the menu shows.
+
+**The settings screen shows only what works.** Calm mode and the weekly goal arrive with the writing ring in Phase 1, and notification choices with notifications. The approved screen shows a town beside each device. That would need a location service, so the screen shows when the device was last used instead.
+
+**The theme is also remembered in the browser.** The account keeps the choice. The copy in the browser only stops a flash of the wrong theme while the page loads.

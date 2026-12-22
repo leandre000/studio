@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, the API's sign-in and the account screens are here. The student and staff portals come next.
+Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, sign-in, settings and the empty student and staff portals are here. `docs/phase-0-exit.md` says what is left.
 
 ## Start in five minutes
 

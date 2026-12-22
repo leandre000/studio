@@ -15,6 +15,7 @@ import { leakCheck } from './identity/passwords.ts';
 import { MfaController } from './identity/mfa.controller.ts';
 import { MfaService } from './identity/mfa.service.ts';
 import { PeopleService } from './identity/people.service.ts';
+import { ProfileController } from './identity/profile.controller.ts';
 import { UsersController } from './identity/users.controller.ts';
 import { HealthController } from './health.controller.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
@@ -69,6 +70,7 @@ export async function createApp({
         AiController,
         AuthController,
         MfaController,
+        ProfileController,
         UsersController,
         ...controllers,
       ],

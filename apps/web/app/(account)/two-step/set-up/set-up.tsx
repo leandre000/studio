@@ -8,14 +8,19 @@ import { QrCode } from '../../../../components/qr-code.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { ApiError, callApi } from '../../../../lib/api.ts';
 import { useAction, useContinue, useSessionHere } from '../../../../lib/hooks.ts';
+import type { Session } from '../../../../lib/session.ts';
 
 interface Setup {
   secret: string;
   uri: string;
 }
 
+/** Staff come here when they first sign in. Students can choose to, from their settings. */
+const canSetUp = (session: Session) =>
+  session.mfa === 'set_up' || (session.mfa === 'done' && !session.mfaEnabled);
+
 export function SetUp() {
-  const { session, error: sessionError } = useSessionHere();
+  const { session, error: sessionError } = useSessionHere(canSetUp);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>();
   if (recoveryCodes) return <RecoveryCodes codes={recoveryCodes} />;
   if (!session) return <Waking error={sessionError} />;

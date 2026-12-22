@@ -10,6 +10,9 @@ export const MFA_REQUIRED_ROLES = [
   'admin',
 ] as const satisfies readonly Role[];
 
+export const THEMES = ['system', 'dark', 'light'] as const;
+export type Theme = (typeof THEMES)[number];
+
 /**
  * The privacy notice people are shown. Change it whenever the text changes, and everyone is
  * asked again. It stays a draft until the notice is approved (OI-01, OI-03).

@@ -1,4 +1,4 @@
-export function Logo() {
+export function Logo({ name = 'RCIL' }: { name?: string }) {
   return (
     <div className="flex items-center gap-3">
       <svg aria-hidden width="44" height="44" viewBox="0 0 40 40" fill="none">
@@ -11,7 +11,7 @@ export function Logo() {
       </svg>
       <p className="text-base leading-5 font-bold">
         Learning Studio
-        <span className="text-muted block text-xs leading-4 font-semibold">RCIL</span>
+        <span className="text-muted block text-xs leading-4 font-semibold">{name}</span>
       </p>
     </div>
   );
