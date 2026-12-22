@@ -114,3 +114,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Course pages do not show progress yet.** The approved screen shows which outcomes are verified. That needs the Evidence Board, which comes later in Phase 1, so nothing is shown rather than a wrong zero. The slides and files under "To read and use" come with teaching resources.
 
 **A small hook loads pages instead of TanStack Query.** Two pages that each read one address do not need it. The workbook, which saves and works offline, is where to look at it again.
+
+**Each section of a workbook has its own revision number.** The documents put one on the whole workbook. Then writing in one section on a laptop and in another on a phone would look like a conflict, although nothing clashes.
+
+**The sections of a workbook are kept with the module.** The documents say the course defines them, but not where. A module starts with Introduction, Methodology and Findings, and the course builder will be able to change them. A workbook keeps the sections it was made with.
+
+**Old versions are thinned out when a new one is kept.** The documents describe a separate job, which free hosting does not run reliably. The last version of each day in Rwanda stays, and submitted versions always stay. The database itself refuses to delete anything newer than 30 days.
+
+**Only the student sees earlier versions.** Staff see the workbook as it is now.
+
+**Writing time is added up as signs of typing come in.** There is no `writing_events` table yet. It can come with the weekly writing ring, if that needs more detail.
+
+**Pictures in a workbook wait for the Evidence Board.** Until then the server takes them out, together with everything else the editor cannot make.
