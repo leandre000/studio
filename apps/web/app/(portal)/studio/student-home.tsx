@@ -1,9 +1,11 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePortalSession } from '../../../components/portal-session.tsx';
 import { Waking } from '../../../components/waking.tsx';
 import { useLoaded } from '../../../lib/hooks.ts';
-import { getDashboard } from '../../../lib/home.ts';
+import { getDashboard, getEngagement } from '../../../lib/home.ts';
+import { Achievements } from './home/achievements.tsx';
 import { CourseCard } from './home/course-card.tsx';
 import { CourseRow } from './home/course-row.tsx';
 import { FirstDay } from './home/first-day.tsx';
@@ -11,7 +13,9 @@ import { Hero } from './home/hero.tsx';
 import { NextStep } from './home/next-step.tsx';
 import { OutcomePath } from './home/outcome-path.tsx';
 import { Deadlines, ReadyForPortfolio, Stars } from './home/side.tsx';
-import { WritingWeek } from './home/writing-week.tsx';
+import { CourseWords, WritingWeek } from './home/writing-week.tsx';
+
+const Celebration = dynamic(async () => (await import('./home/celebration.tsx')).Celebration);
 
 /** "Good morning" and "good afternoon", by the reader's own clock. */
 const greeting = () => (new Date().getHours() < 12 ? 'Mwaramutse' : 'Mwiriwe');
@@ -19,6 +23,8 @@ const greeting = () => (new Date().getHours() < 12 ? 'Mwaramutse' : 'Mwiriwe');
 export function StudentHome() {
   const { session } = usePortalSession();
   const { data, error } = useLoaded(getDashboard, '');
+  const { data: engagement } = useLoaded(getEngagement, '');
+  const { calmMode } = session.appearance;
   if (!data) {
     return (
       <div className="p-5 md:p-8">
@@ -41,13 +47,27 @@ export function StudentHome() {
           <OutcomePath outcomes={current.outcomes} />
         </div>
         <div className="flex min-w-0 flex-[1_1_min(340px,100%)] flex-col gap-6">
-          <WritingWeek words={current.words} />
-          <Stars outcomes={current.outcomes} title={course.title} />
+          {calmMode ? (
+            <CourseWords words={current.words} />
+          ) : (
+            <>
+              <WritingWeek words={current.words} engagement={engagement} />
+              <Stars outcomes={current.outcomes} title={course.title} />
+            </>
+          )}
           <Deadlines deadlines={current.deadlines} />
           <ReadyForPortfolio artifacts={readyForPortfolio} />
         </div>
       </div>
       <CourseRow courses={courses} />
+      {!calmMode && engagement && (
+        <>
+          <Achievements achievements={engagement.achievements} />
+          {engagement.moments.length > 0 && (
+            <Celebration moments={engagement.moments} courses={courses} fullName={fullName} />
+          )}
+        </>
+      )}
     </div>
   );
 }

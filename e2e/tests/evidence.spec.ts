@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, decideOn, joinCourse, signIn } from './people.ts';
+import { acceptPrivacy, addPerson, decideOn, joinCourse, openSettings, signIn } from './people.ts';
 
 const csv = (name: string, text: string) => ({
   name,
@@ -66,6 +66,19 @@ test('[FR-EVD-001] [FR-EVD-002] [FR-EVD-006] [FR-EVD-008] a student adds a table
   // It came through, and the security policy let it show.
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(48);
   await checkPage(page);
+
+  // [J16] [FR-ENG-004] With Data-saver on, a photo waits until it is asked for.
+  await openSettings(page);
+  const saved = page.waitForResponse('**/api/v1/me');
+  await page.getByRole('switch', { name: 'Data-saver' }).click();
+  expect((await saved).status()).toBe(204);
+  await page.goto('/studio/evidence');
+  const show = cardOf(page, 'river').getByRole('button', { name: 'Show photo of river' });
+  await expect(show).toBeVisible();
+  await expect(picture).toBeHidden();
+  await checkPage(page);
+  await show.click();
+  await expect(picture).toBeVisible();
 });
 
 test('[FR-EVD-004] [FR-EVD-005] a file that is not what it says is explained', async ({ page }) => {

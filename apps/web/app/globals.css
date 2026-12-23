@@ -420,6 +420,43 @@
   color: #0f172a;
 }
 
+.achievement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.achievement .coin {
+  --coin: transparent;
+  --coin-text: var(--text-muted);
+  border: 2px dashed var(--field-line);
+  box-shadow: none;
+}
+.achievement .coin::before {
+  display: none;
+}
+.achievement[data-earned] .coin {
+  --coin: #facc15;
+  --coin-text: #0f172a;
+  border: 0;
+  box-shadow: 0 8px 0 #c79a06;
+}
+.achievement[data-earned] .coin::before {
+  display: block;
+}
+.coin--big {
+  --coin: #facc15;
+  --coin-edge: #c79a06;
+  width: 136px;
+  height: 136px;
+  box-shadow: 0 12px 0 var(--coin-edge);
+}
+.coin--big[data-kind='outcome'] {
+  --coin: #58cc77;
+  --coin-edge: #3d9e57;
+}
+
 /* The Evidence Board. */
 .filter-chip {
   min-height: 48px;

@@ -9,6 +9,7 @@ export * from './dialog.tsx';
 export { Field } from './field.tsx';
 export * from './guide-orb.tsx';
 export * from './input.tsx';
+export * from './moment.tsx';
 export * from './placeholder.tsx';
 export * from './progress.tsx';
 export * from './select.tsx';

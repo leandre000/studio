@@ -1,8 +1,15 @@
 import { Controller, Inject, Req } from '@nestjs/common';
-import { COURSE_CODES, MILESTONES, OUTCOME_STATES } from '@studio/shared';
+import {
+  ACHIEVEMENTS,
+  COURSE_CODES,
+  MILESTONES,
+  MOMENT_KINDS,
+  OUTCOME_STATES,
+} from '@studio/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Endpoint } from '../endpoint.ts';
+import { inputOf } from '../endpoint.guard.ts';
 import { callerOf } from '../request-context.ts';
 import { HomeService } from './home.service.ts';
 
@@ -74,7 +81,23 @@ const engagement = z.strictObject({
   streakWeeks: count,
   /** This term's rest week has been used. */
   rested: z.boolean(),
+  /** All there are, with when each was earned. */
+  achievements: z.array(
+    z.strictObject({ code: z.enum(ACHIEVEMENTS), earnedAt: z.iso.datetime().nullable() }),
+  ),
+  /** What has not been celebrated yet, the biggest first. */
+  moments: z.array(
+    z.strictObject({
+      key: z.string(),
+      kind: z.enum(MOMENT_KINDS),
+      /** A title, or the code of a milestone or an achievement. */
+      name: z.string(),
+      course: z.enum(COURSE_CODES).nullable(),
+    }),
+  ),
 });
+
+const seen = z.strictObject({ moments: z.array(z.string().max(100)).min(1).max(500) });
 
 export type Dashboard = z.infer<typeof dashboard>;
 export type Engagement = z.infer<typeof engagement>;
@@ -101,11 +124,23 @@ export class HomeController {
   @Endpoint({
     method: 'GET',
     path: '/api/v1/me/engagement',
-    summary: 'Your writing this week, your goal and your weeks in a row. Only you can see it',
+    summary: 'Your writing week, achievements and what to celebrate. Only you can see it',
     access: 'workbook.edit',
     response: engagement,
   })
   async engagement(@Req() request: Request): Promise<Engagement> {
     return this.#home.engagement(callerOf(request).identity);
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/me/celebrations',
+    summary: 'Say which moments have been celebrated, so that they are not shown again',
+    access: 'workbook.edit',
+    body: seen,
+  })
+  async celebrated(@Req() request: Request): Promise<void> {
+    const { moments } = inputOf(request, 'body', seen);
+    await this.#home.celebrated(callerOf(request).identity, moments);
   }
 }

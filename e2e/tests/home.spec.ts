@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addEvidence, addPerson, joinCourse, signIn } from './people.ts';
+import {
+  acceptPrivacy,
+  addEvidence,
+  addPerson,
+  joinCourse,
+  openSettings,
+  signIn,
+} from './people.ts';
 
 const home = (page: Page) => page.getByRole('main');
 
@@ -13,6 +20,7 @@ test('[FR-STU-001] [FR-STU-002] [FR-STU-003] home shows the next step and how fa
   await addEvidence(person, '1.2', 'under_review');
   await signIn(page, person.email);
   await acceptPrivacy(page);
+  await page.getByRole('button', { name: 'Back to Home' }).click();
 
   await expect(page.getByRole('heading', { name: /^(Mwaramutse|Mwiriwe), Aline$/ })).toBeVisible();
   await expect(home(page).getByText('Course 2 of 6')).toBeVisible();
@@ -51,4 +59,69 @@ test('[FR-ENG-001] [FR-STU-004] a student writes, and changes the goal for the w
   await expect(page.getByText('495 words to go', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('495 words to go', { exact: true })).toBeVisible();
+});
+
+test('[J8] [FR-ENG-002] [FR-ENG-003] a verified outcome is celebrated once', async ({ page }) => {
+  const person = await addPerson('student');
+  await joinCourse(person, 'RES 202');
+  await addEvidence(person, '1.1', 'verified');
+  await signIn(page, person.email);
+  await acceptPrivacy(page);
+
+  const moment = page.getByRole('dialog', { name: /: verified$/ });
+  await expect(moment.getByText('1 star lit')).toBeVisible();
+  await expect(moment.getByText('First star')).toBeVisible();
+  // Drawing starts by giving the canvas its real size.
+  await expect(moment.locator('canvas')).not.toHaveJSProperty('width', 300);
+  await checkPage(page);
+  const kept = page.waitForResponse('**/api/v1/me/celebrations');
+  await moment.getByRole('button', { name: 'Back to Home' }).click();
+  expect((await kept).status()).toBe(204);
+  await expect(moment).toBeHidden();
+
+  await page.reload();
+  const achievements = page.getByRole('region', { name: 'Your achievements' });
+  await expect(achievements.getByText('1 of 7 earned')).toBeVisible();
+  await expect(
+    achievements
+      .getByRole('listitem')
+      .filter({ hasText: 'First star' })
+      .getByText(/^Earned on/),
+  ).toBeVisible();
+  await expect(moment).toBeHidden();
+});
+
+test('[J16] [FR-ENG-004] Calm mode hides everything playful, and effects can be off', async ({
+  page,
+}) => {
+  const person = await addPerson('student');
+  await joinCourse(person, 'RES 202');
+  await signIn(page, person.email);
+  await acceptPrivacy(page);
+  await expect(page.getByRole('heading', { name: 'Your achievements' })).toBeVisible();
+
+  await openSettings(page);
+  for (const name of ['Calm mode', 'Reduce effects']) {
+    const saved = page.waitForResponse('**/api/v1/me');
+    await page.getByRole('switch', { name }).click();
+    expect((await saved).status()).toBe(204);
+  }
+  await addEvidence(person, '1.1', 'verified');
+  await page.goto('/studio');
+  await expect(page.getByRole('heading', { name: 'Your writing' })).toBeVisible();
+  await expect(page.getByText('0 of 9,000 words in this course')).toBeVisible();
+  await expect(page.getByRole('link', { name: /1\.1.*Verified/ })).toBeVisible();
+  for (const name of ['Your achievements', /star/]) {
+    await expect(page.getByRole('heading', { name })).toBeHidden();
+  }
+  await expect(page.getByRole('progressbar', { name: 'Words this week' })).toBeHidden();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await checkPage(page);
+
+  // Turned off again, the celebration was only waiting, and it stays still.
+  await openSettings(page);
+  await page.getByRole('switch', { name: 'Calm mode' }).click();
+  await page.goto('/studio');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveJSProperty('width', 300);
 });

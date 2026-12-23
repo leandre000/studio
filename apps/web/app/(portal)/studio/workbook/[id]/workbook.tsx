@@ -14,6 +14,7 @@ import {
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { usePortalSession } from '../../../../../components/portal-session.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import { countOf } from '../../../../../lib/courses.ts';
 import { deviceDrafts } from '../../../../../lib/drafts.ts';
@@ -137,6 +138,7 @@ function WritingDesk({
   drafts: Awaited<ReturnType<typeof load>>['drafts'];
 }) {
   const { id, sections, title, wordTarget, activeSeconds } = workbook;
+  const { session } = usePortalSession();
   const [syncs] = useState(
     () =>
       new Map(sections.map((section, index) => [section.id, makeSync(id, section, drafts[index])])),
@@ -194,8 +196,9 @@ function WritingDesk({
         </div>
         {sync && <SectionState sync={sync} />}
         <div className="flex items-center gap-3">
-          {wordTarget !== null && (
+          {wordTarget !== null && !session.appearance.calmMode && (
             <ProgressRing
+              flashes
               size={44}
               label="Words written"
               value={total}

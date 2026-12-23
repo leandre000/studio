@@ -36,6 +36,18 @@ export function Appearance() {
       <h2 id="comfort" className="s-h2 pb-3">
         Comfort
       </h2>
+      {session.roles.includes('student') && (
+        <div className="border-line border-t py-2">
+          <Switch
+            label="Calm mode"
+            hint="Hides the writing ring, week streak, stars and achievements."
+            checked={appearance.calmMode}
+            onCheckedChange={(calmMode) => {
+              change({ calmMode });
+            }}
+          />
+        </div>
+      )}
       <div className="border-line border-t py-2">
         <Switch
           label="Reduce effects"
@@ -49,7 +61,7 @@ export function Appearance() {
       <div className="border-line border-t py-2">
         <Switch
           label="Data-saver"
-          hint="Turns off effects. Photos will load only when you tap them."
+          hint="Turns off effects. Photos load only when you tap them."
           checked={appearance.dataSaver}
           onCheckedChange={(dataSaver) => {
             change({ dataSaver });

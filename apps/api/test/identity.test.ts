@@ -509,14 +509,14 @@ describe('your own account', () => {
     const browser = await signedIn(email);
     expect(await session(browser)).toMatchObject({
       mfaEnabled: false,
-      appearance: { theme: 'system', reduceEffects: false, dataSaver: false },
+      appearance: { theme: 'system', calmMode: false, reduceEffects: false, dataSaver: false },
     });
     expect((await change(browser, { theme: 'light' })).status).toBe(204);
     expect((await change(browser, { fullName: ' Keza ', dataSaver: true })).status).toBe(204);
     expect((await change(browser, {})).status).toBe(204);
     expect(await session(browser)).toMatchObject({
       user: { id, fullName: 'Keza' },
-      appearance: { theme: 'light', reduceEffects: false, dataSaver: true },
+      appearance: { theme: 'light', calmMode: false, reduceEffects: false, dataSaver: true },
     });
     expect(await actionsAbout(id)).toEqual(['auth.sign_in', 'user.changed_own_name']);
   });
