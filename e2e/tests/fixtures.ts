@@ -34,7 +34,10 @@ export const test = base.extend<{ quiet: undefined }>({
         .contexts()
         .flatMap((context) => context.pages())
         .entries()) {
-        const shown = await other.locator('body').ariaSnapshot({ timeout: 2_000 });
+        const shown = await other
+          .locator('body')
+          .ariaSnapshot({ timeout: 2_000 })
+          .catch(() => 'It gives no answer, so the page itself hangs.');
         console.log(`Page ${at + 1} of ${info.title}: ${new URL(other.url()).pathname}\n${shown}`);
       }
     },
