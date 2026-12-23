@@ -14,5 +14,13 @@ services:
       timeout: 3s
       retries: 30
 
+  # Optional: `docker compose -f docker/compose.yml --profile scanner up -d --wait`. Needs 2 GB.
+  clamav:
+    image: clamav/clamav:1.5
+    profiles: [scanner]
+    ports: ['127.0.0.1:3310:3310']
+    volumes: ['clamav:/var/lib/clamav']
+
 volumes:
+  clamav:
   postgres18:

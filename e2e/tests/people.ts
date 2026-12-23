@@ -44,6 +44,14 @@ export async function joinCourse(person: Person, code: CourseCode): Promise<void
   );
 }
 
+/** What a reviewer decides about all of a student's evidence, until they can do it themselves. */
+export async function decideOn(person: Person, status: 'verified'): Promise<void> {
+  await database.query(
+    'UPDATE artifacts SET status = $2, verified_version = current_version WHERE owner_id = $1',
+    [person.id, status],
+  );
+}
+
 /** The link in the newest email queued for an address, as nothing is really sent. */
 export async function newestLinkFor(email: string): Promise<string> {
   const { rows } = await database.query<{ id: string; payload_enc: Buffer }>(

@@ -20,8 +20,8 @@ minimumReleaseAgeExclude:
 savePrefix: ''
 
 overrides:
-  # Next.js only needs it to resize pictures, which this app does not do. Its licence is LGPL.
-  sharp: '-'
+  # Next.js only needs it to resize pictures, which the website does not do. The API uses its own.
+  next>sharp: '-'
 
 # Optional native speed-ups for the test containers client; plain JavaScript is enough.
 allowBuilds:

@@ -16,7 +16,8 @@ export async function fetchAllowed(
 ): Promise<Response> {
   const { hostname, protocol } = new URL(url);
   // The host only: the rest of an address can hold a token.
-  if (protocol !== 'https:' || !allowed.has(hostname)) {
+  const secure = protocol === 'https:' || hostname === 'localhost';
+  if (!secure || !allowed.has(hostname)) {
     throw new Error(`Calls to ${hostname} are not allowed`);
   }
   // A redirect could lead to a host that is not on the list.

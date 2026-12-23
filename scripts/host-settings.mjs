@@ -39,9 +39,10 @@ const settings = [
     target,
   },
 ];
-const resendKey = read('RESEND_API_KEY');
-if (resendKey) {
-  settings.push({ key: 'RESEND_API_KEY', value: resendKey, type: 'sensitive', target });
+// Each of these switches a part of the site on, and may still be missing.
+for (const key of ['RESEND_API_KEY', 'STORAGE_ACCESS_KEY_ID', 'STORAGE_SECRET_ACCESS_KEY']) {
+  const value = read(key);
+  if (value) settings.push({ key, value, type: 'sensitive', target });
 }
 // Made once and never replaced: what it encrypted could not be read any more. It stays
 // readable in Vercel, so that a copy can be kept somewhere safe.

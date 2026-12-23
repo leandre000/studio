@@ -29,7 +29,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **No branch protection yet.** GitHub Free does not offer it on private repositories. Until the plan changes, nobody pushes to `main` directly, and nothing merges unless CI is green. If the repository moves to a paid plan, require a pull request, the two CI jobs and signed commits, and block force pushes.
 
-**No local file storage yet.** The documents name MinIO, but its public Docker image has been withdrawn. Nothing stores files before Phase 1, so the replacement is chosen then. It must speak the S3 protocol, as Cloudflare R2 does.
+**A small storage server of our own for the tests, not MinIO.** The documents name MinIO, but its public Docker image has been withdrawn. The tests start a server that keeps files in memory and checks signed links the way the real storage does. Each deployment tries the real storage as well.
 
 **The API cannot read password hashes, authenticator secrets or token hashes.** The database refuses, even for administrators. The sign-in steps will use a few narrow database functions instead.
 
@@ -140,3 +140,17 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **PostgreSQL 18 instead of 16.** The Neon project chosen for the test site runs 18, and Neon cannot change the version of a project. Local work and the checks on GitHub use 18 too, so that they test what is really used.
 
 **`hast-util-sanitize` cleans what students write, not `sanitize-html`.** Vercel does not let an older-style package load a newer-style one, which `sanitize-html` does, so the API could not start there. Its older versions have known security holes. The list of what is allowed is the same, and so are the tests with attacks. The browser tests now run the API under the same restriction as Vercel.
+
+**Files on the test site are kept with Neon, not Cloudflare R2. Provisional.** Neon offers storage with the same S3 protocol, in Frankfurt, 5 GB for free, in the project that already holds the database. R2 would need one more account. The code works with either, so changing it means changing settings and copying the files.
+
+**The test site does not scan files for malware yet.** The documents ask for our own ClamAV, which needs about 2 GB of memory and a server that is always on. Free plans do not offer that. Every other check runs, the page asks people to add nothing real, and without `TEST_DATA_ONLY` the API takes no files unless a scanner answers. CI tests against a real ClamAV.
+
+**Two packages under the LGPL. To confirm.** `sharp` (through libvips) makes the small pictures and removes hidden data from photos. `libheif-js` opens photos from iPhones. The documents allow only permissive licences. The LGPL allows using a library unchanged on a server without publishing our own code, and neither is changed nor sent to browsers. This is our reading, not legal advice.
+
+**Evidence can be changed and removed by its student.** The documents list no address for either. A student can correct the title, note, day and outcomes, and remove evidence that is neither verified nor being reviewed. The database holds to that too.
+
+**A newer file waits beside the verified one.** It becomes the evidence once it has passed its own review, so a verified outcome does not lose its proof in between.
+
+**The kind, size and fingerprint of a file belong to a version, not to the evidence.** The documents put them on the evidence itself, but a replacement can be a different kind of file.
+
+**"Submit for review" comes with the review queue in Phase 2.** Until then evidence stays a draft, because nobody could answer it.

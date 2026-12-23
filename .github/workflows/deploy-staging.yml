@@ -20,6 +20,9 @@ env:
   API: https://rcil-studio-api.vercel.app
   SERVER_PROJECT: prj_cAHwjIwvGiRr7O5L1F661tW775tc
   WEB_PROJECT: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
+  STORAGE_ENDPOINT: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
+  STORAGE_REGION: eu-central-1
+  STORAGE_BUCKET: uploads
   VERCEL_ORG_ID: team_mjB8069uooEuoyvjK8vmOWss
   VERCEL_TELEMETRY_DISABLED: 1
 
@@ -38,6 +41,8 @@ jobs:
           DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
         run: |
           missing=()
           for name in DATABASE_URL_ADMIN VERCEL_TOKEN BACKUP_PASSPHRASE; do
@@ -47,6 +52,11 @@ jobs:
             echo "::warning::Nothing was deployed. Add these repository secrets: ${missing[*]}"
           else
             echo 'yes=true' >>"$GITHUB_OUTPUT"
+            if [[ -n $STORAGE_ACCESS_KEY_ID && -n $STORAGE_SECRET_ACCESS_KEY ]]; then
+              echo 'storage=true' >>"$GITHUB_OUTPUT"
+            else
+              echo '::warning::The Evidence Board takes no files yet. Add STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY.'
+            fi
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.ready.outputs.yes
@@ -81,12 +91,20 @@ jobs:
           DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
           APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
         run: node db/scripts/prepare-host.ts
+      - name: File storage
+        if: steps.ready.outputs.storage
+        env:
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+        run: node apps/api/scripts/prepare-storage.ts
       - name: Give the API its secrets
         if: steps.ready.outputs.yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ env.SERVER_PROJECT }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
           APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
         run: node scripts/host-settings.mjs
       - name: Deploy the API, then the website
@@ -98,7 +116,10 @@ jobs:
           rm -rf .git
           for project in "$SERVER_PROJECT" "$WEB_PROJECT"; do
             VERCEL_PROJECT_ID=$project pnpm dlx vercel@69.7.0 deploy --prod --yes \
-              --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE"
+              --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE" \
+              --env "STORAGE_ENDPOINT=$STORAGE_ENDPOINT" --env "STORAGE_ORIGIN=$STORAGE_ENDPOINT" \
+              --env "STORAGE_REGION=$STORAGE_REGION" --env "STORAGE_BUCKET=$STORAGE_BUCKET" \
+              --env TEST_DATA_ONLY=true
           done
       - name: Is this version live, and does it answer as it should?
         if: steps.ready.outputs.yes

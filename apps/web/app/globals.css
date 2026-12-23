@@ -189,6 +189,142 @@
   }
 }
 
+/* The Evidence Board. */
+.filter-chip {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: var(--r-control);
+  color: var(--text-muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.filter-chip:hover {
+  background: var(--glass-strong);
+  color: var(--text);
+}
+.filter-chip[aria-pressed='true'] {
+  border-color: var(--link);
+  background: var(--glass-strong);
+  color: var(--text);
+}
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 20px;
+}
+.evidence-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.evidence-card:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.evidence-card[data-status='verified'] {
+  box-shadow:
+    0 5px 0 var(--depth-edge),
+    0 8px 36px color-mix(in srgb, var(--st-verified) 22%, transparent);
+}
+.evidence-card[data-status='revision_needed'],
+.evidence-card[data-status='quarantined'] {
+  box-shadow:
+    0 5px 0 var(--depth-edge),
+    0 8px 36px color-mix(in srgb, var(--st-revision) 20%, transparent);
+}
+@media (min-width: 900px) {
+  .evidence-card[data-wide] {
+    grid-column: span 2;
+  }
+}
+.evidence-card__preview {
+  height: 240px;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+.evidence-card__open {
+  min-height: 48px;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  outline: none;
+}
+/* The whole card can be pressed. */
+.evidence-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.evidence-table {
+  margin: 14px 16px;
+  font: 13px/28px var(--font-mono);
+  white-space: nowrap;
+}
+.evidence-table :is(th, td) {
+  padding-right: 14px;
+  text-align: left;
+}
+.evidence-table td {
+  color: var(--text-muted);
+}
+.dropzone {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 300px;
+  padding: 24px;
+  border: 2px dashed var(--link);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--link) 8%, transparent);
+  text-align: center;
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-fast),
+    background-color var(--dur-fast);
+}
+.dropzone[data-over] {
+  background: color-mix(in srgb, var(--link) 18%, transparent);
+  box-shadow: 0 0 48px color-mix(in srgb, var(--link) 40%, transparent);
+  transform: scale(1.03);
+}
+.coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.coverage-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 128px;
+  padding: 16px;
+  border: 2px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+@media (min-width: 768px) {
+  .coverage-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+.coverage-tile[data-state='empty'] {
+  border-style: dashed;
+  background: none;
+}
+.coverage-tile[data-state='verified'] {
+  border-color: var(--st-verified);
+  background: var(--st-verified-bg);
+}
+
 /* The writing area. The first rules are the ones the editor would otherwise add itself. */
 .ProseMirror {
   position: relative;

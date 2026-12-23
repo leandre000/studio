@@ -80,6 +80,13 @@ jobs:
     name: Secrets, dependencies, code scan
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      clamav:
+        image: clamav/clamav:1.5
+        ports: ['3310:3310']
+        options: >-
+          --health-cmd clamdcheck.sh --health-interval 5s
+          --health-timeout 5s --health-retries 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,5 +103,9 @@ jobs:
       - name: Dependency audit
         run: pnpm audit --audit-level high
       - run: pnpm check:licences
+      - name: A real malware scanner finds the test virus
+        env:
+          TEST_CLAMAV_HOST: localhost
+        run: pnpm --filter @studio/api exec vitest run test/scanner.test.ts
       - name: Code scan
         run: pipx run semgrep==1.190.0 scan --error --metrics off --config p/typescript --config p/nodejs --config p/security-audit --config p/github-actions

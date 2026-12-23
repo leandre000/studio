@@ -12,6 +12,11 @@ import { CoursesController } from './courses/courses.controller.ts';
 import { CoursesService } from './courses/courses.service.ts';
 import { EmailSender } from './email/sender.ts';
 import { Database } from './database.ts';
+import { EvidenceChecker } from './evidence/checker.ts';
+import { EvidenceController } from './evidence/evidence.controller.ts';
+import { EvidenceService } from './evidence/evidence.service.ts';
+import { MalwareScanner } from './evidence/scanner.ts';
+import { storageFrom } from './evidence/storage.ts';
 import { EndpointGuard, type CallerReader } from './endpoint.guard.ts';
 import { fetchAllowed } from './egress.ts';
 import { AuthController } from './identity/auth.controller.ts';
@@ -73,6 +78,18 @@ export async function createApp({
     apiKey: config.RESEND_API_KEY,
     from: config.EMAIL_FROM,
   });
+  const storage = storageFrom(config, fetcher);
+  const scanner = config.CLAMAV_HOST ? new MalwareScanner(config.CLAMAV_HOST) : undefined;
+  const checker = new EvidenceChecker({ database, logger, storage, scanner });
+  const evidence = new EvidenceService({
+    database,
+    storage,
+    scanner,
+    testDataOnly: config.TEST_DATA_ONLY,
+    checkFiles: () => {
+      checker.wake();
+    },
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -89,6 +106,7 @@ export async function createApp({
         UsersController,
         CoursesController,
         WorkbookController,
+        EvidenceController,
         ...controllers,
       ],
       providers: [
@@ -98,6 +116,7 @@ export async function createApp({
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
         { provide: CoursesService, useValue: new CoursesService(database) },
+        { provide: EvidenceService, useValue: evidence },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
@@ -120,7 +139,7 @@ export async function createApp({
       response.once('close', () => {
         // Only a change can queue an email.
         if (request.method !== 'GET') sender.wake();
-        resolve(sender.idle());
+        resolve(Promise.all([sender.idle(), checker.idle()]).then(() => undefined));
       });
     });
     waitUntil(finished);
@@ -155,7 +174,12 @@ export async function createApp({
     new EndpointGuard(readCaller ?? identity.readCaller, new RateLimits(), config.APP_ORIGIN),
   );
   app.enableShutdownHooks();
-  app.getHttpServer().once('close', () => void sender.stop().then(() => database.close()));
+  app
+    .getHttpServer()
+    .once(
+      'close',
+      () => void Promise.all([sender.stop(), checker.stop()]).then(() => database.close()),
+    );
 
   await app.init();
   const { FIRST_ADMIN_EMAIL: email, FIRST_ADMIN_NAME: fullName } = config;
@@ -165,6 +189,7 @@ export async function createApp({
     });
   }
   sender.wake();
+  checker.wake();
   listEndpoints(app);
   return app;
 }

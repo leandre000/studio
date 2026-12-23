@@ -19,6 +19,7 @@ const names = Object.keys(people) as Person[];
 
 const cohortA = id(101);
 const cohortB = id(102);
+const badFile = id(301);
 
 let db: TestDatabase;
 
@@ -92,6 +93,20 @@ beforeAll(async () => {
     `INSERT INTO workbook_versions (id, section_id, revision, content_md, word_count, saved_by)
      SELECT id, id, 1, '', 0, id FROM workbook_sections`,
   );
+  // Each has one piece of evidence that passed its check, and Aline one that did not.
+  await db.admin.query(
+    `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+     SELECT id, user_id, id, 'Plot counts', 'draft' FROM enrollments
+     UNION ALL SELECT $1, $2, $2, 'Bad file', 'quarantined'`,
+    [badFile, people.aline.id],
+  );
+  await db.admin.query(
+    `INSERT INTO artifact_versions
+       (id, artifact_id, version_no, file_name, file_type, size_bytes, storage_key, state, sha256)
+     SELECT id, id, 1, 'a.csv', 'csv', 1, id,
+            CASE status WHEN 'draft' THEN 'ready' ELSE 'rejected' END, '' FROM artifacts`,
+  );
+  await db.admin.query('INSERT INTO evidence_links SELECT id, $1 FROM artifacts', [id(201)]);
   await db.admin.query(`INSERT INTO audit_log (action) VALUES ('test.seeded')`);
   await db.admin.query(`INSERT INTO audit_ip SELECT id, '192.0.2.1' FROM audit_log`);
   await db.admin.query(
@@ -136,6 +151,9 @@ describe('every table', () => {
   // Rows each person can read. A dash means the API role may not query the table at all.
   const visible: Record<string, Partial<Record<Person, number>> | '-'> = {
     ai_consents: { aline: 1 },
+    // A file that did not pass its check is for its owner alone (FR-EVD-005).
+    artifact_versions: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    artifacts: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
     audit_ip: { admin: 1 },
     audit_log: { admin: 1 },
     cohorts: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
@@ -153,6 +171,7 @@ describe('every table', () => {
     email_changes: '-',
     email_outbox: {},
     enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
     invitations: { admin: 1 },
     mfa_recovery_codes: '-',
     modules: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
@@ -290,6 +309,75 @@ describe('writing', () => {
     );
     expect((await asPerson('aline', remove)).rowCount).toBe(0);
     expect((await asPerson('eric', remove)).rowCount).toBe(1);
+  });
+
+  it('[FR-EVD-007] lets students describe and submit evidence, but not decide about it', async () => {
+    const set = (change: string) => (client: PoolClient) =>
+      client.query(`UPDATE artifacts SET ${change} WHERE status <> 'quarantined'`);
+    for (const name of names) {
+      const { rowCount } = await asPerson(name, set(`title = 'Counts'`));
+      expect(rowCount, name).toBe(name === 'aline' || name === 'eric' ? 1 : 0);
+    }
+    for (const change of [
+      `status = 'verified'`,
+      `status = 'peer_reviewed'`,
+      'current_version = 2',
+    ]) {
+      await expect(asPerson('aline', set(change)), change).rejects.toThrow(/decide about/);
+    }
+    for (const change of ['verified_version = 1', 'peer_review_enabled = true']) {
+      await expect(asPerson('aline', set(change)), change).rejects.toThrow(denied);
+    }
+    await expect(
+      asPerson('aline', (client) =>
+        client.query(`UPDATE artifacts SET status = 'draft' WHERE id = $1`, [badFile]),
+      ),
+    ).rejects.toThrow(/decide about/);
+    expect((await asPerson('aline', set(`status = 'under_review'`))).rowCount).toBe(1);
+    await expect(
+      asPerson('aline', async (client) => {
+        await set(`status = 'under_review'`)(client);
+        await set('deleted_at = now()')(client);
+      }),
+    ).rejects.toThrow(/decide about/);
+  });
+
+  it('[FR-EVD-005] leaves what is known about a file to the check', async () => {
+    const pass = (client: PoolClient) =>
+      client.query(`UPDATE artifact_versions SET state = 'ready', sha256 = '\\x00'`);
+    for (const name of names) {
+      expect((await asPerson(name, pass)).rowCount, name).toBe(0);
+    }
+    const add = (state: string) => (client: PoolClient) =>
+      client.query(
+        `INSERT INTO artifact_versions
+           (id, artifact_id, version_no, file_name, file_type, size_bytes, storage_key, state, sha256)
+         VALUES (gen_random_uuid(), $1, 2, 'b.csv', 'csv', 1, gen_random_uuid(), $2, '')`,
+        [people.aline.id, state],
+      );
+    await expect(asPerson('aline', add('ready'))).rejects.toThrow(denied);
+    await expect(asPerson('eric', add('uploading'))).rejects.toThrow(denied);
+    expect((await asPerson('aline', add('uploading'))).rowCount).toBe(1);
+  });
+
+  it('[FR-EVD-002] links evidence only to outcomes of its own course', async () => {
+    const link = (outcome: string) => (client: PoolClient) =>
+      client.query('INSERT INTO evidence_links VALUES ($1, $2)', [people.aline.id, outcome]);
+    await expect(asPerson('aline', link(id(202)))).rejects.toThrow(denied);
+    await expect(asPerson('eric', link(id(201)))).rejects.toThrow(denied);
+  });
+
+  it('[FR-EVD-010] keeps verified evidence, and what it was verified for', async () => {
+    await db.admin.query('UPDATE artifacts SET verified_version = 1 WHERE owner_id = $1', [
+      people.eric.id,
+    ]);
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    expect((await asPerson('eric', run('DELETE FROM evidence_links'))).rowCount).toBe(0);
+    await expect(asPerson('eric', run('UPDATE artifacts SET deleted_at = now()'))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(asPerson('eric', run('DELETE FROM artifacts'))).rejects.toThrow(denied);
+    await expect(asPerson('eric', run('DELETE FROM artifact_versions'))).rejects.toThrow(denied);
   });
 
   it('lets people revoke only their own sessions', async () => {

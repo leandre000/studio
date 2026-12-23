@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import type { Database } from '../database.ts';
 import type { fetchAllowed } from '../egress.ts';
+import { JobLoop } from '../job-loop.ts';
 import type { EmailTemplates } from '../outbox.ts';
 import type { SecretBox } from '../secret-box.ts';
 import { writeEmail } from './templates.ts';
@@ -32,75 +33,32 @@ interface Claimed {
   full_name: string;
 }
 
-/**
- * Sends what `queueEmail` put in the database. It looks when it is woken, and when an email is
- * due again, not all the time: a free-plan database has to be able to sleep.
- */
-export class EmailSender {
+/** Sends what `queueEmail` put in the database. */
+export class EmailSender extends JobLoop {
   readonly #parts: Parts;
-  #running: Promise<void> | undefined;
-  #wokenAgain = false;
-  #stopped = false;
-  #timer: NodeJS.Timeout | undefined;
 
   constructor(parts: Parts) {
+    super('sending email', parts.logger);
     this.#parts = parts;
   }
 
-  /** Returns at once. Safe to call at any time, as often as you like. */
-  wake(): void {
-    if (this.#stopped || !this.#parts.apiKey) return;
-    if (this.#running) {
-      this.#wokenAgain = true;
-      return;
-    }
-    clearTimeout(this.#timer);
-    this.#running = this.#sendAllDue()
-      .catch((error: unknown) => {
-        this.#parts.logger.error({ err: error }, 'sending email stopped');
-        this.#wakeIn(60_000);
-      })
-      .finally(() => {
-        this.#running = undefined;
-        if (this.#wokenAgain) {
-          this.#wokenAgain = false;
-          this.wake();
-        }
-      });
+  protected get canRun(): boolean {
+    return Boolean(this.#parts.apiKey);
   }
 
-  /** Resolves once nothing is being sent. */
-  async idle(): Promise<void> {
-    while (this.#running) await this.#running;
+  protected async doNext(): Promise<boolean> {
+    const email = await this.#claim();
+    if (email) await this.#finish(email, await this.#send(email));
+    return email !== undefined;
   }
 
-  /** Finishes the email being sent, then sends no more. */
-  async stop(): Promise<void> {
-    this.#stopped = true;
-    clearTimeout(this.#timer);
-    await this.#running;
-  }
-
-  #wakeIn(delay: number): void {
-    if (this.#stopped) return;
-    this.#timer = setTimeout(() => {
-      this.wake();
-    }, delay).unref();
-  }
-
-  async #sendAllDue(): Promise<void> {
-    while (!this.#stopped) {
-      const email = await this.#claim();
-      if (!email) break;
-      await this.#finish(email, await this.#send(email));
-    }
+  protected async msUntilNext(): Promise<number | null> {
     const { rows } = await this.#parts.database.as('system', (trx) =>
       sql<{ wait: number | null }>`
         SELECT extract(epoch FROM min(next_attempt_at) - now())::float * 1000 AS wait
           FROM email_outbox WHERE status = 'pending'`.execute(trx),
     );
-    const wait = rows[0]?.wait;
-    if (typeof wait === 'number') this.#wakeIn(Math.max(wait, 1_000));
+    return rows[0]?.wait ?? null;
   }
 
   /** Takes the next one that is due. It comes back by itself if this process stops halfway. */
