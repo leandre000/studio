@@ -28,6 +28,15 @@ export const test = base.extend<{ quiet: undefined }>({
 
 /** Accessibility, thumb-sized controls and no sideways scrolling (TDB 3.8, 3.13). */
 export async function checkPage(page: Page): Promise<void> {
+  // Halfway through fading in, colours are paler than they end up. Some never end, like the orb.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   for (const control of await page.locator('button:visible, a:visible, input:visible').all()) {
     const box = await control.boundingBox();
