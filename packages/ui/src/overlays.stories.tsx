@@ -87,7 +87,8 @@ export const Toasts: Story = {
     for (const { kind } of messages) {
       await userEvent.click(canvas.getByRole('button', { name: `Show ${kind}` }));
     }
-    const region = screen.getByRole('region', { name: /notifications/i });
+    // It loads with the first message.
+    const region = await screen.findByRole('region', { name: /notifications/i });
     await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(3));
     const [first] = within(region).getAllByRole('button', { name: 'Close message' });
     if (first) await userEvent.click(first);

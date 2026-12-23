@@ -19,6 +19,9 @@ type List = ComponentType<Parameters<typeof ToastList>[0]>;
 
 const ToastContext = createContext<((message: ToastMessage) => void) | null>(null);
 
+/** Loads what shows the messages, for a page that has to work without a connection later. */
+export const loadToastList = () => import('./toast-list.tsx');
+
 /** Long enough for the page itself to load first, also on a slow connection. */
 const LOAD_AFTER_MS = 2_000;
 
@@ -35,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     try {
-      const { ToastList } = await import('./toast-list.tsx');
+      const { ToastList } = await loadToastList();
       setList(() => ToastList);
     } catch {
       // The connection is gone. The message waits, and the next one tries again.

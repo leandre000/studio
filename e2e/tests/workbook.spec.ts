@@ -182,6 +182,17 @@ test.describe('without a connection', () => {
       return kept.filter(({ url }) => url.endsWith('.woff2')).length;
     });
     expect(fonts).toBe(3);
+    // The place for messages comes a little after the page. It has to be kept as well.
+    await expect(page.getByRole('region', { name: /^Notifications/ })).toBeAttached();
+    const notKept = await page.evaluate(async () => {
+      const kept = await (await caches.open('files')).keys();
+      const addresses = new Set(kept.map(({ url }) => url));
+      return performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name)
+        .filter((name) => /\/_next\/static\/.*\.js$/.test(name) && !addresses.has(name));
+    });
+    expect(notKept).toEqual([]);
 
     await context.addCookies([{ name: NO_CONNECTION, value: '1', url: APP_ORIGIN }]);
     await page.goto('/studio');

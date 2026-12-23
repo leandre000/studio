@@ -1,6 +1,6 @@
 'use client';
 
-import { BottomNav, ToastProvider } from '@studio/ui';
+import { BottomNav, loadToastList, ToastProvider } from '@studio/ui';
 import { setNonce } from 'get-nonce';
 import { User } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -142,7 +142,12 @@ function StudentFrame({ portal, session, children }: FrameProps) {
   }, [session]);
   useEffect(() => {
     // After the page itself, which matters more on a slow connection.
-    const later = setTimeout(() => void prepareForOffline(false), PREPARE_AFTER_MS);
+    const later = setTimeout(() => {
+      void loadToastList()
+        .then(() => prepareForOffline(false))
+        // No connection any more. The next visit asks again.
+        .catch(() => undefined);
+    }, PREPARE_AFTER_MS);
     return () => {
       clearTimeout(later);
     };
