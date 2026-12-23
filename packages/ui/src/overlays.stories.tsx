@@ -91,6 +91,8 @@ export const Toasts: Story = {
     const region = await screen.findByRole('region', { name: /notifications/i });
     await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(3));
     const [first] = within(region).getAllByRole('button', { name: 'Close message' });
+    // Radix ignores presses until it has counted the messages, one redraw later.
+    await waitFor(() => expect(first).not.toHaveStyle({ pointerEvents: 'none' }));
     if (first) await userEvent.click(first);
     await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(2));
   },
