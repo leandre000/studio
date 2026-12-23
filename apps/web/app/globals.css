@@ -8,7 +8,7 @@
   font-display: swap;
   font-weight: 100 800;
   src: url('/digits.woff2') format('woff2');
-  unicode-range: U+20, U+25, U+2C, U+2E-39;
+  unicode-range: U+20, U+25, U+2C, U+2E-39, U+66, U+6F;
 }
 
 /* The illustrated landscape: night in the dark theme, day in the light one. */
