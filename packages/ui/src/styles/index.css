@@ -1,4 +1,6 @@
 @import '@fontsource-variable/inter/opsz.css';
+/* After the whole font, so that this one wins where it has the letter. */
+@import './inter.css';
 @import '@fontsource-variable/jetbrains-mono';
 @import './tokens.css';
 @import './base.css';
