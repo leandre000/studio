@@ -17,12 +17,12 @@ type Part = (typeof PARTS)[number];
 /** Checks every request in a fixed order: who, how often, allowed or not, well formed or not. */
 export class EndpointGuard implements CanActivate {
   readonly #readCaller: CallerReader;
-  readonly #appOrigin: string;
+  readonly #origins: ReadonlySet<string>;
   readonly #rateLimits: RateLimits;
 
-  constructor(readCaller: CallerReader, rateLimits: RateLimits, appOrigin: string) {
+  constructor(readCaller: CallerReader, rateLimits: RateLimits, origins: string[]) {
     this.#readCaller = readCaller;
-    this.#appOrigin = appOrigin;
+    this.#origins = new Set(origins);
     this.#rateLimits = rateLimits;
   }
 
@@ -33,7 +33,7 @@ export class EndpointGuard implements CanActivate {
     context.route = (request.route as { path: string }).path;
     const changes = endpoint.method !== 'GET';
     // Browsers always say which site a change comes from, and pages cannot fake it.
-    if (changes && request.get('origin') !== this.#appOrigin) throw new Problem('FORBIDDEN');
+    if (changes && !this.#origins.has(request.get('origin') ?? '')) throw new Problem('FORBIDDEN');
     const caller = await this.#readCaller(request);
     context.caller = caller;
 

@@ -8,6 +8,10 @@ const optionalText = z
   .optional()
   .transform((text) => text?.trim() || undefined);
 
+const origin = z.url({ protocol: /^https?$/ }).refine((url) => new URL(url).origin === url, {
+  error: 'Use the origin only, such as https://studio.example, with no path or final slash',
+});
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(0).max(65535).default(4000),
@@ -15,10 +19,12 @@ const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   /** Free database plans allow very few connections (TDB 4.7). */
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(5),
-  /** The web app's address. State-changing requests must come from it. */
-  APP_ORIGIN: z.url({ protocol: /^https?$/ }).refine((url) => new URL(url).origin === url, {
-    error: 'Use the origin only, such as https://studio.example, with no path or final slash',
-  }),
+  /** The web app's address, which links in emails open. Changes must come from it. */
+  APP_ORIGIN: origin,
+  /** More addresses of the same web app, with commas between them. */
+  OTHER_ORIGINS: optionalText
+    .transform((text) => text?.split(',').map((part) => part.trim()) ?? [])
+    .pipe(z.array(origin)),
   /**
    * Keys for values encrypted in the database, as `name:key,name:key` with 32-byte
    * base64 keys. The first encrypts; the rest only read older values. A key with no name is

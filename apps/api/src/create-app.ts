@@ -176,7 +176,10 @@ export async function createApp({
   app.useBodyParser('json', { limit: BODY_LIMIT });
   app.useGlobalFilters(new ProblemFilter(logger));
   app.useGlobalGuards(
-    new EndpointGuard(readCaller ?? identity.readCaller, new RateLimits(), config.APP_ORIGIN),
+    new EndpointGuard(readCaller ?? identity.readCaller, new RateLimits(), [
+      config.APP_ORIGIN,
+      ...config.OTHER_ORIGINS,
+    ]),
   );
   app.enableShutdownHooks();
   app

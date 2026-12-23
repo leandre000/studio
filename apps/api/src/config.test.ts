@@ -44,6 +44,16 @@ describe('loadConfig', () => {
     expect(config.FIRST_ADMIN_EMAIL).toBeUndefined();
   });
 
+  it('takes more addresses of the web app, and no paths', () => {
+    expect(loadConfig(valid).OTHER_ORIGINS).toEqual([]);
+    const load = (OTHER_ORIGINS: string) => loadConfig({ ...valid, OTHER_ORIGINS }).OTHER_ORIGINS;
+    expect(load('https://a.example, https://b.example')).toEqual([
+      'https://a.example',
+      'https://b.example',
+    ]);
+    expect(() => load('https://a.example/x')).toThrow(/OTHER_ORIGINS/);
+  });
+
   it('[FR-AIR-001] refuses to start with AI turned on', () => {
     expect(() => loadConfig({ ...valid, AI_ENABLED: 'true' })).toThrow(/AI_ENABLED/);
   });

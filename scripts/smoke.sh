@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Checks a site that has just been deployed.
-# Usage: scripts/smoke.sh <website> <api> <version>
+# Usage: scripts/smoke.sh <website> <api> <version> [<other addresses of the website>...]
 set -euo pipefail
 site=$1 api=$2 version=$3
+shift 3
 fail() {
   echo "$1" >&2
   exit 1
@@ -27,4 +28,18 @@ done
 
 status=$(curl -sS -o /dev/null -w '%{http_code}' "$site/api/v1/auth/session")
 [[ $status == 401 ]] || fail "A visitor who is not signed in got $status from the API, not 401"
+
+# What stands in front of another address must not keep answers, which can be personal.
+for other in "$@"; do
+  traces=
+  for _ in 1 2; do
+    answer=$(curl -sS -D - -o /dev/null "$other/api/v1/auth/session")
+    [[ $answer == *' 401'* ]] || fail "$other does not reach the API: $answer"
+    traces+=$(grep -i '^x-trace-id:' <<<"$answer")$'\n'
+  done
+  [[ $(sort -u <<<"$traces" | grep -c .) == 2 ]] || fail "$other keeps answers of the API"
+  status=$(curl -sS -o "$page" -D "$page.headers" -w '%{http_code}' "$other/sign-in")
+  [[ $status == 200 ]] || fail "$other/sign-in answered $status"
+  grep -qi '^content-security-policy:' "$page.headers" || fail "$other drops the security headers"
+done
 echo "$version is live and answers as it should."

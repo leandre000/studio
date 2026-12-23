@@ -38,6 +38,15 @@ These were entered by hand and are not secret: `APP_ORIGIN`, `TRUSTED_PROXIES`, 
 
 The database passwords of the API, the migrations and reporting are worked out from the administrator's password, so there is only one to keep.
 
+## A second address
+
+The website can also be reached through something that stands in front of it, such as an own domain at another provider. For each such address:
+
+1. Add it to `OTHER_ORIGINS` on the API project, with commas between several. The API refuses changes sent from any address it does not know.
+2. Add it to `OTHER_SITES` in the deployment workflow. File storage then takes files from it, and every deployment checks that it reaches the API, keeps the security headers and does not keep answers.
+
+Links in emails open `APP_ORIGIN`.
+
 ## The first administrator
 
 When there is no administrator yet, the API invites `FIRST_ADMIN_EMAIL` as it starts. Until there is an email domain, Resend delivers only to the address that owns the Resend account, so nobody else can receive an invitation or a password reset.
