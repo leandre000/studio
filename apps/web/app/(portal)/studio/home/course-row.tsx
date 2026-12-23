@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react';
-import Link from 'next/link';
 import { Picture } from '../../../../components/picture.tsx';
 import { countOf, pictureOf, slugOf } from '../../../../lib/courses.ts';
 import type { HomeCourse } from '../../../../lib/home.ts';
+import { LaterLink } from '../../../../components/later-link.tsx';
 
 const LABELS: Record<HomeCourse['state'], string> = {
   complete: 'Complete',
@@ -27,7 +27,7 @@ export function CourseRow({ courses }: { courses: HomeCourse[] }) {
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
         {courses.map(({ code, title, state }) => (
           <li key={code}>
-            <Link
+            <LaterLink
               href={`/studio/courses/${slugOf(code)}`}
               className="course-spot"
               data-state={state}
@@ -42,7 +42,7 @@ export function CourseRow({ courses }: { courses: HomeCourse[] }) {
               </span>
               <span className="font-bold">{title}</span>
               <span className="s-small s-muted">{LABELS[state]}</span>
-            </Link>
+            </LaterLink>
           </li>
         ))}
       </ul>

@@ -3,7 +3,7 @@
 import { BottomNav, ToastProvider } from '@studio/ui';
 import { setNonce } from 'get-nonce';
 import { User } from 'lucide-react';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { showAppearance } from '../lib/appearance.ts';
@@ -22,8 +22,11 @@ import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
 import { Logo } from './logo.tsx';
 import { PortalSessionContext } from './portal-session.tsx';
-import { StudioGuide } from './studio-guide.tsx';
 import { Waking } from './waking.tsx';
+import { LaterLink } from './later-link.tsx';
+
+// Not on Home, which has to open fast.
+const StudioGuide = dynamic(async () => (await import('./studio-guide.tsx')).StudioGuide);
 
 const pagesOf = (session: Session): string[] => {
   const portal = portalFor(session.roles);
@@ -93,7 +96,7 @@ function RailLinks({ portal, session }: Omit<FrameProps, 'children'>) {
     <div key={title ?? ''} className="flex shrink-0 gap-1 md:flex-col">
       {title && <p className="s-small s-muted hidden px-3 pt-4 pb-1 md:block">{title}</p>}
       {sections.map(({ href, label, caption, icon: Icon }) => (
-        <Link
+        <LaterLink
           key={href}
           href={href}
           className="rail-link"
@@ -104,7 +107,7 @@ function RailLinks({ portal, session }: Omit<FrameProps, 'children'>) {
             {label}
             {caption && <span className="block text-xs leading-4">{caption}</span>}
           </span>
-        </Link>
+        </LaterLink>
       ))}
     </div>
   ));
@@ -114,7 +117,7 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
   const href = settingsOf(portal);
   const name = session.user.fullName;
   return (
-    <Link
+    <LaterLink
       href={href}
       className="rail-link shrink-0 md:mt-auto"
       aria-current={usePathname() === href ? 'page' : undefined}
@@ -122,7 +125,7 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
       <Avatar name={name} />
       <span className="truncate">{name}</span>
       <span className="sr-only">, your settings</span>
-    </Link>
+    </LaterLink>
   );
 }
 
@@ -170,7 +173,7 @@ function StudentFrame({ portal, session, children }: FrameProps) {
       <div className="md:hidden">
         <BottomNav
           current={here}
-          link={Link}
+          link={LaterLink}
           items={[
             ...items,
             {

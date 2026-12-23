@@ -2,8 +2,8 @@
 
 import { Button, type ButtonProps } from '@studio/ui';
 import { Check, CircleAlert } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LaterLink } from './later-link.tsx';
 
 export function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -21,17 +21,17 @@ export function MainAction(props: Omit<ButtonProps, 'variant' | 'fullWidth'>) {
 
 export function GhostLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="s-btn s-btn--ghost">
+    <LaterLink href={href} className="s-btn s-btn--ghost">
       {children}
-    </Link>
+    </LaterLink>
   );
 }
 
 export function MainLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="s-btn s-btn--primary">
+    <LaterLink href={href} className="s-btn s-btn--primary">
       {children}
-    </Link>
+    </LaterLink>
   );
 }
 
