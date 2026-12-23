@@ -27,6 +27,8 @@ describe('[FR-AUTH-006] permission matrix', () => {
       'portfolio.show_artifact': 'student',
       'users.manage': 'admin',
       'audit.read': 'admin',
+      // Not a row in TDB 5.3, but asked for by FR-ADM-006.
+      'settings.manage': 'admin',
       'analytics.read': 'reviewer course_lead admin',
       'impact.read': 'reviewer course_lead admin funder',
       'report.generate': 'course_lead admin',

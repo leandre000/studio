@@ -7,6 +7,10 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
+import { AuditLogController } from './audit-log/audit-log.controller.ts';
+import { AuditLogService } from './audit-log/audit-log.service.ts';
+import { BuilderController } from './builder/builder.controller.ts';
+import { BuilderService } from './builder/builder.service.ts';
 import { CohortsController } from './cohorts/cohorts.controller.ts';
 import { CohortsService } from './cohorts/cohorts.service.ts';
 import type { Config } from './config.ts';
@@ -37,10 +41,22 @@ import { HealthController } from './health.controller.ts';
 import { AnalyticsService } from './insight/analytics.service.ts';
 import { InsightController } from './insight/insight.controller.ts';
 import { StudentsService } from './insight/students.service.ts';
+import { AuthoringService } from './learning/authoring.service.ts';
+import { LearningController } from './learning/learning.controller.ts';
+import { LearningService } from './learning/learning.service.ts';
+import { HostController } from './live/host.controller.ts';
+import { HostService } from './live/host.service.ts';
+import { LiveController } from './live/live.controller.ts';
+import { LiveService } from './live/live.service.ts';
+import { ProjectionController } from './live/projection.controller.ts';
+import { ProjectionService } from './live/projection.service.ts';
 import { NotificationsController } from './notifications/notifications.controller.ts';
 import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
 import { OpenApiController } from './openapi.controller.ts';
+import { FileRemover } from './privacy/file-remover.ts';
+import { PrivacyController } from './privacy/privacy.controller.ts';
+import { PrivacyService } from './privacy/privacy.service.ts';
 import { ProblemFilter } from './problem.filter.ts';
 import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
@@ -55,6 +71,8 @@ import { PeersService } from './review/peers.service.ts';
 import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
+import { SettingsController } from './settings/settings.controller.ts';
+import { SettingsService } from './settings/settings.service.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
 import { CommentsController } from './workbook/comments.controller.ts';
 import { CommentsService } from './workbook/comments.service.ts';
@@ -112,6 +130,7 @@ export async function createApp({
     storage,
     scanner,
   });
+  const remover = new FileRemover({ database, storage, logger });
   const uploads = new Uploads({
     storage,
     scanner,
@@ -122,6 +141,8 @@ export async function createApp({
   });
   const evidence = new EvidenceService(database, uploads);
   const review = { database, box, evidence, appOrigin: config.APP_ORIGIN };
+  const workbooks = new WorkbookService(review);
+  const live = { database, enabled: config.LIVE_ENABLED };
   const clock = new ReviewClock({
     database,
     box,
@@ -145,16 +166,24 @@ export async function createApp({
         MfaController,
         ProfileController,
         UsersController,
+        PrivacyController,
         CohortsController,
+        AuditLogController,
+        SettingsController,
         CoursesController,
+        BuilderController,
         WorkbookController,
         CommentsController,
         SourcesController,
         EvidenceController,
         ResourcesController,
+        LearningController,
         ReviewController,
         FeedbackController,
         PeersController,
+        HostController,
+        LiveController,
+        ProjectionController,
         NotificationsController,
         HomeController,
         InsightController,
@@ -166,8 +195,21 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
+        {
+          provide: PrivacyService,
+          useValue: new PrivacyService({
+            database,
+            storage,
+            removeFiles: () => {
+              remover.wake();
+            },
+          }),
+        },
         { provide: CohortsService, useValue: new CohortsService(database) },
+        { provide: AuditLogService, useValue: new AuditLogService(database) },
+        { provide: SettingsService, useValue: new SettingsService(database) },
         { provide: CoursesService, useValue: courses },
+        { provide: BuilderService, useValue: new BuilderService(database) },
         { provide: HomeService, useValue: new HomeService(database, courses) },
         { provide: StudentsService, useValue: new StudentsService(database) },
         { provide: AnalyticsService, useValue: new AnalyticsService(database) },
@@ -176,10 +218,15 @@ export async function createApp({
         { provide: FeedbackService, useValue: new FeedbackService(review) },
         { provide: PeersService, useValue: new PeersService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
+        { provide: LearningService, useValue: new LearningService(database) },
+        { provide: AuthoringService, useValue: new AuthoringService(database, uploads) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },
-        { provide: WorkbookService, useValue: new WorkbookService(review) },
+        { provide: WorkbookService, useValue: workbooks },
+        { provide: HostService, useValue: new HostService(live) },
+        { provide: LiveService, useValue: new LiveService(live, workbooks) },
+        { provide: ProjectionService, useValue: new ProjectionService(live, uploads) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,
@@ -206,7 +253,7 @@ export async function createApp({
         resolve(
           clock
             .idle()
-            .then(() => Promise.all([sender.idle(), checker.idle()]))
+            .then(() => Promise.all([sender.idle(), checker.idle(), remover.idle()]))
             .then(() => undefined),
         );
       });
@@ -250,7 +297,10 @@ export async function createApp({
     .getHttpServer()
     .once(
       'close',
-      () => void Promise.all([sender.stop(), checker.stop()]).then(() => database.close()),
+      () =>
+        void Promise.all([sender.stop(), checker.stop(), remover.stop()]).then(() =>
+          database.close(),
+        ),
     );
 
   await app.init();
@@ -262,6 +312,7 @@ export async function createApp({
   }
   sender.wake();
   checker.wake();
+  remover.wake();
   listEndpoints(app);
   return app;
 }

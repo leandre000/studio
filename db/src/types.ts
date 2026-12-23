@@ -178,6 +178,10 @@ export interface CourseVersions {
   id: string;
   prerequisites: Generated<Json>;
   published_at: Timestamp | null;
+  /**
+   * Goes up with every save, so that two people cannot undo each other's work without noticing.
+   */
+  revision: Generated<number>;
   status: string;
   updated_at: Generated<Timestamp>;
   version_no: number;
@@ -247,6 +251,34 @@ export interface EvidenceLinks {
   outcome_id: string;
 }
 
+export interface ExerciseResponses {
+  created_at: Generated<Timestamp>;
+  done_at: Timestamp | null;
+  exercise_id: string;
+  section_id: string;
+  user_id: string;
+}
+
+export interface Exercises {
+  closed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  id: string;
+  minutes: number | null;
+  opened_at: Timestamp | null;
+  prompt: string;
+  resource_id: string | null;
+  session_id: string;
+  title: string;
+  word_target: number | null;
+}
+
+export interface FilesToRemove {
+  attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  next_attempt_at: Generated<Timestamp>;
+  storage_key: string;
+}
+
 export interface Invitations {
   accepted_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -258,6 +290,87 @@ export interface Invitations {
   user_id: string;
 }
 
+export interface LearningTracks {
+  created_at: Generated<Timestamp>;
+  /**
+   * The course lead who may change it. Administrators may change all. Empty for a starter track.
+   */
+  created_by: string | null;
+  id: string;
+}
+
+export interface LearningVersions {
+  content: Json;
+  created_at: Generated<Timestamp>;
+  id: string;
+  mandatory: Generated<boolean>;
+  published_at: Timestamp | null;
+  revision: Generated<number>;
+  status: Generated<string>;
+  track_id: string;
+  updated_at: Generated<Timestamp>;
+  version_no: number;
+}
+
+export interface LessonProgress {
+  completed_at: Generated<Timestamp>;
+  lesson_id: string;
+  track_id: string;
+  user_id: string;
+}
+
+export interface LiveFrames {
+  content_md: string;
+  session_id: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface LiveParticipants {
+  joined_at: Generated<Timestamp>;
+  left_at: Timestamp | null;
+  /**
+   * The class screen says "Participant 7", not who it is.
+   */
+  number: number;
+  seen_at: Generated<Timestamp>;
+  session_id: string;
+  share_consent_at: Timestamp | null;
+  sharing: Generated<boolean>;
+  /**
+   * The first name is shown only when the student chose that while starting to share.
+   */
+  show_name: Generated<boolean>;
+  user_id: string;
+}
+
+export interface LiveSessionResources {
+  resource_id: string;
+  session_id: string;
+}
+
+export interface LiveSessions {
+  cohort_id: string;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  host_id: string;
+  id: string;
+  mode: Generated<string>;
+  module_id: string;
+  /**
+   * What the class screen shows now.
+   */
+  screen: Generated<string>;
+  slide: Generated<number>;
+  slides_id: string | null;
+  spotlight_user_id: string | null;
+  started_at: Timestamp | null;
+  starts_at: Timestamp;
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface MfaRecoveryCodes {
   code_hash: string;
   created_at: Generated<Timestamp>;
@@ -267,6 +380,10 @@ export interface MfaRecoveryCodes {
 }
 
 export interface Modules {
+  /**
+   * The module this one was copied from. Its teaching files come along when this is published.
+   */
+  based_on: string | null;
   course_version_id: string;
   created_at: Generated<Timestamp>;
   due_at: Timestamp | null;
@@ -309,6 +426,10 @@ export interface Notifications {
 export interface Outcomes {
   code: string;
   created_at: Generated<Timestamp>;
+  /**
+   * What the student will be able to do.
+   */
+  description: Generated<string>;
   id: string;
   milestone: string;
   module_id: string;
@@ -324,6 +445,32 @@ export interface PasswordResets {
   id: string;
   token_hash: Buffer;
   used_at: Timestamp | null;
+  user_id: string;
+}
+
+export interface ProjectionTokens {
+  code_expires_at: Generated<Timestamp>;
+  /**
+   * A short code that somebody types once. The computer then holds a long secret instead.
+   */
+  code_hash: Buffer | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  expires_at: Generated<Timestamp>;
+  id: string;
+  opened_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  session_id: string;
+  token_hash: Buffer | null;
+}
+
+export interface QuizAttempts {
+  at: Generated<Timestamp>;
+  chosen: number;
+  correct: boolean;
+  id: string;
+  question_id: string;
+  track_id: string;
   user_id: string;
 }
 
@@ -429,7 +576,7 @@ export interface TeachingResources {
   file_type: string;
   id: string;
   kind: string;
-  module_id: string;
+  module_id: string | null;
   next_check_at: Generated<Timestamp>;
   rejected_reason: string | null;
   /**
@@ -441,6 +588,7 @@ export interface TeachingResources {
   state: Generated<string>;
   storage_key: string;
   title: string;
+  track_id: string | null;
   updated_at: Generated<Timestamp>;
   uploader_id: string;
 }
@@ -560,13 +708,25 @@ export interface DB {
   engagement_weeks: EngagementWeeks;
   enrollments: Enrollments;
   evidence_links: EvidenceLinks;
+  exercise_responses: ExerciseResponses;
+  exercises: Exercises;
+  files_to_remove: FilesToRemove;
   invitations: Invitations;
+  learning_tracks: LearningTracks;
+  learning_versions: LearningVersions;
+  lesson_progress: LessonProgress;
+  live_frames: LiveFrames;
+  live_participants: LiveParticipants;
+  live_session_resources: LiveSessionResources;
+  live_sessions: LiveSessions;
   mfa_recovery_codes: MfaRecoveryCodes;
   modules: Modules;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
   outcomes: Outcomes;
   password_resets: PasswordResets;
+  projection_tokens: ProjectionTokens;
+  quiz_attempts: QuizAttempts;
   review_items: ReviewItems;
   section_reviewers: SectionReviewers;
   service_principals: ServicePrincipals;

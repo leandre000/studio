@@ -6,6 +6,7 @@ import { usePortalSession } from '../../../../components/portal-session.tsx';
 import { callApi } from '../../../../lib/api.ts';
 import { useAction } from '../../../../lib/hooks.ts';
 import { ROLE_NAMES, type Cohort, type Member } from '../../../../lib/people.ts';
+import { PersonData } from './person-data.tsx';
 import { CohortChoice, CourseChoice } from './place-choice.tsx';
 
 const sameList = (one: readonly string[], other: readonly string[]) =>
@@ -155,7 +156,17 @@ export function PersonDialog({
         </>
       )}
       <FormError>{error?.field('roles') ?? error?.field('courses') ?? error?.summary}</FormError>
-      {!isMe && <AccountActions person={person} onChanged={done} />}
+      {!isMe && (
+        <>
+          <AccountActions person={person} onChanged={done} />
+          <PersonData
+            person={person}
+            onErased={() => {
+              done('The person and their work are erased');
+            }}
+          />
+        </>
+      )}
     </Dialog>
   );
 }

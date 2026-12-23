@@ -1,5 +1,4 @@
 import {
-  MAX_RESOURCE_MB,
   opensHere,
   reachOf,
   type CourseCode,
@@ -8,25 +7,15 @@ import {
   type ResourceKind,
   type VersionState,
 } from '@studio/shared';
-import type { DB } from '@studio/db';
-import { sql, type Transaction } from 'kysely';
+import { sql } from 'kysely';
 import { writeAudit } from '../audit.ts';
 import type { Database } from '../database.ts';
 import type { Uploads } from '../evidence/uploads.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { settingsIn } from '../settings/settings.ts';
 import type { NewResource, ResourceList, ResourceSlot } from './resources.controller.ts';
-
-/** How large a file may be. An administrator can make it less than the most that fits. */
-async function maxMegabytes(trx: Transaction<DB>): Promise<number> {
-  const setting = await trx
-    .selectFrom('settings')
-    .where('key', '=', 'resources.max_mb_staff')
-    .select('value')
-    .executeTakeFirst();
-  return Math.min(Number(setting?.value ?? MAX_RESOURCE_MB), MAX_RESOURCE_MB);
-}
 
 /** Slides, handouts and data for a module (FR-EVD-012). Who sees what is up to the database. */
 export class ResourcesService {
@@ -40,7 +29,7 @@ export class ResourcesService {
 
   async list(identity: Identity, moduleId: string | undefined): Promise<ResourceList> {
     const { rows, most } = await this.#database.as(identity, async (trx) => ({
-      most: await maxMegabytes(trx),
+      most: (await settingsIn(trx)).files.resourceMb,
       rows: await trx
         .selectFrom('teaching_resources as r')
         .innerJoin('modules as m', 'm.id', 'r.module_id')
@@ -63,11 +52,14 @@ export class ResourcesService {
           'r.uploader_id',
           'r.created_at',
           'c.code',
+          'v.version_no',
+          'v.status',
           'm.id as module_id',
           'm.title as module_title',
           'm.position',
         ])
         .orderBy('c.sequence_no')
+        .orderBy('v.version_no', 'desc')
         .orderBy('m.position')
         .orderBy('r.created_at')
         .execute(),
@@ -89,6 +81,7 @@ export class ResourcesService {
         state: row.state as VersionState,
         rejectedReason: row.rejected_reason as Rejection | null,
         courseCode: row.code as CourseCode,
+        earlierVersion: row.status === 'retired' ? row.version_no : null,
         moduleId: row.module_id,
         moduleTitle: row.module_title,
         modulePosition: row.position,
@@ -101,29 +94,40 @@ export class ResourcesService {
 
   async start(
     identity: Identity,
-    { title, kind, moduleId, file }: NewResource,
+    { title, kind, moduleId, trackId, file }: NewResource,
   ): Promise<ResourceSlot> {
     await this.#uploads.expectOpen();
     const type = this.#uploads.typeOf(file.name);
     const id = newId();
     const key = `incoming/${newId()}`;
     await this.#database.as(identity, async (trx) => {
-      const most = await maxMegabytes(trx);
+      const most = (await settingsIn(trx)).files.resourceMb;
       if (file.size > most * 1024 * 1024) {
         throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${most} MB` });
       }
-      const module = await trx
-        .selectFrom('modules')
-        .where('id', '=', moduleId)
-        .select('id')
-        .executeTakeFirst();
-      if (!module) throw new Problem('NOT_FOUND');
+      const place = trackId
+        ? await trx
+            .selectFrom('learning_tracks')
+            .where('id', '=', trackId)
+            .where(sql<boolean>`app_edits_track(id)`)
+            .select('id')
+            .executeTakeFirst()
+        : await trx
+            .selectFrom('modules as m')
+            .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
+            .where('m.id', '=', moduleId ?? '')
+            // A draft gets the files of the version before it when it is published.
+            .where('v.status', '<>', 'draft')
+            .select('m.id')
+            .executeTakeFirst();
+      if (!place) throw new Problem('NOT_FOUND');
       await trx
         .insertInto('teaching_resources')
         .values({
           id,
           uploader_id: identity.userId,
-          module_id: moduleId,
+          module_id: moduleId ?? null,
+          track_id: trackId ?? null,
           title,
           kind,
           file_name: file.name,

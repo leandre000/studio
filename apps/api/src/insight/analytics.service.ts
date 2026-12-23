@@ -1,10 +1,10 @@
-import { can, REVIEW_TARGET_MS, waitedMs } from '@studio/shared';
+import { can, waitedMs } from '@studio/shared';
 import { sql } from 'kysely';
 import type { Database } from '../database.ts';
 import { isComplete, isVerified, outcomesOn } from '../home/outcomes.ts';
 import type { Identity } from '../request-context.ts';
 import { staffNames } from '../review/messages.ts';
-import { pausesWeekends } from '../review/target.ts';
+import { settingsIn } from '../settings/settings.ts';
 import type { Analytics, AnalyticsFilter } from './insight.controller.ts';
 import { lookedAfter } from './looked-after.ts';
 
@@ -47,7 +47,7 @@ export class AnalyticsService {
         .select('e.id')
         .execute();
       const ids = sql<string>`(SELECT unnest(${enrollments.map(({ id }) => id)}::uuid[]))`;
-      const weekendsPaused = await pausesWeekends(trx);
+      const { targetHours, pauseWeekends } = (await settingsIn(trx)).review;
 
       const { rows: mondays } = await sql<{ day: string }>`
         SELECT day::date::text AS day FROM generate_series(
@@ -79,7 +79,7 @@ export class AnalyticsService {
         waitedMs(
           submitted_at.getTime(),
           (first_response_at ?? new Date()).getTime(),
-          weekendsPaused,
+          pauseWeekends,
         );
       const answered = reviews.filter(({ week }) => week !== null && week >= first);
       const byWeek = Map.groupBy(answered, ({ week }) => week ?? '');
@@ -96,8 +96,8 @@ export class AnalyticsService {
 
       const byCourse = Map.groupBy(outcomes, ({ course: code }) => code);
       return {
-        targetHours: REVIEW_TARGET_MS / HOUR_MS,
-        weekendsPaused,
+        targetHours,
+        weekendsPaused: pauseWeekends,
         averageHours: averageHours(answered.map(waitOf)),
         answered: answered.length,
         weeks: mondays.map(({ day }) => {

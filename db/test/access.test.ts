@@ -161,6 +161,56 @@ beforeAll(async () => {
             ($2, $1, $2, 'Later', 'slides', 'b.pdf', 'pdf', 1, 'b', 'uploading', NULL)`,
     [people.reviewerA.id, id(201)],
   );
+  // Aline shares in a session of cohort A, and is on the class screen.
+  await db.admin.query(
+    `INSERT INTO live_sessions (id, cohort_id, module_id, host_id, title, starts_at, status)
+     VALUES ($1, $2, $3, $1, 'Methods', now(), 'live')`,
+    [people.reviewerA.id, cohortA, id(201)],
+  );
+  await db.admin.query('INSERT INTO live_session_resources VALUES ($1, $1)', [people.reviewerA.id]);
+  await db.admin.query(
+    `INSERT INTO live_participants (session_id, user_id, number, share_consent_at, sharing)
+     VALUES ($1, $2, 1, now(), true)`,
+    [people.reviewerA.id, people.aline.id],
+  );
+  await db.admin.query(
+    `INSERT INTO exercises (id, session_id, title, prompt, opened_at)
+     VALUES ($1, $1, 'Plots', 'Describe your plots', now()), ($2, $1, 'Later', 'Not yet', NULL)`,
+    [people.reviewerA.id, badFile],
+  );
+  await db.admin.query('INSERT INTO exercise_responses VALUES ($1, $2, $2)', [
+    people.reviewerA.id,
+    people.aline.id,
+  ]);
+  await db.admin.query(
+    `INSERT INTO projection_tokens (id, session_id, created_by) VALUES ($1, $1, $1)`,
+    [people.reviewerA.id],
+  );
+  await db.admin.query(`UPDATE live_sessions SET screen = 'spotlight', spotlight_user_id = $1`, [
+    people.aline.id,
+  ]);
+  await db.admin.query('INSERT INTO live_frames VALUES ($1, $2, $3)', [
+    people.reviewerA.id,
+    people.aline.id,
+    'Ten plots',
+  ]);
+  await db.admin.query('INSERT INTO learning_tracks (id, created_by) VALUES ($1, $1)', [
+    people.leadB.id,
+  ]);
+  await db.admin.query(
+    `INSERT INTO learning_versions (id, track_id, version_no, status, content, published_at)
+     VALUES (gen_random_uuid(), $1, 1, 'published', '{"lessons": []}', now()),
+            (gen_random_uuid(), $1, 2, 'draft', '{"lessons": []}', NULL)`,
+    [people.leadB.id],
+  );
+  await db.admin.query('INSERT INTO lesson_progress VALUES ($1, $2, $2)', [
+    people.reviewerA.id,
+    people.leadB.id,
+  ]);
+  await db.admin.query('INSERT INTO quiz_attempts VALUES ($1, $1, $2, $2, 0, true)', [
+    people.reviewerA.id,
+    people.leadB.id,
+  ]);
   await db.admin.query(`INSERT INTO celebrations VALUES ($1, 'achievement:first_500_words')`, [
     people.aline.id,
   ]);
@@ -234,8 +284,22 @@ describe('every table', () => {
     engagement_weeks: { aline: 1 },
     achievements: { aline: 1 },
     celebrations: { aline: 1 },
+    files_to_remove: {},
     evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
     invitations: { admin: 1 },
+    // Students see an exercise once it is open. What the class screen shows is read as `system`.
+    exercises: { aline: 1, reviewerA: 2, admin: 2 },
+    exercise_responses: { aline: 1, reviewerA: 1, admin: 1 },
+    // Lessons are for staff, drafts for their author, and how somebody learns for them alone
+    // (FR-SLS-001, FR-SLS-003).
+    learning_tracks: { reviewerA: 1, leadB: 1, admin: 1, unassigned: 1 },
+    learning_versions: { reviewerA: 1, leadB: 2, admin: 2, unassigned: 1 },
+    lesson_progress: { reviewerA: 1 },
+    quiz_attempts: { reviewerA: 1 },
+    live_frames: { aline: 1 },
+    live_participants: { aline: 1, reviewerA: 1, admin: 1 },
+    live_session_resources: { aline: 1, reviewerA: 1, admin: 1 },
+    live_sessions: { aline: 1, reviewerA: 1, admin: 1 },
     mfa_recovery_codes: '-',
     modules: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     // Nobody reads what somebody else was told, or what they chose.
@@ -243,6 +307,7 @@ describe('every table', () => {
     notification_prefs: { aline: 1 },
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
+    projection_tokens: { reviewerA: 1, admin: 1 },
     review_items: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
     schema_migrations: '-',
     // Eric's section was given to somebody without a cohort. His course lead sees that.
@@ -555,6 +620,68 @@ describe('writing', () => {
        VALUES (gen_random_uuid(), '${section}', app_user_id(), 'Hello')`;
     expect((await asPerson('unassigned', run(say(secondSection)))).rowCount).toBe(1);
     await expect(asPerson('unassigned', run(say(people.eric.id)))).rejects.toThrow(denied);
+  });
+
+  it('[J19] [FR-LIV-005] shows on the class screen only what a student shares', async () => {
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    const session = people.reviewerA.id;
+    const show = (who: Person) =>
+      `UPDATE live_sessions SET screen = 'spotlight', spotlight_user_id = '${people[who].id}'`;
+    for (const name of names) {
+      const { rowCount } = await asPerson(name, run(`UPDATE live_sessions SET slide = 2`));
+      expect(rowCount, name).toBe(name === 'reviewerA' || name === 'admin' ? 1 : 0);
+    }
+    await expect(asPerson('reviewerA', run(show('eric')))).rejects.toThrow(/only somebody who/);
+    const send = `INSERT INTO live_frames VALUES ('${session}', app_user_id(), 'New')
+                  ON CONFLICT (session_id) DO UPDATE SET content_md = 'New'`;
+    expect((await asPerson('aline', run(send))).rowCount).toBe(1);
+    for (const name of names.filter((one) => one !== 'aline')) {
+      await expect(asPerson(name, run(send)), name).rejects.toThrow(denied);
+    }
+    const afterStop = await asPerson('aline', async (client) => {
+      await client.query('UPDATE live_participants SET sharing = false');
+      const { rows } = await client.query<object>(
+        `SELECT screen, spotlight_user_id, (SELECT count(*)::int FROM live_frames) AS frames
+           FROM live_sessions`,
+      );
+      await expect(client.query(send)).rejects.toThrow(denied);
+      return rows;
+    });
+    expect(afterStop).toEqual([{ screen: 'blank', spotlight_user_id: null, frames: 0 }]);
+
+    const join = `SELECT join_live_session('${session}') AS joined`;
+    for (const name of names) {
+      const { rows } = await asPerson(name, run(join));
+      expect(rows, name).toEqual([{ joined: name === 'aline' }]);
+    }
+    const spotlight = `SELECT number, first_name, content_md FROM live_spotlight('${session}')`;
+    const system = { id: '', roles: ['system'] } satisfies Identity;
+    expect((await asPerson('reviewerA', run(spotlight))).rows).toEqual([]);
+    await db.admin.query(`UPDATE users SET status = 'active' WHERE id = $1`, [people.aline.id]);
+    expect((await actAs(db.app, system, run(spotlight))).rows).toEqual([
+      { number: 1, first_name: null, content_md: 'Ten plots' },
+    ]);
+    const progress = `SELECT * FROM live_progress('${session}')`;
+    expect((await asPerson('eric', run(progress))).rows).toEqual([]);
+    expect((await asPerson('reviewerA', run(progress))).rows).toEqual([
+      { user_id: people.aline.id, progress: 'not_started' },
+    ]);
+  });
+
+  it('[FR-LIV-012] ends every code and all sharing together with the session', async () => {
+    const left = await asPerson('reviewerA', async (client) => {
+      await client.query(`UPDATE live_sessions SET status = 'ended'`);
+      const { rows } = await client.query<object>(
+        `SELECT s.screen, p.sharing, t.revoked_at IS NOT NULL AS revoked,
+                (SELECT count(*)::int FROM exercises WHERE closed_at IS NOT NULL) AS closed
+           FROM live_sessions s, live_participants p, projection_tokens t`,
+      );
+      await expect(client.query(`UPDATE live_sessions SET status = 'live'`)).rejects.toThrow(
+        /is over/,
+      );
+      return rows;
+    });
+    expect(left).toEqual([{ screen: 'blank', sharing: false, revoked: true, closed: 1 }]);
   });
 
   it('[J26] [FR-FDB-005] opens a draft to classmates only while the course lead says so', async () => {

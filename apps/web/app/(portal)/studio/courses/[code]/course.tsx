@@ -1,6 +1,6 @@
 'use client';
 
-import type { CourseCode } from '@studio/shared';
+import type { CourseCode, RubricRow } from '@studio/shared';
 import { Button, GlassCard } from '@studio/ui';
 import { ChevronDown, Globe } from 'lucide-react';
 import Link from 'next/link';
@@ -19,7 +19,7 @@ import {
   type Module,
 } from '../../../../../lib/courses.ts';
 import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
-import { aboutFile, getResources, type Resource } from '../../../../../lib/resources.ts';
+import { aboutFile, getResources, placeOf, type Resource } from '../../../../../lib/resources.ts';
 import { openWorkbook } from '../../../../../lib/workbook.ts';
 
 const DAY = inKigali({ day: 'numeric' });
@@ -58,11 +58,33 @@ function ToReadAndUse({ files }: { files: Resource[] }) {
               <span className="font-bold break-words">{file.title}</span>
               <span className="s-small s-muted">{aboutFile(file)}</span>
             </span>
-            <OpenResource resource={file} />
+            <OpenResource resource={file} about={placeOf(file)} />
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** What reviewers look for, before the work is sent. */
+function RubricFor({ title, rows }: { title: string; rows: RubricRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <details>
+      <summary className="text-link flex min-h-12 cursor-pointer items-center">
+        What reviewers look for<span className="sr-only"> in {title}</span>
+      </summary>
+      <ul className="flex flex-col gap-3 pb-3">
+        {rows.map(({ criterion, notYet, meets, further }, index) => (
+          <li key={index} className="flex flex-col gap-1 rounded-2xl bg-(--disc) p-4">
+            <span className="font-bold">{criterion}</span>
+            {notYet && <span>Not yet: {notYet}</span>}
+            {meets && <span>Meets it: {meets}</span>}
+            {further && <span>Goes further: {further}</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -104,12 +126,14 @@ function ModuleCard({
       )}
       <ul className="mt-3 flex flex-col gap-1">
         {module.outcomes.map((outcome) => (
-          <li key={outcome.id} className="flex min-h-14 flex-col justify-center">
+          <li key={outcome.id} className="flex min-h-14 flex-col justify-center py-1">
             <span className="font-bold">{outcome.title}</span>
             <span className="s-small s-muted">
               Outcome {outcome.code}
               {!outcome.required && ', optional'}
             </span>
+            {outcome.description && <span>{outcome.description}</span>}
+            <RubricFor title={outcome.title} rows={outcome.rubric} />
           </li>
         ))}
       </ul>
@@ -178,6 +202,19 @@ export function Course({ code }: { code: CourseCode }) {
   // The page works without them, so it does not wait.
   const { data: shared } = useLoaded(getResources, code);
   if (!course) return <Waking error={error} />;
+  return <CourseView course={course} files={shared?.resources ?? []} canWrite={course.enrolled} />;
+}
+
+/** The page itself, which the course builder also shows before a version is published. */
+export function CourseView({
+  course,
+  files,
+  canWrite,
+}: {
+  course: CourseDetail;
+  files: Resource[];
+  canWrite: boolean;
+}) {
   return (
     <div className="flex flex-col gap-7 p-4 pb-12 md:pl-6">
       <section className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] bg-[#6d33d4] p-6 text-white shadow-[0_6px_0_#4a1d96] md:p-9">
@@ -193,7 +230,7 @@ export function Course({ code }: { code: CourseCode }) {
           </p>
         </div>
         <span className="hidden size-[200px] shrink-0 place-items-center rounded-full bg-[#4a1d96] sm:grid">
-          <Picture name={pictureOf(code)} size={130} />
+          <Picture name={pictureOf(course.code)} size={130} />
         </span>
       </section>
       <div className="flex flex-wrap items-start gap-7">
@@ -202,8 +239,8 @@ export function Course({ code }: { code: CourseCode }) {
             <ModuleCard
               key={module.id}
               module={module}
-              files={shared?.resources.filter(({ moduleId }) => moduleId === module.id) ?? []}
-              canWrite={course.enrolled}
+              files={files.filter(({ moduleId }) => moduleId === module.id)}
+              canWrite={canWrite}
             />
           ))}
           {course.modules.length === 0 && (

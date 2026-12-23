@@ -8,8 +8,10 @@ import {
   waitedMs,
   type ReviewAction,
 } from './review.ts';
+import { DEFAULT_SETTINGS } from './settings.ts';
 
 const HOUR = 3_600_000;
+const TARGET = DEFAULT_SETTINGS.review;
 /** 16 November 2026 was a Monday. */
 const kigali = (day: number, time: string) => Date.parse(`2026-11-${day}T${time}:00+02:00`);
 
@@ -27,14 +29,18 @@ describe('[FR-REV-006] [FR-REV-007] the review clock (TDB 6.7)', () => {
   ] as const)('%s', (_name, from, to, pause, hours, standing) => {
     const waited = waitedMs(from, to, pause);
     expect(waited / HOUR).toBeCloseTo(hours, 5);
-    expect(standingOf(waited)).toBe(standing);
+    expect(standingOf(waited, TARGET)).toBe(standing);
   });
 
-  it.each([true, false])('finds the same work as it marks, with the pause %s', (pause) => {
+  it.each([
+    TARGET,
+    { ...TARGET, pauseWeekends: true },
+    { targetHours: 48, warnPercent: 50, pauseWeekends: true },
+  ])('finds the same work as it marks, with %o', (target) => {
     for (let now = kigali(16, '00:30'); now < kigali(24, '00:00'); now += 5 * HOUR) {
-      const limits = limitsAt(now, pause);
+      const limits = limitsAt(now, target);
       for (let sent = now - 6 * 24 * HOUR; sent < now; sent += HOUR) {
-        const standing = standingOf(waitedMs(sent, now, pause));
+        const standing = standingOf(waitedMs(sent, now, target.pauseWeekends), target);
         expect(sent <= limits.atRisk).toBe(standing !== 'on_time');
         expect(sent < limits.late).toBe(standing === 'late');
       }

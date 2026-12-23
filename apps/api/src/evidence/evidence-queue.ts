@@ -82,7 +82,8 @@ export const evidenceQueue = (database: Database): FileQueue => ({
         .set({ state: 'rejected', rejected_reason: reason })
         .where('id', '=', id)
         .returning('artifact_id')
-        .executeTakeFirstOrThrow();
+        .executeTakeFirst();
+      if (!version) return;
       // A new version that is refused changes nothing about the one before it.
       await trx
         .updateTable('artifacts')

@@ -26,8 +26,9 @@ if [[ $(docker run --rm --env DATABASE_URL_ADMIN "$image" \
   exit 0
 fi
 
+# Without what the class screen shows for a moment, which is an unlogged table.
 docker run --rm --env DATABASE_URL_ADMIN "$image" \
-  sh -c 'pg_dump --format=custom --schema=public --dbname="$DATABASE_URL_ADMIN"' >"$work/dump"
+  sh -c 'pg_dump --no-unlogged-table-data --format=custom --schema=public --dbname="$DATABASE_URL_ADMIN"' >"$work/dump"
 file="$folder/studio-$(date -u +%Y-%m-%dT%H%MZ).dump.gpg"
 gpg --batch --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
   --passphrase-fd 3 --output "$file" "$work/dump" 3<<<"$BACKUP_PASSPHRASE"

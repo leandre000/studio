@@ -46,12 +46,14 @@ export async function callApi<T = void>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,
+  headers?: Record<string, string>,
 ): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     method,
     headers: {
       ...(method !== 'GET' && { 'X-CSRF-Token': csrfToken }),
       ...(body && { 'Content-Type': 'application/json' }),
+      ...headers,
     },
     ...(body && { body: JSON.stringify(body) }),
   }).catch(() => undefined);

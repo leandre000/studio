@@ -5,10 +5,11 @@ import { z } from 'zod';
 import type { Database } from '../database.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { rubricFrom } from '../rubric.ts';
 import type { CourseDetail, Pathway } from './courses.controller.ts';
 
 /** `course_versions.prerequisites`: the codes of the courses that come first. */
-const prerequisiteCodes = z.array(z.enum(COURSE_CODES));
+export const prerequisiteCodes = z.array(z.enum(COURSE_CODES));
 
 /**
  * Every course, with the version this person should see: the one they joined, which stays
@@ -91,7 +92,8 @@ export class CoursesService {
         .selectFrom('outcomes as o')
         .innerJoin('modules as m', 'm.id', 'o.module_id')
         .where('m.course_version_id', '=', course.version_id)
-        .select(['o.id', 'o.module_id', 'o.code', 'o.title', 'o.required', 'o.milestone'])
+        .select(['o.id', 'o.module_id', 'o.code', 'o.title', 'o.description', 'o.required'])
+        .select(['o.milestone', 'o.rubric'])
         .orderBy('o.code')
         .execute();
       const byModule = Map.groupBy(outcomes, (outcome) => outcome.module_id);
@@ -111,10 +113,12 @@ export class CoursesService {
           dueAt: module.due_at?.toISOString() ?? null,
           realWorldLens: module.real_world_lens,
           outcomes: (byModule.get(module.id) ?? []).map(
-            ({ id, code: outcomeCode, title, required, milestone }) => ({
+            ({ id, code: outcomeCode, title, description, required, milestone, rubric }) => ({
               id,
               code: outcomeCode,
               title,
+              description,
+              rubric: rubricFrom(rubric),
               required,
               // The database only accepts these values.
               milestone: milestone as Milestone,

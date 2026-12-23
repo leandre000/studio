@@ -154,6 +154,30 @@ export async function addWorkbook(person: Person, module: string, text: string):
   return row.id;
 }
 
+/** A live session that has started, for the module "In the field". Returns its id. */
+export async function addLiveSession(
+  host: Person,
+  cohort: string,
+  exercise?: { title: string; prompt: string },
+): Promise<string> {
+  const { rows } = await database.query<{ id: string }>(
+    `INSERT INTO live_sessions (id, cohort_id, module_id, host_id, title, status, starts_at, started_at)
+     SELECT gen_random_uuid(), h.id, m.id, $1, 'Quadrat practice', 'live', now(), now()
+       FROM cohorts h, modules m WHERE h.name = $2 AND m.title = 'In the field' RETURNING id`,
+    [host.id, cohort],
+  );
+  const [row] = rows;
+  if (!row) throw new Error(`No cohort is called ${cohort}`);
+  if (exercise) {
+    await database.query(
+      `INSERT INTO exercises (id, session_id, title, prompt, opened_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, now())`,
+      [row.id, exercise.title, exercise.prompt],
+    );
+  }
+  return row.id;
+}
+
 /** A comment beside a section, and the news of it. */
 export async function commentOn(
   sectionId: string,

@@ -113,6 +113,12 @@ export class FileChecker extends JobLoop {
     const key = `files/${newId()}`;
     await storage.write(key, file.bytes, file.contentType);
     if (file.small) await storage.write(smallKey(key), file.small, 'image/webp');
-    await queue.accept(waiting.id, key, file, scanner !== undefined);
+    try {
+      await queue.accept(waiting.id, key, file, scanner !== undefined);
+    } catch (error) {
+      // Nothing points at them, for example because the person was erased a moment ago.
+      await Promise.all([storage.remove(key), storage.remove(smallKey(key))]);
+      throw error;
+    }
   }
 }

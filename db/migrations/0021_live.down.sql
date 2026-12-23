@@ -1,0 +1,17 @@
+DROP TABLE live_frames;
+DROP TABLE projection_tokens;
+DROP TABLE exercise_responses;
+DROP TABLE exercises;
+DROP TABLE live_participants;
+DROP TABLE live_session_resources;
+DROP TABLE live_sessions;
+DROP FUNCTION live_participants_stop;
+DROP FUNCTION live_sessions_clear;
+DROP FUNCTION live_sessions_keep_rules;
+DROP FUNCTION live_spotlight;
+DROP FUNCTION live_progress;
+DROP FUNCTION join_live_session;
+DROP FUNCTION app_is_shown;
+DROP FUNCTION app_may_join;
+DROP FUNCTION app_runs_session;
+DROP FUNCTION app_runs_live;

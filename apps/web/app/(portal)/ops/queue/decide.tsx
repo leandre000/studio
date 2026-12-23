@@ -1,5 +1,5 @@
 import type { ReviewAction } from '@studio/shared';
-import { Button, Textarea, useToast } from '@studio/ui';
+import { Button, Checkbox, Textarea, useToast } from '@studio/ui';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AssignDialog } from '../../../../components/assign-dialog.tsx';
@@ -78,13 +78,19 @@ export function Decide({
   return (
     <section aria-label="Your decision" className="queue__decide">
       <ul className="flex flex-col gap-3">
-        {review.outcomes.map(({ code, title }) => (
-          <li key={code}>
+        {review.outcomes.map(({ code, title }, index) => (
+          <li key={code} className="flex flex-col gap-2">
             <h3 className="s-h3">Outcome {code}</h3>
-            <p className="s-muted">{title}</p>
+            <p className="s-muted">{review.criteria[index]?.description || title}</p>
+            {review.criteria[index]?.rubric.map(({ criterion, meets }, row) => (
+              <Checkbox key={row} label={criterion} hint={meets || undefined} />
+            ))}
           </li>
         ))}
       </ul>
+      {review.criteria.some(({ rubric }) => rubric.length > 0) && (
+        <p className="s-hint">The ticks help you check. They are not saved or shown to {name}.</p>
+      )}
       {review.artifact.mine && <p>This is your own work, so somebody else decides about it.</p>}
       {review.decidedAt !== null && (
         <p>

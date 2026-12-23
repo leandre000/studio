@@ -14,6 +14,7 @@ import { useAction, useWatched } from '../../../../lib/hooks.ts';
 import {
   aboutFile,
   getResources,
+  placeOf,
   removeResource,
   sendResource,
   type Resource,
@@ -85,7 +86,7 @@ function FileRow({
       </span>
       <span className="s-small flex-[1_1_180px]">{stateOf(file, percent)}</span>
       <span className="flex flex-wrap gap-2">
-        {file.state === 'ready' && <OpenResource resource={file} />}
+        {file.state === 'ready' && <OpenResource resource={file} about={placeOf(file)} />}
         {file.canRemove && percent === undefined && (
           <Button variant="ghost" aria-label={`Remove ${file.title}`} onClick={onRemove}>
             Remove
@@ -165,6 +166,8 @@ export function TeachingFiles() {
         <section key={moduleId} className="flex flex-col gap-2">
           <h2 className="font-bold">
             {files[0]?.courseCode}, module {files[0]?.modulePosition}. {files[0]?.moduleTitle}
+            {files[0]?.earlierVersion &&
+              ` (version ${files[0].earlierVersion}, for earlier students)`}
           </h2>
           <ul className="s-card s-card--flat divide-line flex flex-col divide-y">
             {files.map((file) => (

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Endpoint } from '../endpoint.ts';
 import { inputOf } from '../endpoint.guard.ts';
 import { callerOf } from '../request-context.ts';
+import { rubricRows } from '../rubric.ts';
 import { CoursesService } from './courses.service.ts';
 
 const courseCode = z.enum(COURSE_CODES);
@@ -42,6 +43,9 @@ const detail = summary.extend({
           id: z.uuid(),
           code: z.string(),
           title: z.string(),
+          /** What the student will be able to do. */
+          description: z.string(),
+          rubric: rubricRows,
           required: z.boolean(),
           milestone: z.enum(MILESTONES),
         }),

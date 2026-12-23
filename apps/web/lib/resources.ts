@@ -13,6 +13,8 @@ export interface Resource {
   state: VersionState;
   rejectedReason: Rejection | null;
   courseCode: CourseCode;
+  /** Set when the module belongs to a version that new students no longer start on. */
+  earlierVersion: number | null;
   moduleId: string;
   moduleTitle: string;
   modulePosition: number;
@@ -43,6 +45,9 @@ export const aboutFile = ({ kind, fileType, size }: Resource): string => {
   const parts = [kind === 'other' ? '' : KIND_NAMES[kind], KINDS[fileType]];
   return [...new Set(parts.filter(Boolean)), sizeOf(size)].join(', ');
 };
+
+export const placeOf = ({ modulePosition, moduleTitle }: Resource): string =>
+  `Module ${modulePosition}, ${moduleTitle}`;
 
 export const linkToResource = async (id: string, show = false): Promise<string> => {
   const path = `/resources/${id}/download-url${show ? '?show=true' : ''}`;

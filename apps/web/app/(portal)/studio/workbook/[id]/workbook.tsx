@@ -2,22 +2,14 @@
 
 import { countWords, type CourseCode } from '@studio/shared';
 import { Button, loadToastList, ProgressRing } from '@studio/ui';
-import {
-  Check,
-  CloudOff,
-  House,
-  LoaderCircle,
-  Maximize2,
-  MessageCircle,
-  Minimize2,
-  TriangleAlert,
-} from 'lucide-react';
+import { House, Maximize2, MessageCircle, Minimize2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePortalSession } from '../../../../../components/portal-session.tsx';
 import { CommentsBeside, TextComments } from '../../../../../components/text-comments.tsx';
+import { SectionState, useSync } from '../../../../../components/save-indicator.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import { useNews, useReadAbout } from '../../../../../components/news.tsx';
 import { getComments, type TextThread } from '../../../../../lib/comments.ts';
@@ -25,11 +17,11 @@ import { countOf } from '../../../../../lib/courses.ts';
 import { deviceDrafts } from '../../../../../lib/drafts.ts';
 import { useLoaded } from '../../../../../lib/hooks.ts';
 import { prepareForOffline } from '../../../../../lib/offline.ts';
-import { SectionSync, type SyncState } from '../../../../../lib/section-sync.ts';
+import type { SectionSync } from '../../../../../lib/section-sync.ts';
+import { makeSync } from '../../../../../lib/sync-online.ts';
 import {
   getWorkbook,
   paceOf,
-  saveSection,
   sendHeartbeat,
   type Section,
   type Workbook as WorkbookData,
@@ -91,56 +83,6 @@ async function load(id: string) {
     ),
   );
   return { workbook, drafts };
-}
-
-function makeSync(
-  workbookId: string,
-  section: Section,
-  draft: Parameters<typeof deviceDrafts.write>[0] | undefined,
-) {
-  return new SectionSync({
-    section,
-    draft,
-    drafts: deviceDrafts,
-    save: (revision, change) => saveSection(workbookId, section.id, revision, change),
-    fetchSection: async () => {
-      const { sections } = await getWorkbook(workbookId);
-      const now = sections.find(({ id }) => id === section.id);
-      if (!now) throw new Error('The section is gone');
-      return now;
-    },
-  });
-}
-
-function saveText({ status, onDevice, problem }: SyncState) {
-  switch (status) {
-    case 'saved':
-      return { icon: Check, text: 'Saved on this device and online' };
-    case 'saving':
-      return { icon: LoaderCircle, text: 'Saving' };
-    case 'offline':
-      return onDevice
-        ? { icon: CloudOff, text: 'Offline. Saved on this device' }
-        : { icon: TriangleAlert, text: 'Not saved. Keep this page open' };
-    case 'conflict':
-      return { icon: TriangleAlert, text: 'Changed on another device' };
-    case 'failed':
-      return { icon: TriangleAlert, text: `Not saved online. ${problem ?? ''}` };
-  }
-}
-
-function SaveIndicator({ state }: { state: SyncState }) {
-  const { icon: Icon, text } = saveText(state);
-  return (
-    <p
-      role="status"
-      // On a phone, a row of its own. The page would jump whenever the text gets longer.
-      className={`s-small flex w-full items-center gap-2 md:w-auto ${state.status === 'saved' ? 'text-ok' : ''}`}
-    >
-      <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
-      {text}
-    </p>
-  );
 }
 
 export function Workbook({ id }: { id: string }) {
@@ -322,7 +264,7 @@ function WritingDesk({
             showsComments={showsComments}
             onShowComments={setShowsComments}
             onCommented={() => {
-              setRound(round + 1);
+              setRound((before) => before + 1);
             }}
             onCount={(count) => {
               setCounts((earlier) => new Map(earlier).set(section.id, count));
@@ -333,11 +275,6 @@ function WritingDesk({
     </div>
   );
 }
-
-const useSync = (sync: SectionSync) =>
-  useSyncExternalStore(sync.subscribe, sync.getState, sync.getState);
-
-const SectionState = ({ sync }: { sync: SectionSync }) => <SaveIndicator state={useSync(sync)} />;
 
 function SectionDesk({
   workbookId,

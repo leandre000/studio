@@ -2,19 +2,22 @@ import type { DB } from '@studio/db';
 import {
   can,
   limitsAt,
-  REVIEW_TARGET_MS,
   standingOf,
   statusAfter,
+  targetMs,
   waitedMs,
   type ArtifactStatus,
   type CourseCode,
+  type StudioSettings,
 } from '@studio/shared';
-import { sql, type Transaction } from 'kysely';
+import { sql, type ExpressionBuilder, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import { writeAudit } from '../audit.ts';
 import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { rubricFrom } from '../rubric.ts';
+import { settingsIn } from '../settings/settings.ts';
 import { addMessage, messagesAbout, staffNames, type ReviewParts } from './messages.ts';
 import type {
   Batch,
@@ -25,35 +28,29 @@ import type {
   Review,
   ReviewStaff,
 } from './review.controller.ts';
-import { pausesWeekends } from './target.ts';
 
 const QUEUE_LIMIT = 100;
 
+/** What the queue holds. Only this, as counting thousands with all their details takes long. */
 const itemsOf = (trx: Transaction<DB>) =>
   trx
     .selectFrom('review_items as i')
     .innerJoin('artifacts as a', 'a.id', 'i.artifact_id')
     .innerJoin('enrollments as e', 'e.id', 'i.enrollment_id')
-    .innerJoin('users as u', 'u.id', 'e.user_id')
-    .innerJoin('course_versions as v', 'v.id', 'e.course_version_id')
-    .innerJoin('courses as c', 'c.id', 'v.course_id')
     // Somebody from outside the cohort cannot read it. Practice cohorts never count.
     .leftJoin('cohorts as h', 'h.id', 'e.cohort_id')
-    .innerJoinLateral(
-      (eb) =>
-        eb
-          .selectFrom('evidence_links as l')
-          .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
-          .innerJoin('modules as m', 'm.id', 'o.module_id')
-          .whereRef('l.artifact_id', '=', 'a.id')
-          .orderBy('m.position')
-          .limit(1)
-          .select(['m.id', 'm.position', 'm.title'])
-          .as('m'),
-      (join) => join.onTrue(),
-    )
     .where('a.deleted_at', 'is', null)
     .where(sql<boolean>`h.is_sandbox IS NOT TRUE`);
+
+/** The module of a piece of evidence `a`: the first one that it has an outcome of. */
+const moduleOf = (eb: ExpressionBuilder<DB & { a: DB['artifacts'] }, 'a'>) =>
+  eb
+    .selectFrom('evidence_links as l')
+    .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
+    .innerJoin('modules as m', 'm.id', 'o.module_id')
+    .whereRef('l.artifact_id', '=', 'a.id')
+    .orderBy('m.position')
+    .limit(1);
 
 const COLUMNS = [
   'i.id',
@@ -76,26 +73,34 @@ const COLUMNS = [
 ] as const;
 
 const withOutcomes = (trx: Transaction<DB>) =>
-  itemsOf(trx).select((eb) => [
-    ...COLUMNS,
-    jsonArrayFrom(
-      eb
-        .selectFrom('evidence_links as l')
-        .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
-        .whereRef('l.artifact_id', '=', 'a.id')
-        .orderBy('o.code')
-        .select(['o.code', 'o.title']),
-    ).as('outcomes'),
-  ]);
+  itemsOf(trx)
+    .innerJoin('users as u', 'u.id', 'e.user_id')
+    .innerJoin('course_versions as v', 'v.id', 'e.course_version_id')
+    .innerJoin('courses as c', 'c.id', 'v.course_id')
+    .innerJoinLateral(
+      (eb) => moduleOf(eb).select(['m.id', 'm.position', 'm.title']).as('m'),
+      (join) => join.onTrue(),
+    )
+    .select((eb) => [
+      ...COLUMNS,
+      jsonArrayFrom(
+        eb
+          .selectFrom('evidence_links as l')
+          .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
+          .whereRef('l.artifact_id', '=', 'a.id')
+          .orderBy('o.code')
+          .select(['o.code', 'o.title']),
+      ).as('outcomes'),
+    ]);
 type ItemRow = Awaited<ReturnType<ReturnType<typeof withOutcomes>['execute']>>[number];
 
 const itemFrom = (
   row: ItemRow,
-  pause: boolean,
+  target: StudioSettings['review'],
   names: ReadonlyMap<string, string>,
 ): Queue['items'][number] => {
   const until = (row.first_response_at ?? new Date()).getTime();
-  const waited = waitedMs(row.submitted_at.getTime(), until, pause);
+  const waited = waitedMs(row.submitted_at.getTime(), until, target.pauseWeekends);
   return {
     id: row.id,
     student: { id: row.student_id, fullName: row.full_name },
@@ -109,8 +114,8 @@ const itemFrom = (
     versionNo: row.version_no,
     submittedAt: row.submitted_at.toISOString(),
     answeredAt: row.first_response_at?.toISOString() ?? null,
-    standing: standingOf(waited),
-    minutesLeft: Math.floor((REVIEW_TARGET_MS - waited) / 60_000),
+    standing: standingOf(waited, target),
+    minutesLeft: Math.floor((targetMs(target) - waited) / 60_000),
     assignee: row.assignee_id
       ? { id: row.assignee_id, fullName: names.get(row.assignee_id) ?? 'Former staff' }
       : null,
@@ -127,17 +132,32 @@ export class ReviewService {
 
   async queue(identity: Identity, query: QueueQuery): Promise<Queue> {
     return this.#parts.database.as(identity, async (trx) => {
-      const pause = await pausesWeekends(trx);
-      const { atRisk, late } = limitsAt(Date.now(), pause);
+      const target = (await settingsIn(trx)).review;
+      const { atRisk, late } = limitsAt(Date.now(), target);
       const filtered = itemsOf(trx)
         .where('i.decided_at', query.state === 'decided' ? 'is not' : 'is', null)
         .$if(query.state === 'waiting', (q) => q.where('i.first_response_at', 'is', null))
         .$if(query.state === 'answered', (q) => q.where('i.first_response_at', 'is not', null))
         .$if(query.whose === 'mine', (q) => q.where('i.assignee_id', '=', identity.userId))
-        .$if(query.course !== undefined, (q) => q.where('c.code', '=', query.course ?? ''))
-        .$if(query.module !== undefined, (q) => q.where('m.id', '=', query.module ?? ''))
+        .$if(query.course !== undefined, (q) =>
+          q.where('e.course_version_id', 'in', (eb) =>
+            eb
+              .selectFrom('course_versions as v')
+              .innerJoin('courses as c', 'c.id', 'v.course_id')
+              .where('c.code', '=', query.course ?? '')
+              .select('v.id'),
+          ),
+        )
+        .$if(query.module !== undefined, (q) =>
+          q.where((eb) => eb(moduleOf(eb).select('m.id'), '=', query.module ?? '')),
+        )
         .$if(Boolean(query.student), (q) =>
-          q.where(sql<boolean>`strpos(lower(u.full_name), lower(${query.student})) > 0`),
+          q.where('e.user_id', 'in', (eb) =>
+            eb
+              .selectFrom('users as u')
+              .where(sql<boolean>`strpos(lower(u.full_name), lower(${query.student})) > 0`)
+              .select('u.id'),
+          ),
         )
         // Once somebody has answered, nobody waits any more.
         .$if(query.standing !== undefined, (q) => q.where('i.first_response_at', 'is', null))
@@ -150,7 +170,11 @@ export class ReviewService {
       const page = await filtered
         .select('i.id')
         .select(sql<string>`count(*) OVER ()`.as('found'))
-        .$if(query.sort === 'student', (q) => q.orderBy('u.full_name'))
+        .$if(query.sort === 'student', (q) =>
+          q.orderBy((eb) =>
+            eb.selectFrom('users as u').whereRef('u.id', '=', 'e.user_id').select('u.full_name'),
+          ),
+        )
         .orderBy('i.submitted_at', query.sort === 'newest' ? 'desc' : 'asc')
         .orderBy('i.id')
         .limit(QUEUE_LIMIT)
@@ -177,11 +201,11 @@ export class ReviewService {
       return {
         items: ids.flatMap((id) => {
           const row = byId.get(id);
-          return row ? [itemFrom(row, pause, names)] : [];
+          return row ? [itemFrom(row, target, names)] : [];
         }),
         found: Number(page[0]?.found ?? 0),
         open,
-        weekendsCount: !pause,
+        weekendsCount: !target.pauseWeekends,
       };
     });
   }
@@ -192,9 +216,20 @@ export class ReviewService {
       if (!found) throw new Problem('NOT_FOUND');
       const names = await staffNames(trx, [found.assignee_id]);
       const messages = await messagesAbout(trx, identity.userId, [found.artifact_id]);
+      const criteria = await trx
+        .selectFrom('evidence_links as l')
+        .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
+        .where('l.artifact_id', '=', found.artifact_id)
+        .orderBy('o.code')
+        .select(['o.description', 'o.rubric'])
+        .execute();
       return {
+        criteria: criteria.map(({ description, rubric }) => ({
+          description,
+          rubric: rubricFrom(rubric),
+        })),
         row: found,
-        item: itemFrom(found, await pausesWeekends(trx), names),
+        item: itemFrom(found, (await settingsIn(trx)).review, names),
         messages: messages.get(found.artifact_id) ?? [],
         mayAssign: await this.#mayAssign(trx, identity, id),
       };
@@ -204,6 +239,7 @@ export class ReviewService {
       note: row.note,
       decidedAt: row.decided_at?.toISOString() ?? null,
       messages: rest.messages,
+      criteria: rest.criteria,
       mayAssign: rest.mayAssign && row.decided_at === null,
       artifact: await this.#parts.evidence.read(identity, row.artifact_id),
     };

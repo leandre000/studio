@@ -50,6 +50,7 @@ export default async function startApi(): Promise<() => Promise<void>> {
       ...storage.env,
       STORAGE_ENDPOINT: STORAGE_ORIGIN,
       TEST_DATA_ONLY: 'true',
+      LIVE_ENABLED: 'true',
       NODE_EXTRA_CA_CERTS: certificateFile,
       PORT: String(API_PORT),
       LOG_LEVEL: 'warn',

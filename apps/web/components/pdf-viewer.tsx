@@ -8,14 +8,14 @@ import {
   GlobalWorkerOptions,
   type PDFDocumentProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { useEffect, useRef, useState } from 'react';
-import { linkToResource, type Resource } from '../lib/resources.ts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { linkToResource } from '../lib/resources.ts';
 import { FormError } from './form-parts.tsx';
 import { DownloadResource } from './teaching-file.tsx';
 
 GlobalWorkerOptions.workerSrc = '/pdf/worker.mjs';
 
-const open = (url: string) =>
+const open = (url: string, isWhole: boolean) =>
   getDocument({
     url,
     cMapUrl: '/pdf/cmaps/',
@@ -23,20 +23,24 @@ const open = (url: string) =>
     standardFontDataUrl: '/pdf/standard_fonts/',
     wasmUrl: '/pdf/wasm/',
     // Only the pages somebody looks at, where storage can send a part of a file.
-    disableStream: true,
-    disableAutoFetch: true,
+    disableStream: !isWhole,
+    disableAutoFetch: !isWhole,
   });
 
-function useDocument(id: string) {
+/**
+ * `linkTo` has to stay the same between renders. A link works for five minutes, so `isWhole`
+ * fetches everything at once, for slides that somebody goes through during a whole lesson.
+ */
+function useDocument(id: string, linkTo: (id: string) => Promise<string>, isWhole = false) {
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let task: ReturnType<typeof open> | undefined;
     let isCurrent = true;
     const load = async () => {
-      const url = await linkToResource(id, true);
+      const url = await linkTo(id);
       if (!isCurrent) return;
-      task = open(url);
+      task = open(url, isWhole);
       setPdf(await task.promise);
     };
     load().catch(() => {
@@ -46,15 +50,27 @@ function useDocument(id: string) {
       isCurrent = false;
       void task?.destroy();
     };
-  }, [id]);
+  }, [id, linkTo, isWhole]);
   return { pdf, failed };
 }
 
 /** One page, as wide as there is room, with its words for people who listen to it. */
-function Page({ pdf, number }: { pdf: PDFDocumentProxy; number: number }) {
+function Page({
+  pdf,
+  number,
+  onFailed,
+}: {
+  pdf: PDFDocumentProxy;
+  number: number;
+  onFailed?: () => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [words, setWords] = useState('');
   const [failed, setFailed] = useState(false);
+  const report = useRef(onFailed);
+  useEffect(() => {
+    report.current = onFailed;
+  });
   useEffect(() => {
     let isCurrent = true;
     let stop = () => {};
@@ -80,7 +96,9 @@ function Page({ pdf, number }: { pdf: PDFDocumentProxy; number: number }) {
     // The words are a help for some. The page shows without them too.
     read().catch(() => undefined);
     draw().catch(() => {
-      if (isCurrent) setFailed(true);
+      if (!isCurrent) return;
+      setFailed(true);
+      report.current?.();
     });
     return () => {
       isCurrent = false;
@@ -100,9 +118,95 @@ function Page({ pdf, number }: { pdf: PDFDocumentProxy; number: number }) {
   );
 }
 
+const linkToShow = (id: string) => linkToResource(id, true);
+
+const TRY_AGAIN_MS = 4_000;
+
+/** One page that somebody else chose. It tries again by itself, as nobody may be near. */
+export function Slide({
+  id,
+  number,
+  linkTo = linkToShow,
+  onPages,
+}: {
+  id: string;
+  number: number;
+  linkTo?: (id: string) => Promise<string>;
+  onPages?: (count: number) => void;
+}) {
+  const [round, setRound] = useState(0);
+  const tryAgain = useCallback(() => {
+    setRound((before) => before + 1);
+  }, []);
+  return (
+    <SlideOnce
+      key={`${id} ${round}`}
+      id={id}
+      number={number}
+      linkTo={linkTo}
+      onPages={onPages}
+      onFailed={tryAgain}
+    />
+  );
+}
+
+function SlideOnce({
+  id,
+  number,
+  linkTo,
+  onPages,
+  onFailed,
+}: {
+  id: string;
+  number: number;
+  linkTo: (id: string) => Promise<string>;
+  onPages: ((count: number) => void) | undefined;
+  onFailed: () => void;
+}) {
+  const { pdf, failed } = useDocument(id, linkTo, true);
+  const [pageFailed, setPageFailed] = useState(false);
+  const isBroken = failed || pageFailed;
+  useEffect(() => {
+    if (pdf) onPages?.(pdf.numPages);
+  }, [pdf, onPages]);
+  useEffect(() => {
+    if (!isBroken) return;
+    const later = setTimeout(onFailed, TRY_AGAIN_MS);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [isBroken, onFailed]);
+  if (!pdf || isBroken) {
+    return (
+      <p role="status" className="s-muted">
+        {isBroken ? 'The slides do not load. Trying again...' : 'Opening the slides...'}
+      </p>
+    );
+  }
+  const shown = Math.min(number, pdf.numPages);
+  return (
+    <Page
+      key={shown}
+      pdf={pdf}
+      number={shown}
+      onFailed={() => {
+        setPageFailed(true);
+      }}
+    />
+  );
+}
+
 /** Slides and handouts, page by page (FR-EVD-013). */
-export function PdfViewer({ resource, onClose }: { resource: Resource; onClose: () => void }) {
-  const { pdf, failed } = useDocument(resource.id);
+export function PdfViewer({
+  resource,
+  about,
+  onClose,
+}: {
+  resource: { id: string; title: string };
+  about: string;
+  onClose: () => void;
+}) {
+  const { pdf, failed } = useDocument(resource.id, linkToShow);
   const [number, setNumber] = useState(1);
   const pages = pdf?.numPages ?? 1;
   const go = (by: number) => {
@@ -114,7 +218,7 @@ export function PdfViewer({ resource, onClose }: { resource: Resource; onClose: 
       wide
       onOpenChange={onClose}
       title={resource.title}
-      description={`Module ${resource.modulePosition}, ${resource.moduleTitle}`}
+      description={about}
       actions={
         <>
           {pages > 1 && (

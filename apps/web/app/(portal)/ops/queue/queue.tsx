@@ -296,13 +296,13 @@ export function ReviewQueue() {
             }}
             onDecided={(action) => {
               toast({ kind: 'success', title: DONE[action] });
-              setRound(round + 1);
+              setRound((before) => before + 1);
               if (action === 'feedback') return;
               const at = inOrder.findIndex(({ id }) => id === openId);
               setOpenId((inOrder[at + 1] ?? inOrder[at - 1])?.id ?? null);
             }}
             onChanged={() => {
-              setRound(round + 1);
+              setRound((before) => before + 1);
             }}
           />
         )}
@@ -313,7 +313,7 @@ export function ReviewQueue() {
           onDecided={(action, refused) => {
             const done = deciding.length - refused;
             if (done > 0) toast({ kind: 'success', title: `${DONE[action]}: ${done}` });
-            setRound(round + 1);
+            setRound((before) => before + 1);
             setPicked(undefined);
             if (refused === 0) setDeciding(undefined);
           }}

@@ -174,7 +174,7 @@ export function FeedbackPage() {
           thread={shown}
           isChosen={chosen !== undefined}
           onReplied={() => {
-            setRound(round + 1);
+            setRound((before) => before + 1);
           }}
         />
       </div>

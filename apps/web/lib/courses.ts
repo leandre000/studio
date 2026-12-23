@@ -1,4 +1,4 @@
-import type { CourseCode, Milestone } from '@studio/shared';
+import type { CourseCode, Milestone, RubricRow } from '@studio/shared';
 import { callApi } from './api.ts';
 
 export interface CourseSummary {
@@ -20,6 +20,9 @@ export interface Module {
     id: string;
     code: string;
     title: string;
+    /** What the student will be able to do. */
+    description: string;
+    rubric: RubricRow[];
     required: boolean;
     milestone: Milestone;
   }[];

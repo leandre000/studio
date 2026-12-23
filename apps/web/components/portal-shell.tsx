@@ -11,7 +11,7 @@ import { keepOnDevice, prepareForOffline } from '../lib/offline.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
   isPortalPage,
-  isWorkbook,
+  isFullScreen,
   newsOf,
   portalFor,
   sectionHrefOf,
@@ -29,6 +29,7 @@ import { LaterLink } from './later-link.tsx';
 
 // Not on Home, which has to open fast.
 const StudioGuide = dynamic(async () => (await import('./studio-guide.tsx')).StudioGuide);
+const LiveBar = dynamic(async () => (await import('./live-bar.tsx')).LiveBar);
 
 const pagesOf = (session: Session): string[] => {
   const portal = portalFor(session.roles);
@@ -87,6 +88,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
 }
 
 const PREPARE_AFTER_MS = 5000;
+const LIVE_AFTER_MS = 2500;
 
 interface FrameProps {
   portal: Portal;
@@ -137,6 +139,16 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
 function StudentFrame({ portal, session, children }: FrameProps) {
   const path = usePathname();
   const here = sectionHrefOf(path);
+  const [isSettled, setIsSettled] = useState(false);
+  useEffect(() => {
+    // The page that was asked for comes first.
+    const later = setTimeout(() => {
+      setIsSettled(true);
+    }, LIVE_AFTER_MS);
+    return () => {
+      clearTimeout(later);
+    };
+  }, []);
   useEffect(() => {
     void keepOnDevice('/auth/session', session);
   }, [session]);
@@ -152,7 +164,7 @@ function StudentFrame({ portal, session, children }: FrameProps) {
       clearTimeout(later);
     };
   }, []);
-  if (isWorkbook(path)) return <main className="min-h-dvh">{children}</main>;
+  if (isFullScreen(path)) return <main className="min-h-dvh">{children}</main>;
   const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
   const items = portal.groups
     .flatMap((group) => group.sections)
@@ -182,6 +194,7 @@ function StudentFrame({ portal, session, children }: FrameProps) {
       {path !== portal.home && !session.appearance.calmMode && (
         <StudioGuide userId={session.user.id} here={here} />
       )}
+      {isSettled && !path.startsWith('/studio/live') && <LiveBar />}
       <div className="md:hidden">
         <BottomNav
           current={here}

@@ -146,7 +146,7 @@ function ReadSection({
   useReadAbout({ sectionId: section.id });
   const threads = data?.threads.filter(({ sectionId }) => sectionId === section.id) ?? [];
   const onChanged = () => {
-    setRound(round + 1);
+    setRound((before) => before + 1);
   };
   const onChoose = useCallback((quote: QuotedWords) => {
     setChosen(quote);
@@ -253,7 +253,7 @@ export function ReadWorkbook({ id }: { id: string }) {
           workbook={workbook}
           section={section}
           onAssigned={() => {
-            setRound(round + 1);
+            setRound((before) => before + 1);
           }}
         />
       )}

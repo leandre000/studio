@@ -1,5 +1,5 @@
 import type { DB } from '@studio/db';
-import type { CourseCode, OutcomeState } from '@studio/shared';
+import type { CourseCode, OutcomeState, StudioSettings } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../database.ts';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../home/outcomes.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { settingsIn } from '../settings/settings.ts';
 import { staffNames } from '../review/messages.ts';
 import { healthOf } from './health.ts';
 import type { RosterStudent, StudentProfile } from './insight.controller.ts';
@@ -94,6 +95,7 @@ function studentFrom(
   enrollments: EnrollmentRow[],
   outcomes: ReadonlyMap<string, OutcomeRow[]>,
   work: ReadonlyMap<string, Work>,
+  rules: StudioSettings['health'],
 ): RosterStudent[] {
   const [person] = enrollments;
   if (!person) return [];
@@ -121,6 +123,7 @@ function studentFrom(
           isDone: own.every(isComplete),
         },
         Date.now(),
+        rules,
       ),
       openRequests: requestedAt.length,
       waitingForReview: sum(works.map((one) => one.waiting)),
@@ -206,8 +209,9 @@ export class StudentsService {
     const outcomes = await outcomesOn(trx, sql`(SELECT unnest(${ids}::uuid[]))`).execute();
     const byEnrollment = Map.groupBy(outcomes, ({ enrollment_id }) => enrollment_id);
     const work = await workOn(trx, ids);
+    const { health } = await settingsIn(trx);
     return [...Map.groupBy(rows, ({ user_id }) => user_id).values()].flatMap((own) =>
-      studentFrom(own, byEnrollment, work),
+      studentFrom(own, byEnrollment, work, health),
     );
   }
 

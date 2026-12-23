@@ -122,7 +122,7 @@ jobs:
               --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE" \
               --env "STORAGE_ENDPOINT=$STORAGE_ENDPOINT" --env "STORAGE_ORIGIN=$STORAGE_ENDPOINT" \
               --env "STORAGE_REGION=$STORAGE_REGION" --env "STORAGE_BUCKET=$STORAGE_BUCKET" \
-              --env TEST_DATA_ONLY=true
+              --env TEST_DATA_ONLY=true --env LIVE_ENABLED=true
           done
       - name: Is this version live, and does it answer as it should?
         if: steps.ready.outputs.yes

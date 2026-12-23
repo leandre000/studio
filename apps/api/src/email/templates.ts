@@ -1,3 +1,9 @@
+import {
+  DEFAULT_SETTINGS,
+  type EditableEmail,
+  type EmailWording,
+  type StudioSettings,
+} from '@studio/shared';
 import type { EmailTemplates } from '../outbox.ts';
 
 export interface EmailText {
@@ -23,7 +29,9 @@ const when = (at: string): string =>
     timeStyle: 'short',
   })} (Kigali time)`;
 
-const CONTENT: { [T in keyof EmailTemplates]: (data: EmailTemplates[T]) => Content } = {
+const CONTENT: {
+  [T in keyof EmailTemplates]: (data: EmailTemplates[T], targetHours?: number) => Content;
+} = {
   invitation: ({ link }) => ({
     subject: 'You are invited to the RCIL Learning Studio',
     paragraphs: [
@@ -88,23 +96,23 @@ const CONTENT: { [T in keyof EmailTemplates]: (data: EmailTemplates[T]) => Conte
     paragraphs: [`“${title}” is waiting for your review.`],
     button: { label: 'Open the review', link },
   }),
-  review_due: ({ title, others, link }) => ({
+  review_due: ({ title, others, link }, targetHours = 24) => ({
     subject: 'A student still waits for an answer',
     paragraphs: [
       others === 0
         ? `“${title}” has no answer yet.`
         : `“${title}” and ${others} more have no answer yet.`,
-      'Students should hear from us within 24 hours. A short message counts as an answer.',
+      `Students should hear from us within ${targetHours} hours. A short message counts as an answer.`,
     ],
     button: { label: others === 0 ? 'Open the review' : 'Open the queue', link },
   }),
-  daily_summary: ({ waiting, due, late, link }) => ({
+  daily_summary: ({ waiting, due, late, link }, targetHours = 24) => ({
     subject: `Reviews this morning: ${waiting}`,
     paragraphs: [
       waiting === 1
         ? 'One piece of evidence waits for a decision.'
         : `${waiting} pieces of evidence wait for a decision.`,
-      ...(late > 0 ? [`Without an answer for more than 24 hours: ${late}.`] : []),
+      ...(late > 0 ? [`Without an answer for more than ${targetHours} hours: ${late}.`] : []),
       ...(due > 0 ? [`Without an answer, and due soon: ${due}.`] : []),
       'You can turn this summary off in your settings.',
     ],
@@ -119,12 +127,34 @@ const escape = (text: string): string =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+const PLACE = '{title}';
+
+/** How the emails read whose wording can be changed, for the page that changes it. */
+export const usualWording = (): Record<EditableEmail, EmailWording> => {
+  const of = ({ subject, paragraphs }: Content) => ({ subject, text: paragraphs.join('\n\n') });
+  const named = { title: PLACE, link: '' };
+  return {
+    invitation: of(CONTENT.invitation(named)),
+    password_reset: of(CONTENT.password_reset(named)),
+    new_feedback: of(CONTENT.new_feedback(named)),
+    revision_requested: of(CONTENT.revision_requested(named)),
+    evidence_verified: of(CONTENT.evidence_verified(named)),
+  };
+};
+
 export function writeEmail<T extends keyof EmailTemplates>(
   template: T,
   fullName: string,
   data: EmailTemplates[T],
+  { review, emails }: Pick<StudioSettings, 'review' | 'emails'> = DEFAULT_SETTINGS,
 ): EmailText {
-  const { subject, paragraphs, button } = CONTENT[template](data);
+  const usual = CONTENT[template](data, review.targetHours);
+  const own = Object.entries(emails).find(([name]) => name === template)?.[1];
+  const fill = (words: string) =>
+    words.replaceAll(PLACE, () => ('title' in data ? data.title : ''));
+  const { button } = usual;
+  const subject = own ? fill(own.subject) : usual.subject;
+  const paragraphs = own ? fill(own.text).split(/\n\s*\n/) : usual.paragraphs;
   const greeting = `Muraho ${fullName},`;
   const text = [greeting, ...paragraphs, ...(button ? [button.link] : []), 'RCIL Learning Studio'];
   // Mail programs understand only plain, old-fashioned HTML with its styles written in place.

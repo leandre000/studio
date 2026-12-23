@@ -79,11 +79,16 @@ export async function checkPage(page: Page): Promise<void> {
     ),
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  for (const control of await page.locator('button:visible, a:visible, input:visible').all()) {
-    const box = await control.boundingBox();
-    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(48);
-    expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(48);
-  }
+  // All at once: a message that goes away meanwhile would leave a control that never comes back.
+  const tooSmall = await page
+    .locator('button:visible, a:visible, input:visible')
+    .evaluateAll((controls) =>
+      controls
+        .map((control) => ({ box: control.getBoundingClientRect(), html: control.outerHTML }))
+        .filter(({ box }) => Math.round(Math.min(box.width, box.height)) < 48)
+        .map(({ box, html }) => `${box.width} x ${box.height}: ${html.slice(0, 200)}`),
+    );
+  expect(tooSmall).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
