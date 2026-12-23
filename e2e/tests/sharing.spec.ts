@@ -67,7 +67,7 @@ test('[J26] [FR-FDB-005] classmates give feedback on a draft that the course lea
   await openAs(page, await addLead(cohort), '/ops/cohorts');
   await page.getByRole('link', { name: student.fullName }).click();
   await page.getByRole('switch', { name: title }).click();
-  await expect(page.getByText('Open to classmates')).toBeVisible();
+  await expect(page.getByText('Open to classmates', { exact: true })).toBeVisible();
   await checkPage(page);
 
   const context = await browser.newContext();
