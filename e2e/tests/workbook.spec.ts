@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test';
+import { NO_CONNECTION } from '../https.ts';
+import { APP_ORIGIN } from '../settings.ts';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, joinCourse, PASSWORD, signIn, type Person } from './people.ts';
+import {
+  acceptPrivacy,
+  addPerson,
+  joinCourse,
+  PASSWORD,
+  signIn,
+  signOut,
+  type Person,
+} from './people.ts';
 
 const SAVED = 'Saved on this device and online';
 
@@ -129,6 +139,16 @@ test('[J5] [FR-WBK-003] two devices: the student chooses, and can go back', asyn
   await expect(page.getByText(SAVED)).toBeVisible();
 });
 
+test('the page does not move while it saves', async ({ page }) => {
+  await startWriting(page);
+  const top = async () => (await page.getByRole('heading', { level: 1 }).boundingBox())?.y;
+  await expect(page.getByText(SAVED)).toBeVisible();
+  const before = await top();
+  await editorOf(page).pressSequentially('One');
+  await expect(page.getByText('Saving', { exact: true })).toBeVisible();
+  expect(await top()).toBe(before);
+});
+
 test('[FR-WBK-006] each section has its own text and stage', async ({ page }) => {
   await startWriting(page);
   await editorOf(page).click();
@@ -143,4 +163,53 @@ test('[FR-WBK-006] each section has its own text and stage', async ({ page }) =>
   await expect(page.getByText(SAVED)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Stage' })).toHaveText('Drafting');
+});
+
+test.describe('without a connection', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('[J17] [FR-ENG-007] the studio and a workbook open', async ({ page, context }) => {
+    const isReady = () =>
+      page.evaluate(async () => (await caches.match('/studio/offline')) !== undefined);
+    await startWriting(page);
+    const editor = editorOf(page);
+    await editor.click();
+    await page.keyboard.type('Written in town');
+    await expect(page.getByText(SAVED)).toBeVisible();
+    await expect.poll(isReady).toBe(true);
+    const fonts = await page.evaluate(async () => {
+      const kept = await (await caches.open('files')).keys();
+      return kept.filter(({ url }) => url.endsWith('.woff2')).length;
+    });
+    expect(fonts).toBe(3);
+
+    await context.addCookies([{ name: NO_CONNECTION, value: '1', url: APP_ORIGIN }]);
+    await page.goto('/studio');
+    await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+    await checkPage(page);
+    await page.getByRole('link', { name: /In the field/ }).click();
+    await expect(editor).toHaveText('Written in town');
+    await editor.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' and in the field');
+    await expect(page.getByText('Offline. Saved on this device')).toBeVisible();
+    await page.reload();
+    await expect(editor).toHaveText('Written in town and in the field');
+
+    await context.clearCookies({ name: NO_CONNECTION });
+    await page.reload();
+    await expect(page.getByText(SAVED)).toBeVisible();
+    await page.reload();
+    await expect(editor).toHaveText('Written in town and in the field');
+  });
+});
+
+test('[FR-ENG-007] signing out leaves no copy of the work on the device', async ({ page }) => {
+  const copies = () => page.evaluate(async () => (await (await caches.open('own')).keys()).length);
+  await startWriting(page);
+  await expect.poll(copies).toBeGreaterThan(0);
+  await page.goto('/studio');
+  await signOut(page);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  expect(await copies()).toBe(0);
 });

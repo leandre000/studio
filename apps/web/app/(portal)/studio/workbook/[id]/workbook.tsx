@@ -19,6 +19,7 @@ import { Waking } from '../../../../../components/waking.tsx';
 import { countOf } from '../../../../../lib/courses.ts';
 import { deviceDrafts } from '../../../../../lib/drafts.ts';
 import { useLoaded } from '../../../../../lib/hooks.ts';
+import { prepareForOffline } from '../../../../../lib/offline.ts';
 import { SectionSync, type SyncState } from '../../../../../lib/section-sync.ts';
 import {
   getWorkbook,
@@ -53,6 +54,12 @@ const Versions = dynamic(
 const Conflict = dynamic(() => import('./conflict.tsx').then((module) => module.Conflict), {
   ssr: false,
 });
+
+/** Once these are here, this device has all that writing without a connection needs. */
+const partsLoaded = async () => {
+  await painted();
+  await Promise.all([import('./editor.tsx'), import('./stage.tsx'), import('./versions.tsx')]);
+};
 
 const HEARTBEAT_MS = 30_000;
 /** The counter changes at most twice a second (TDB 3.6). */
@@ -110,7 +117,8 @@ function SaveIndicator({ state }: { state: SyncState }) {
   return (
     <p
       role="status"
-      className={`s-small flex items-center gap-2 ${state.status === 'saved' ? 'text-ok' : ''}`}
+      // On a phone, a row of its own. The page would jump whenever the text gets longer.
+      className={`s-small flex w-full items-center gap-2 md:w-auto ${state.status === 'saved' ? 'text-ok' : ''}`}
     >
       <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
       {text}
@@ -156,6 +164,13 @@ function WritingDesk({
   const [isFocused, setIsFocused] = useState(false);
   const section = sections.find((one) => one.id === currentId);
   const sync = currentId === undefined ? undefined : syncs.get(currentId);
+
+  useEffect(() => {
+    void partsLoaded()
+      .then(() => prepareForOffline(true))
+      // Lost on the way. The page itself says what is missing.
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const saveAll = () => {

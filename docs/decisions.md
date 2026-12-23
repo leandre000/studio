@@ -91,6 +91,8 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Speed and size are checked with Lighthouse inside the browser tests.** The student home needs someone signed in, which Lighthouse CI on its own does not do. Lighthouse cannot measure INP, because it does not tap anything. A second test taps and types on a slowed-down page and measures it. The tests use HTTPS with HTTP/2, as the host does. Over HTTP/1.1 the same page took 2.8 s to show its main content, over the 2.5 s budget, against 2.0 s over HTTP/2.
 
+**The numbers of JetBrains Mono are a file of their own.** Home shows only numbers in that font, as in “250 of 1,000”, and the whole font took 40 KB of a student's data. `apps/web/public/digits.woff2` holds the ten digits, space, `, . / %` and the letters of “of” (3 KB). It was cut from the font of `@fontsource-variable/jetbrains-mono` with `pyftsubset <file> --unicodes=U+20,U+25,U+2C,U+2E-39,U+66,U+6F --flavor=woff2 --layout-features= --name-IDs=0,1,2,13,14`. Its licence (SIL OFL 1.1) allows this, and the file names it. The landscape on Home is drawn after the words, for the same reason.
+
 **The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions in Phase 2 need connections that stay open, so this has to be looked at again then. `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
@@ -163,7 +165,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
 
-**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse. "Tomorrow is fine" comes with the Studio Guide.
+**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse.
 
 **A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
 
@@ -172,3 +174,11 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Achievements are noticed when the home page is opened.** Once earned they stay, even if the text or the photos are removed later.
 
 **In Calm mode the course's word count and progress stay.** Only the weekly ring, the weeks in a row, the stars, achievements, celebrations and the ring on the writing page go away.
+
+**The Studio Guide knows five things to say.** A change a reviewer asked for, a file that was refused, a deadline within three days, a weekly goal that is at most 250 words away, and an outcome without evidence. It says at most two of them by itself while a tab is open, and never the same one twice. On a phone it only speaks on Home, and in the workbook and in Calm mode not at all.
+
+**"Tomorrow is fine" is kept on the device.** It lasts until midnight there, and Home then shows no next step unless the student asks.
+
+**Without a connection the studio opens at a page of its own.** It lists the workbooks that were opened on this device, and they can be written in as usual. Other pages need a connection. The device is ready once a workbook has been opened online.
+
+**A copy of the student's own workbooks stays on the device until they sign out.** Otherwise there would be nothing to open offline. The copy is in the browser's own storage, next to the drafts, and nothing of other people is in it. On a shared computer, students have to sign out.

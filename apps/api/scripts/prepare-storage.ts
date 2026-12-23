@@ -19,6 +19,9 @@ const settings = {
   secretAccessKey: need('STORAGE_SECRET_ACCESS_KEY'),
 };
 const site = need('SITE');
+const sites = [site, ...(process.env['OTHER_SITES']?.split(',') ?? [])]
+  .map((address) => address.trim())
+  .filter(Boolean);
 const hosts = new Set([new URL(settings.endpoint).hostname]);
 
 const expect = (what: string, answer: Response, wanted: boolean) => {
@@ -28,7 +31,7 @@ const expect = (what: string, answer: Response, wanted: boolean) => {
 
 const rules =
   `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><CORSRule>` +
-  `<AllowedOrigin>${site}</AllowedOrigin><AllowedMethod>PUT</AllowedMethod>` +
+  `${sites.map((address) => `<AllowedOrigin>${address}</AllowedOrigin>`).join('')}<AllowedMethod>PUT</AllowedMethod>` +
   `<AllowedHeader>*</AllowedHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
 const signed = await new AwsV4Signer({
   method: 'PUT',
@@ -66,7 +69,7 @@ const storage = new FileStorage(settings, fetchAllowed);
 const key = `checks/${randomUUID()}`;
 const { url } = await storage.uploadLink(key, 5);
 try {
-  expect('A browser on our site', await ask(url, site), true);
+  for (const address of sites) expect(`A browser on ${address}`, await ask(url, address), true);
   expect('A browser on another site', await ask(url, 'https://example.org'), false);
   expect('A larger file than announced', await send(url, 'too large'), false);
   expect('Without a link', await send(url.replace(/\?.*/, ''), 'hello'), false);

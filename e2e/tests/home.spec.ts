@@ -125,3 +125,43 @@ test('[J16] [FR-ENG-004] Calm mode hides everything playful, and effects can be 
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('canvas')).toHaveJSProperty('width', 300);
 });
+
+test('[FR-ENG-006] the guide speaks up once, and is quiet until tomorrow when asked', async ({
+  page,
+  isMobile,
+}) => {
+  const person = await addPerson('student');
+  await joinCourse(person, 'RES 202');
+  await addEvidence(person, '1.1', 'revision_needed');
+  await signIn(page, person.email);
+  await acceptPrivacy(page);
+  await expect(page.getByRole('heading', { name: /^One change to make/ })).toBeVisible();
+
+  const guide = page.getByRole('complementary', { name: 'Studio Guide' });
+  const waiting = guide.getByText(/^One change is waiting/);
+  // A phone has no room for it, except on Home.
+  if (!isMobile) {
+    await page.goto('/studio/journey');
+    await expect(waiting).toBeVisible();
+    await checkPage(page);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(waiting).toBeHidden();
+    await guide.getByRole('button', { name: 'Ask the Studio Guide' }).click();
+    await expect(waiting).toBeVisible();
+    await guide.getByRole('button', { name: 'Close' }).click();
+    await expect(waiting).toBeHidden();
+    await page.goto('/studio');
+  }
+
+  await page.getByRole('button', { name: 'Tomorrow is fine' }).click();
+  await expect(page.getByRole('heading', { name: 'Rest well' })).toBeVisible();
+  await checkPage(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Show my next step' }).click();
+  await expect(page.getByRole('heading', { name: /^One change to make/ })).toBeVisible();
+
+  await openSettings(page);
+  await page.getByRole('switch', { name: 'Calm mode' }).click();
+  await expect(guide).toBeHidden();
+});

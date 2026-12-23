@@ -1,7 +1,7 @@
 import { GlassCard } from '@studio/ui';
-import Link from 'next/link';
 import { countOf, dayInKigali } from '../../../../lib/courses.ts';
 import type { CurrentCourse, Dashboard, HomeOutcome } from '../../../../lib/home.ts';
+import { LaterLink } from '../../../../components/later-link.tsx';
 
 const WIDTH = 324;
 const MARGIN = 24;
@@ -85,9 +85,9 @@ export function ReadyForPortfolio({ artifacts }: { artifacts: Dashboard['readyFo
       <ul className="mt-2 flex flex-col">
         {artifacts.map(({ id, title }) => (
           <li key={id}>
-            <Link href="/studio/evidence" className="flex min-h-12 items-center font-bold">
+            <LaterLink href="/studio/evidence" className="flex min-h-12 items-center font-bold">
               {title}
-            </Link>
+            </LaterLink>
           </li>
         ))}
       </ul>

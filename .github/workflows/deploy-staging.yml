@@ -17,6 +17,8 @@ concurrency:
 env:
   RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
   SITE: https://rcil-studio.vercel.app
+  # More addresses of the website, with commas between them. See docs/infra.md.
+  OTHER_SITES: https://rcil-studio.onrender.com
   API: https://rcil-studio-api.vercel.app
   SERVER_PROJECT: prj_cAHwjIwvGiRr7O5L1F661tW775tc
   WEB_PROJECT: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
@@ -124,4 +126,4 @@ jobs:
           done
       - name: Is this version live, and does it answer as it should?
         if: steps.ready.outputs.yes
-        run: scripts/smoke.sh "$SITE" "$API" "$RELEASE"
+        run: scripts/smoke.sh "$SITE" "$API" "$RELEASE" ${OTHER_SITES//,/ }

@@ -43,7 +43,14 @@ async function expectWithinBudgets(
   const address = page.url();
 
   // Lighthouse would sign the student out if it cleared the browser itself.
-  await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
+  const browser = await context.newCDPSession(page);
+  await browser.send('Network.clearBrowserCache');
+  // The budgets are for a first visit, before the device keeps the studio for offline use.
+  await page.goto('about:blank');
+  await browser.send('Storage.clearDataForOrigin', {
+    origin: APP_ORIGIN,
+    storageTypes: 'service_workers,cache_storage',
+  });
   const result = await lighthouse(address, {
     port: DEBUG_PORT,
     disableStorageReset: true,

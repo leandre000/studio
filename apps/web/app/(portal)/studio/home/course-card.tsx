@@ -1,7 +1,7 @@
 import { Picture } from '../../../../components/picture.tsx';
 import { countOf, pictureOf, slugOf } from '../../../../lib/courses.ts';
 import { MILESTONE_NAMES, type CurrentCourse, type HomeCourse } from '../../../../lib/home.ts';
-import Link from 'next/link';
+import { LaterLink } from '../../../../components/later-link.tsx';
 
 /** The course being worked on, and its six milestones (FR-STU-002). */
 export function CourseCard({ course, current }: { course: HomeCourse; current: CurrentCourse }) {
@@ -18,12 +18,12 @@ export function CourseCard({ course, current }: { course: HomeCourse; current: C
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
         <p className="font-semibold">Course {course.position} of 6</p>
         <h2 className="text-[30px] leading-[34px] font-extrabold">
-          <Link
+          <LaterLink
             href={`/studio/courses/${slugOf(course.code)}`}
             className="flex min-h-12 items-center text-inherit no-underline"
           >
             {course.title}
-          </Link>
+          </LaterLink>
         </h2>
         <ol className="flex gap-1.5">
           {milestones.map(({ name, verified, required }) => (

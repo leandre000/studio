@@ -1,7 +1,7 @@
 import type { OutcomeState } from '@studio/shared';
 import { Check, Clock, Pencil, Plus, RotateCcw, Users, type LucideIcon } from 'lucide-react';
-import Link from 'next/link';
 import type { HomeOutcome } from '../../../../lib/home.ts';
+import { LaterLink } from '../../../../components/later-link.tsx';
 
 const STATES: Record<OutcomeState, { icon: LucideIcon; label: string }> = {
   empty: { icon: Plus, label: 'Not started' },
@@ -59,14 +59,14 @@ export function OutcomePath({ outcomes }: { outcomes: HomeOutcome[] }) {
           const { x, y } = placeOf(index);
           return (
             <li key={id} className="path-place" style={{ left: `${x / 10}%`, top: y + 14 }}>
-              <Link href="/studio/evidence" className="path-link" data-state={state}>
+              <LaterLink href="/studio/evidence" className="path-link" data-state={state}>
                 <span className="coin">
                   <Icon size={37} strokeWidth={3} aria-hidden />
                 </span>
                 <span className="sr-only">Outcome {code}</span>
                 <span className="path-title">{title}</span>
                 <span className="path-state">{label}</span>
-              </Link>
+              </LaterLink>
             </li>
           );
         })}

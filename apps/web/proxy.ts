@@ -14,6 +14,7 @@ export function proxy(request: NextRequest): NextResponse {
     `style-src 'self' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     `img-src 'self' data: blob: ${STORAGE}`,
     `connect-src 'self' ${STORAGE}`,
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -552,6 +552,24 @@ describe('changes sent from somewhere else', () => {
     await logout({ ...token, Origin: APP_ORIGIN }).expect(204);
   });
 
+  it('are accepted from another address of the studio, and only from there', async () => {
+    const second = 'https://second.example';
+    const other = await startTestApi({ realSessions: true, env: { OTHER_ORIGINS: second } });
+    try {
+      // The origin is checked first, so an unknown account is enough to tell the two apart.
+      const login = (origin: string) =>
+        request(other.server)
+          .post('/api/v1/auth/login')
+          .set('Origin', origin)
+          .send({ email: 'nobody@example.test', password: PASSWORD });
+      await login('https://evil.example').expect(403);
+      await login(second).expect(401);
+      await login(APP_ORIGIN).expect(401);
+    } finally {
+      await other.close();
+    }
+  });
+
   it('cannot sign someone in', async () => {
     const { email } = await addPerson('student');
     await request(api.server)

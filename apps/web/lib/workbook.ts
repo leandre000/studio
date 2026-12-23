@@ -1,5 +1,6 @@
 import type { Maturity } from '@studio/shared';
 import { callApi } from './api.ts';
+import { allOnDevice, changeOnDevice, getOrKept, keepOnDevice } from './offline.ts';
 
 export interface WorkbookSummary {
   id: string;
@@ -48,19 +49,48 @@ export const getWorkbooks = () => callApi<{ workbooks: WorkbookSummary[] }>('GET
 export const openWorkbook = (moduleId: string) =>
   callApi<{ id: string }>('POST', '/workbooks', { moduleId });
 
-export const getWorkbook = (id: string) => callApi<Workbook>('GET', `/workbooks/${id}`);
+/** Without a connection, the copy on this device. */
+export const getWorkbook = async (id: string): Promise<Workbook> => {
+  const workbook = await getOrKept<Workbook>(`/workbooks/${id}`);
+  await keepOnDevice(`/workbooks/${id}`, workbook);
+  return workbook;
+};
+export const getKeptWorkbooks = () => allOnDevice<Workbook>('/workbooks/');
 
 export const sendHeartbeat = (id: string) => callApi('POST', `/workbooks/${id}/heartbeat`);
 
 const pathOf = (workbookId: string, sectionId: string) =>
   `/workbooks/${workbookId}/sections/${sectionId}`;
 
-export const saveSection = (
+/** One at a time: two sections saved together would undo each other's change to the copy. */
+let keeping = Promise.resolve();
+
+export const saveSection = async (
   workbookId: string,
   sectionId: string,
   revision: number,
-  change: SectionChange,
-) => callApi<SavedSection>('PATCH', pathOf(workbookId, sectionId), { revision, ...change });
+  { contentMd, maturity, keepBoth }: SectionChange,
+): Promise<SavedSection> => {
+  const saved = await callApi<SavedSection>('PATCH', pathOf(workbookId, sectionId), {
+    revision,
+    contentMd,
+    maturity,
+    keepBoth,
+  });
+  // The draft is removed once this is done. The copy has to have its text by then.
+  keeping = keeping.then(() =>
+    changeOnDevice<Workbook>(`/workbooks/${workbookId}`, (workbook) => ({
+      ...workbook,
+      sections: workbook.sections.map((section) =>
+        section.id === sectionId
+          ? { ...section, ...saved, contentMd: contentMd ?? section.contentMd }
+          : section,
+      ),
+    })),
+  );
+  await keeping;
+  return saved;
+};
 
 export const getVersions = (workbookId: string, sectionId: string) =>
   callApi<{ versions: Version[] }>('GET', `${pathOf(workbookId, sectionId)}/versions`);
