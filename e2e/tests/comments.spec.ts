@@ -28,6 +28,10 @@ const selectWords = (page: Page) =>
     getSelection()?.setBaseAndExtent(text, at, text, at + 'ten plots'.length);
   });
 
+/** In the list, not in the box where it was written. */
+const sentReply = (page: Page) =>
+  page.getByRole('listitem').getByRole('paragraph').getByText('With a random number table');
+
 test('[FR-WBK-009] [FR-FDB-001] staff comment beside the text of a workbook', async ({ page }) => {
   const { student, cohort } = await addWriter();
   const reviewer = await addPerson('reviewer', 'Jean Habimana');
@@ -81,8 +85,40 @@ test('[FR-FDB-003] [FR-FDB-004] a student answers a comment beside the text', as
   await mark.click();
   await page.getByLabel('Write a reply').fill('With a random number table');
   await page.getByRole('button', { name: 'Send reply' }).click();
-  await expect(page.getByRole('listitem').getByText('With a random number table')).toBeVisible();
+  await expect(sentReply(page)).toBeVisible();
   await page.getByRole('button', { name: "I've updated this" }).click();
   await expect(page.getByText('Updated since')).toBeVisible();
   await checkPage(page);
+});
+
+test('[FR-FDB-004] two answers sent at the same time both arrive', async ({ page }) => {
+  const { student, sectionId } = await addWriter();
+  await commentOn(sectionId, student, await addPerson('reviewer', 'Jean Habimana'), {
+    quote: 'ten plots',
+    quoteBefore: 'On the hill we counted ',
+    body: 'How were these picked?',
+  });
+  await openAs(page, student, '/studio/notifications');
+  await page.getByRole('link', { name: /In the field: Introduction/ }).click();
+  await page.locator('.comment-mark').click();
+
+  // The page also looks again whenever it counts what is new. Here it has to do without.
+  await page.route('**/api/v1/notifications/unread', (route) => route.abort());
+  // The second one reaches the studio only after the page shows the first.
+  const isShown = Promise.withResolvers<undefined>();
+  await page.route('**/api/v1/workbook-comments/*', async (route) => {
+    await isShown.promise;
+    await route.continue();
+  });
+  await page.route('**/api/v1/workbook-comments/*/replies', async (route) => {
+    await isAsked;
+    await route.continue();
+  });
+  const isAsked = page.waitForRequest((request) => request.method() === 'PATCH');
+  await page.getByLabel('Write a reply').fill('With a random number table');
+  await page.getByRole('button', { name: 'Send reply' }).click();
+  await page.getByRole('button', { name: "I've updated this" }).click();
+  await expect(sentReply(page)).toBeVisible();
+  isShown.resolve(undefined);
+  await expect(page.getByText('Updated since')).toBeVisible();
 });

@@ -107,7 +107,7 @@ export function PeerDraft({ id }: { id: string }) {
           <FeedbackForm
             draft={draft}
             onSent={() => {
-              setRound(round + 1);
+              setRound((before) => before + 1);
             }}
           />
         </div>

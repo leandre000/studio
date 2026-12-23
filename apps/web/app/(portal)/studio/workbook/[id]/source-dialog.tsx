@@ -39,7 +39,7 @@ export function SourceDialog({
             return;
           }
           setOpen(undefined);
-          setRound(round + 1);
+          setRound((before) => before + 1);
           onChanged();
         }}
       />

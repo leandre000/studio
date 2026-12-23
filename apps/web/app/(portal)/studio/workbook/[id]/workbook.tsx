@@ -264,7 +264,7 @@ function WritingDesk({
             showsComments={showsComments}
             onShowComments={setShowsComments}
             onCommented={() => {
-              setRound(round + 1);
+              setRound((before) => before + 1);
             }}
             onCount={(count) => {
               setCounts((earlier) => new Map(earlier).set(section.id, count));
