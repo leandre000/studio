@@ -37,6 +37,8 @@ import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
 import { SecretBox } from './secret-box.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
+import { SourcesController } from './workbook/sources.controller.ts';
+import { SourcesService } from './workbook/sources.service.ts';
 import { WorkbookController } from './workbook/workbook.controller.ts';
 import { WorkbookService } from './workbook/workbook.service.ts';
 
@@ -109,6 +111,7 @@ export async function createApp({
         UsersController,
         CoursesController,
         WorkbookController,
+        SourcesController,
         EvidenceController,
         HomeController,
         ...controllers,
@@ -122,6 +125,7 @@ export async function createApp({
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
         { provide: EvidenceService, useValue: evidence },
+        { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {

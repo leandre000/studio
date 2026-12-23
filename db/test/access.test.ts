@@ -114,6 +114,10 @@ beforeAll(async () => {
   await db.admin.query(`INSERT INTO achievements VALUES ($1, 'first_500_words')`, [
     people.aline.id,
   ]);
+  await db.admin.query(
+    `INSERT INTO sources (id, owner_id, authors, title) VALUES ($1, $1, '{"Keza, D."}', 'Wetlands')`,
+    [people.aline.id],
+  );
   await db.admin.query(`INSERT INTO celebrations VALUES ($1, 'achievement:first_500_words')`, [
     people.aline.id,
   ]);
@@ -192,6 +196,7 @@ describe('every table', () => {
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
     schema_migrations: '-',
+    sources: { aline: 1 },
     service_principals: { admin: 1 },
     sessions: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     settings: {

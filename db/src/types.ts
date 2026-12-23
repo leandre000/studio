@@ -305,6 +305,24 @@ export interface Settings {
   value: Json;
 }
 
+export interface Sources {
+  /**
+   * As in a bibliography: "Uwase, A.", or the whole name of an organisation.
+   */
+  authors: string[];
+  created_at: Generated<Timestamp>;
+  id: string;
+  owner_id: string;
+  published_in: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  url: string | null;
+  /**
+   * Empty when the source has no date.
+   */
+  year: number | null;
+}
+
 export interface StaffCohorts {
   assigned_by: string | null;
   cohort_id: string;
@@ -435,6 +453,7 @@ export interface DB {
   service_principals: ServicePrincipals;
   sessions: Sessions;
   settings: Settings;
+  sources: Sources;
   staff_cohorts: StaffCohorts;
   user_prefs: UserPrefs;
   user_roles: UserRoles;
