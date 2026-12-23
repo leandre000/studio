@@ -5,6 +5,7 @@ import {
   expectStaffHome,
   expectStudentHome,
   newestLinkFor,
+  openAs,
   openSettings,
   PASSWORD,
   setUpTwoStep,
@@ -54,7 +55,7 @@ test('[J14] staff see what their role allows', async ({ page }) => {
 test('a funder lands on impact', async ({ page }) => {
   await signIn(page, (await addPerson('funder')).email);
   await acceptPrivacy(page);
-  await expect(page.getByRole('heading', { name: 'No results yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Read their work' })).toBeVisible();
 });
 
 test('settings keep a new name and theme', async ({ page }) => {
@@ -147,4 +148,15 @@ test('[FR-AUTH-005] a student can turn two-step sign-in on and off', async ({ pa
   await page.getByLabel('Your password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Turn it off' }).click();
   await expect(page.getByRole('link', { name: 'Turn on' })).toBeVisible();
+});
+
+test('on a phone, the pages that do not fit in the bar are under "You"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAs(page, await addPerson('student'), '/studio/settings');
+  await page
+    .getByRole('navigation', { name: 'More' })
+    .getByRole('link', { name: 'Portfolio' })
+    .click();
+  await expect(page.getByText('Your finished work will live here')).toBeVisible();
+  await checkPage(page);
 });

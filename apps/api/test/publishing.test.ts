@@ -143,7 +143,7 @@ beforeAll(async () => {
     .send({
       revision: 0,
       contentMd:
-        `# Birds\n\nWe counted **ten** plots [(Keza, 2024)](cite:${SOURCE}).\n\n` +
+        `## Birds\n\n#### Plots\n\nWe counted **ten** plots [(Keza, 2024)](cite:${SOURCE}).\n\n` +
         `![Plot map](evidence:${MAP})\n\n![Secret draft](evidence:${DRAFT})\n\n` +
         '| Plot | Birds |\n| --- | --- |\n| 1 | 12 |\n\n<script>alert(1)</script>',
     })
@@ -196,7 +196,7 @@ describe('a paper', () => {
       ],
     });
     const html = preview.parts[0]?.sections[0]?.html ?? '';
-    expect(html).toContain('<h4>Birds</h4>');
+    expect(html).toMatch(/<h4>Birds<\/h4>\s*<h5>Plots<\/h5>/);
     expect(html).toContain('<a href="#source-1">(Keza, 2024)</a>');
     expect(html).toContain('<a href="#evidence-1">Evidence 1: Plot map</a>');
     expect(html).not.toMatch(/Secret|script|alert/);

@@ -10,6 +10,7 @@ import { showAppearance } from '../lib/appearance.ts';
 import { keepOnDevice, prepareForOffline } from '../lib/offline.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
+  IN_PHONE_BAR,
   isPortalPage,
   isFullScreen,
   newsOf,
@@ -165,16 +166,12 @@ function StudentFrame({ portal, session, children }: FrameProps) {
     };
   }, []);
   if (isFullScreen(path)) return <main className="min-h-dvh">{children}</main>;
-  const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
-  const items = portal.groups
-    .flatMap((group) => group.sections)
-    .filter((section) => onPhone.includes(section.href))
-    .map(({ href, label, icon: Icon }) => ({
-      href,
-      label,
-      icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
-      raised: href === '/studio/workbook',
-    }));
+  const items = IN_PHONE_BAR.map(({ href, label, icon: Icon }) => ({
+    href,
+    label,
+    icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
+    raised: href === '/studio/workbook',
+  }));
   return (
     <div className="bg-night flex min-h-dvh">
       <nav

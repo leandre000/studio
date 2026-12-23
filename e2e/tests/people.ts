@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { countWords, PRIVACY_NOTICE_VERSION, type CourseCode, type Role } from '@studio/shared';
 import { hashPassword } from '../../apps/api/src/identity/passwords.ts';
 import { newToken, SESSION_COOKIE } from '../../apps/api/src/identity/tokens.ts';
+import { safeHtml } from '../../apps/api/src/workbook/safe-html.ts';
 import { SecretBox } from '../../apps/api/src/secret-box.ts';
 import { APP_ORIGIN, ENCRYPTION_KEY } from '../settings.ts';
 
@@ -145,9 +146,9 @@ export async function addWorkbook(person: Person, module: string, text: string):
        SELECT gen_random_uuid(), e.id, m.id, $1
          FROM enrollments e JOIN modules m ON m.course_version_id = e.course_version_id
         WHERE e.user_id = $1 AND m.title = $2 RETURNING id)
-     INSERT INTO workbook_sections (id, workbook_id, position, title, content_md, word_count)
-     SELECT gen_random_uuid(), id, 1, 'Introduction', $3, $4 FROM made RETURNING id`,
-    [person.id, module, text, countWords(text)],
+     INSERT INTO workbook_sections (id, workbook_id, position, title, content_md, content_html_clean, word_count)
+     SELECT gen_random_uuid(), id, 1, 'Introduction', $3, $4, $5 FROM made RETURNING id`,
+    [person.id, module, text, safeHtml(text), countWords(text)],
   );
   const [row] = rows;
   if (!row) throw new Error(`No module is called ${module}`);
@@ -338,4 +339,27 @@ export async function invite(admin: Page, fullName: string): Promise<Person & { 
   });
   expect(answer.ok()).toBe(true);
   return { ...person, link: await newestLinkFor(person.email) };
+}
+
+/** Every outcome of the only course somebody has joined, verified by this person. */
+export async function finishCourse(person: Person, reviewer: Person): Promise<void> {
+  await database.query(
+    `WITH made AS (
+       INSERT INTO artifacts (id, owner_id, enrollment_id, title, status, verified_version)
+       SELECT gen_random_uuid(), $1, id, 'Plot counts', 'verified', 1
+         FROM enrollments WHERE user_id = $1 RETURNING id, enrollment_id),
+     files AS (
+       INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       SELECT id, id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', '' FROM made),
+     reviews AS (
+       INSERT INTO review_items (id, enrollment_id, artifact_id, version_no, submitted_at,
+                                 first_response_at, decided_at, decided_by, decision, note)
+       SELECT id, enrollment_id, id, 1, now(), now(), now(), $2, 'verified', '' FROM made)
+     INSERT INTO evidence_links
+     SELECT made.id, o.id FROM made JOIN enrollments e ON e.id = made.enrollment_id
+       JOIN modules m ON m.course_version_id = e.course_version_id
+       JOIN outcomes o ON o.module_id = m.id`,
+    [person.id, reviewer.id],
+  );
 }

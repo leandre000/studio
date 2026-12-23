@@ -77,6 +77,15 @@ export function NextStep({ action }: { action: NextAction }) {
         </>
       );
     case 'all_done':
+      return (
+        <>
+          <Title>Everything is in place</Title>
+          <p>
+            You have written it and shown it. Verified work can become a paper with your name on.
+          </p>
+          <MainLink href="/studio/portfolio">Open my portfolio</MainLink>
+        </>
+      );
     case 'wait_for_course':
       return (
         <>

@@ -117,13 +117,20 @@ export const writtenSections = (trx: Transaction<DB>, userId: string) =>
 
 /** Changes the marks for sources and evidence into links inside the paper. */
 function linkUp(html: string, cited: Source[], evidence: { id: string; title: string }[]): string {
+  const tree = fromHtml(html, { fragment: true });
+  // The paper has a title, parts and sections above the headings that a student makes. Those may
+  // skip levels, which screen readers cannot follow.
+  const used = [1, 2, 3, 4, 5, 6].filter((level) => html.includes(`<h${level}`));
+  let above = 3;
   const visit = (node: Root | Element) => {
     node.children = node.children.flatMap((child): Element['children'] => {
       if (child.type !== 'element') return child.type === 'text' ? [child] : [];
       visit(child);
-      // The paper has a title, parts and sections above the headings that a student makes.
-      const heading = /^h([1-4])$/.exec(child.tagName);
-      if (heading) child.tagName = `h${Math.min(6, Number(heading[1]) + 3)}`;
+      const heading = /^h([1-6])$/.exec(child.tagName);
+      if (heading) {
+        above = Math.min(6, above + 1, 4 + used.indexOf(Number(heading[1])));
+        child.tagName = `h${above}`;
+      }
       if (child.tagName !== 'a') return [child];
       const [kind, id] = String(child.properties['href']).split(':', 2);
       if (kind === 'cite') {
@@ -142,7 +149,6 @@ function linkUp(html: string, cited: Source[], evidence: { id: string; title: st
       return [child];
     });
   };
-  const tree = fromHtml(html, { fragment: true });
   visit(tree);
   return toHtml(tree);
 }

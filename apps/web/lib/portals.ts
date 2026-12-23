@@ -235,6 +235,12 @@ const FUNDER: Portal = {
   ],
 };
 
+/** What a student's phone has at the bottom. The rest is one step away, under "You". */
+const PHONE_BAR = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
+const STUDENT_SECTIONS = STUDENT.groups.flatMap(({ sections }) => sections);
+export const IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => PHONE_BAR.includes(href));
+export const NOT_IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => !PHONE_BAR.includes(href));
+
 /** The portal someone lands in. With several roles, the staff one, which shows the most. */
 export function portalFor(roles: readonly Role[]): Portal {
   if (can(roles, 'learning.use')) return STAFF;

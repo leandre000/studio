@@ -171,7 +171,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
 
-**Two achievements cannot be earned yet.** Revision Champion needs the reviews of Phase 2, and First Publication the publishing of Phase 4. They are shown as goals, with how to earn them.
+**One achievement cannot be earned yet.** Revision Champion is shown as a goal, with how to earn it, but nothing counts for it so far.
 
 **Achievements are noticed when the home page is opened.** Once earned they stay, even if the text or the photos are removed later.
 
@@ -302,3 +302,23 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **An answer is judged when somebody presses "Check my answer".** On the approved screen it happens on choosing one. With a keyboard, that would send every answer on the way to the one that is meant.
 
 **Badges and live training for staff are not built.** FR-SLS-008 and FR-SLS-009 say "could".
+
+**A paper is a copy of the work on the day it was sent in.** Changes in the workbook after that do not reach it, so what staff approved is what people read. It is kept in the database as cleaned text, and not as an HTML file in the file storage as in TDB 4.2, so that one rule decides who can read it.
+
+**A paper that needs a change comes back.** The documents name the statuses but no way back. Staff write what has to change, and the student puts the paper together again. The new one takes the place of the old one.
+
+**The link of a paper or a portfolio can be copied again.** _Provisional, C4._ TDB 5.3 keeps only a hash, so a link could be seen once. Students lose links, and a new one breaks those already sent. So the link is also kept encrypted, with the same key as the codes for two-step sign-in, and only its owner gets it.
+
+**"Only me" stops the sharing, and the approval stays.** Choosing it for a published paper breaks its link at once. Publishing again makes a new link.
+
+**The funders of RCIL can read papers for "everyone who sees my portfolio".** The approved screen does not say so to the student, so ours does, before they choose.
+
+**The PDF is made with pdfkit.** The documents name React PDF, which cannot make a tagged PDF, and a screen reader needs the tags (NFR-ACC-001).
+
+**A copy without a name waits for an administrator.** _Provisional, C5._ When the author is erased, the paper leaves the internet at once. The name goes, and so do the pictures, but the text can still say who wrote it. So somebody reads it before it is public again.
+
+**Reports are made at once.** _Provisional, C12._ They hold a handful of totals, so the table of waiting exports in TDB 4.2 is not needed. An administrator decides which funder sees which report, and can take it back.
+
+**The funder page leaves out "findings used in RCIL field projects".** It is on the approved screen, but nothing in the studio knows that number.
+
+**On a phone, Feedback and Portfolio are under "You".** The round bar at the bottom has room for five.
