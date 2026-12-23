@@ -117,7 +117,8 @@ function SaveIndicator({ state }: { state: SyncState }) {
   return (
     <p
       role="status"
-      className={`s-small flex items-center gap-2 ${state.status === 'saved' ? 'text-ok' : ''}`}
+      // On a phone, a row of its own. The page would jump whenever the text gets longer.
+      className={`s-small flex w-full items-center gap-2 md:w-auto ${state.status === 'saved' ? 'text-ok' : ''}`}
     >
       <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
       {text}

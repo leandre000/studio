@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { request } from 'node:http';
-import { createSecureServer, type Http2SecureServer } from 'node:http2';
+import { constants, createSecureServer, type Http2SecureServer } from 'node:http2';
 import { pipeline } from 'node:stream';
 
 /** A key and certificate for this run only, in one text. The test browsers accept any. */
@@ -16,11 +16,22 @@ export const makeCertificate = (): Buffer =>
 const isPlainHeader = ([name]: [string, unknown]) =>
   !name.startsWith(':') && !['connection', 'keep-alive', 'transfer-encoding'].includes(name);
 
+/**
+ * A browser with this cookie gets no answer, as without a connection. Firefox and Safari do
+ * not take a service worker offline when Playwright is asked to.
+ */
+export const NO_CONNECTION = 'no-connection';
+
 /** Puts HTTPS and HTTP/2 in front of a server, as the host does on the real site. */
 export function serveHttps(certificate: Buffer, port: number, behind: number): Http2SecureServer {
   const options = { key: certificate, cert: certificate, allowHTTP1: true };
   const server = createSecureServer(options, (incoming, outgoing) => {
     const { method, url, headers, authority } = incoming;
+    if (headers.cookie?.includes(`${NO_CONNECTION}=`)) {
+      if (incoming.httpVersionMajor === 2) outgoing.stream.close(constants.NGHTTP2_INTERNAL_ERROR);
+      else incoming.socket.destroy();
+      return;
+    }
     const onward = request(
       {
         host: 'localhost',

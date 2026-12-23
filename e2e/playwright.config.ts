@@ -21,7 +21,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCi,
   reporter: isCi ? [['github'], ['list']] : 'list',
-  use: { baseURL: APP_ORIGIN, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
+  use: {
+    baseURL: APP_ORIGIN,
+    ignoreHTTPSErrors: true,
+    trace: 'retain-on-failure',
+    // Requests that pass through one cannot be stopped by a test. Tests about it allow it.
+    serviceWorkers: 'block',
+  },
   projects: [
     { name: 'desktop', testIgnore: BUDGETS, use: { ...DESKTOP, ...CHROME } },
     { name: 'phone', testIgnore: BUDGETS, use: { ...PHONE, ...CHROME } },
