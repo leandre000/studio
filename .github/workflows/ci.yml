@@ -20,7 +20,7 @@ jobs:
   checks:
     name: Lint, types, tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18-alpine
@@ -58,23 +58,6 @@ jobs:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm test
       - run: pnpm build
-      - name: Browsers for the journeys
-        run: pnpm --filter @studio/e2e exec playwright install --with-deps chromium firefox webkit
-      - name: Journeys in three browsers, then speed and size budgets
-        env:
-          TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
-        run: pnpm e2e
-      - name: What the page looked like when a journey failed
-        if: failure()
-        run: find e2e/test-results -name error-context.md -exec cat {} + || true
-      - name: What happened before it failed, step by step
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: failed-journeys
-          path: e2e/test-results
-          retention-days: 7
-          if-no-files-found: ignore
       - name: Database types match the migrations
         env:
           DATABASE_URL_ADMIN: postgres://postgres:ci@localhost:5432/postgres
@@ -86,6 +69,69 @@ jobs:
           pnpm db:migrate
           pnpm db:types
           git diff --exit-code db/src/types.ts
+
+  # Beside the other checks, and in two halves: one after the other they take over 25 minutes.
+  journeys:
+    name: Journeys in ${{ matrix.browsers }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browsers: Chromium, then speed and size budgets
+            install: chromium
+            projects: --project desktop --project phone
+            budgets: true
+            artifact: chromium
+          - browsers: Firefox and Safari
+            install: firefox webkit
+            projects: --project firefox --project safari
+            budgets: false
+            artifact: others
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@studio/api --filter=@studio/web
+      - name: Browsers
+        run: pnpm --filter @studio/e2e exec playwright install --with-deps ${{ matrix.install }}
+      - name: Journeys
+        env:
+          TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: pnpm --filter @studio/e2e e2e ${{ matrix.projects }}
+      # Alone, so that nothing slows them down while they are measured.
+      - name: Speed and size budgets
+        if: matrix.budgets
+        env:
+          TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
+        run: pnpm --filter @studio/e2e e2e --project budgets --no-deps
+      - name: What the page looked like when a journey failed
+        if: failure()
+        run: find e2e/test-results -name error-context.md -exec cat {} + || true
+      - name: What happened before it failed, step by step
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-journeys-${{ matrix.artifact }}
+          path: e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   supply-chain:
     name: Secrets, dependencies, code scan
