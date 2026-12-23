@@ -27,6 +27,8 @@ import { MfaService } from './identity/mfa.service.ts';
 import { PeopleService } from './identity/people.service.ts';
 import { ProfileController } from './identity/profile.controller.ts';
 import { UsersController } from './identity/users.controller.ts';
+import { HomeController } from './home/home.controller.ts';
+import { HomeService } from './home/home.service.ts';
 import { HealthController } from './health.controller.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
 import { OpenApiController } from './openapi.controller.ts';
@@ -78,6 +80,7 @@ export async function createApp({
     apiKey: config.RESEND_API_KEY,
     from: config.EMAIL_FROM,
   });
+  const courses = new CoursesService(database);
   const storage = storageFrom(config, fetcher);
   const scanner = config.CLAMAV_HOST ? new MalwareScanner(config.CLAMAV_HOST) : undefined;
   const checker = new EvidenceChecker({ database, logger, storage, scanner });
@@ -107,6 +110,7 @@ export async function createApp({
         CoursesController,
         WorkbookController,
         EvidenceController,
+        HomeController,
         ...controllers,
       ],
       providers: [
@@ -115,7 +119,8 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
-        { provide: CoursesService, useValue: new CoursesService(database) },
+        { provide: CoursesService, useValue: courses },
+        { provide: HomeService, useValue: new HomeService(database, courses) },
         { provide: EvidenceService, useValue: evidence },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },

@@ -11,6 +11,7 @@ import { Waking } from '../../../../../components/waking.tsx';
 import {
   countOf,
   getCourse,
+  inKigali,
   pictureOf,
   slugOf,
   type CourseDetail,
@@ -19,9 +20,6 @@ import {
 import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
 import { openWorkbook } from '../../../../../lib/workbook.ts';
 
-/** Deadlines are days in Rwanda, wherever the reader is. */
-const inKigali = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Africa/Kigali' });
 const DAY = inKigali({ day: 'numeric' });
 const MONTH = inKigali({ month: 'short' });
 

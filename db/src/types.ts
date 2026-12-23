@@ -172,6 +172,26 @@ export interface EmailOutbox {
   user_id: string;
 }
 
+export interface EngagementWeeks {
+  created_at: Generated<Timestamp>;
+  last_active_at: Timestamp | null;
+  /**
+   * Time written in the session going on.
+   */
+  session_seconds: Generated<number>;
+  /**
+   * Sessions of at least 10 minutes of writing. A break of 30 minutes starts a new one.
+   */
+  sessions: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+  /**
+   * A Monday, in Rwanda's time.
+   */
+  week_start: Timestamp;
+  words: Generated<number>;
+}
+
 export interface Enrollments {
   cohort_id: string;
   course_version_id: string;
@@ -293,6 +313,7 @@ export interface UserPrefs {
   theme: Generated<string>;
   updated_at: Generated<Timestamp>;
   user_id: string;
+  weekly_goal_words: Generated<number>;
 }
 
 export interface UserRoles {
@@ -389,6 +410,7 @@ export interface DB {
   courses: Courses;
   email_changes: EmailChanges;
   email_outbox: EmailOutbox;
+  engagement_weeks: EngagementWeeks;
   enrollments: Enrollments;
   evidence_links: EvidenceLinks;
   invitations: Invitations;

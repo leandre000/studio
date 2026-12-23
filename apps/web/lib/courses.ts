@@ -41,3 +41,10 @@ export const countOf = (count: number, one: string): string =>
 export const getPathway = () => callApi<{ courses: CourseSummary[] }>('GET', '/courses');
 
 export const getCourse = (code: string) => callApi<CourseDetail>('GET', `/courses/${slugOf(code)}`);
+
+/** Deadlines are days in Rwanda, wherever the reader is. */
+export const inKigali = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Africa/Kigali' });
+
+const DAY = inKigali({ day: 'numeric', month: 'long' });
+export const dayInKigali = (time: string): string => DAY.format(new Date(time));

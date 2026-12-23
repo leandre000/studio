@@ -107,6 +107,10 @@ beforeAll(async () => {
             CASE status WHEN 'draft' THEN 'ready' ELSE 'rejected' END, '' FROM artifacts`,
   );
   await db.admin.query('INSERT INTO evidence_links SELECT id, $1 FROM artifacts', [id(201)]);
+  await db.admin.query(
+    `INSERT INTO engagement_weeks (user_id, week_start) VALUES ($1, '2026-11-16')`,
+    [people.aline.id],
+  );
   await db.admin.query(`INSERT INTO audit_log (action) VALUES ('test.seeded')`);
   await db.admin.query(`INSERT INTO audit_ip SELECT id, '192.0.2.1' FROM audit_log`);
   await db.admin.query(
@@ -171,6 +175,8 @@ describe('every table', () => {
     email_changes: '-',
     email_outbox: {},
     enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    // Not even an administrator sees how much somebody writes (FR-ENG-009).
+    engagement_weeks: { aline: 1 },
     evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
     invitations: { admin: 1 },
     mfa_recovery_codes: '-',
