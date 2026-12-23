@@ -20,6 +20,8 @@ describe('[FR-AUTH-006] permission matrix', () => {
       'peer_review.give': 'student',
       'cohort.assign_staff': 'admin',
       'course.edit': 'course_lead admin',
+      // Not a row in TDB 5.3, but asked for by FR-EVD-012.
+      'resource.manage': 'reviewer course_lead admin',
       'publication.approve': 'course_lead admin',
       'portfolio.show_artifact': 'student',
       'users.manage': 'admin',

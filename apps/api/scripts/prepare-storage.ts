@@ -31,7 +31,11 @@ const expect = (what: string, answer: Response, wanted: boolean) => {
 
 const rules =
   `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><CORSRule>` +
-  `${sites.map((address) => `<AllowedOrigin>${address}</AllowedOrigin>`).join('')}<AllowedMethod>PUT</AllowedMethod>` +
+  `${sites.map((address) => `<AllowedOrigin>${address}</AllowedOrigin>`).join('')}<AllowedMethod>PUT</AllowedMethod><AllowedMethod>GET</AllowedMethod>` +
+  // The PDF reader asks for a file page by page, if storage says that it can.
+  ['Accept-Ranges', 'Content-Length', 'Content-Range']
+    .map((name) => `<ExposeHeader>${name}</ExposeHeader>`)
+    .join('') +
   `<AllowedHeader>*</AllowedHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
 const signed = await new AwsV4Signer({
   method: 'PUT',
@@ -47,7 +51,7 @@ const signed = await new AwsV4Signer({
   service: 's3',
 }).sign();
 expect(
-  'Only our site may upload from a browser',
+  'Only our site may use it from a browser',
   await fetchAllowed(
     signed.url.href,
     { method: 'PUT', headers: signed.headers, body: rules },
@@ -56,10 +60,10 @@ expect(
   true,
 );
 
-const ask = (url: string, origin: string) =>
+const ask = (url: string, origin: string, method = 'PUT') =>
   fetchAllowed(
     url,
-    { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'PUT' } },
+    { method: 'OPTIONS', headers: { origin, 'access-control-request-method': method } },
     hosts,
   );
 const send = (url: string, text: string) =>
@@ -69,7 +73,10 @@ const storage = new FileStorage(settings, fetchAllowed);
 const key = `checks/${randomUUID()}`;
 const { url } = await storage.uploadLink(key, 5);
 try {
-  for (const address of sites) expect(`A browser on ${address}`, await ask(url, address), true);
+  for (const address of sites) {
+    expect(`A browser on ${address}`, await ask(url, address), true);
+    expect(`Reading on ${address}`, await ask(url, address, 'GET'), true);
+  }
   expect('A browser on another site', await ask(url, 'https://example.org'), false);
   expect('A larger file than announced', await send(url, 'too large'), false);
   expect('Without a link', await send(url.replace(/\?.*/, ''), 'hello'), false);

@@ -38,4 +38,5 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: '/((?!api/|_next/static|_next/image).*)' };
+// The PDF reader runs apart from the page, and may use WebAssembly there.
+export const config = { matcher: '/((?!api/|pdf/|_next/static|_next/image).*)' };

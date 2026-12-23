@@ -331,6 +331,30 @@ export interface StaffCohorts {
   staff_id: string;
 }
 
+export interface TeachingResources {
+  check_attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  file_name: string;
+  file_type: string;
+  id: string;
+  kind: string;
+  module_id: string;
+  next_check_at: Generated<Timestamp>;
+  rejected_reason: string | null;
+  /**
+   * Empty when there was no malware scanner, which is only allowed with test data.
+   */
+  scanned_at: Timestamp | null;
+  sha256: Buffer | null;
+  size_bytes: Int8;
+  state: Generated<string>;
+  storage_key: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  uploader_id: string;
+}
+
 export interface UserPrefs {
   ai_opt_in: Generated<boolean>;
   calm_mode: Generated<boolean>;
@@ -455,6 +479,7 @@ export interface DB {
   settings: Settings;
   sources: Sources;
   staff_cohorts: StaffCohorts;
+  teaching_resources: TeachingResources;
   user_prefs: UserPrefs;
   user_roles: UserRoles;
   users: Users;

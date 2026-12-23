@@ -12,11 +12,13 @@ import { CoursesController } from './courses/courses.controller.ts';
 import { CoursesService } from './courses/courses.service.ts';
 import { EmailSender } from './email/sender.ts';
 import { Database } from './database.ts';
-import { EvidenceChecker } from './evidence/checker.ts';
+import { FileChecker } from './evidence/checker.ts';
+import { evidenceQueue } from './evidence/evidence-queue.ts';
 import { EvidenceController } from './evidence/evidence.controller.ts';
 import { EvidenceService } from './evidence/evidence.service.ts';
 import { MalwareScanner } from './evidence/scanner.ts';
 import { storageFrom } from './evidence/storage.ts';
+import { Uploads } from './evidence/uploads.ts';
 import { EndpointGuard, type CallerReader } from './endpoint.guard.ts';
 import { fetchAllowed } from './egress.ts';
 import { AuthController } from './identity/auth.controller.ts';
@@ -35,6 +37,9 @@ import { OpenApiController } from './openapi.controller.ts';
 import { ProblemFilter } from './problem.filter.ts';
 import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
+import { ResourcesController } from './resources/resources.controller.ts';
+import { resourceQueue } from './resources/resource-queue.ts';
+import { ResourcesService } from './resources/resources.service.ts';
 import { SecretBox } from './secret-box.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
 import { SourcesController } from './workbook/sources.controller.ts';
@@ -85,9 +90,13 @@ export async function createApp({
   const courses = new CoursesService(database);
   const storage = storageFrom(config, fetcher);
   const scanner = config.CLAMAV_HOST ? new MalwareScanner(config.CLAMAV_HOST) : undefined;
-  const checker = new EvidenceChecker({ database, logger, storage, scanner });
-  const evidence = new EvidenceService({
-    database,
+  const checker = new FileChecker({
+    queues: [evidenceQueue(database), resourceQueue(database)],
+    logger,
+    storage,
+    scanner,
+  });
+  const uploads = new Uploads({
     storage,
     scanner,
     testDataOnly: config.TEST_DATA_ONLY,
@@ -113,6 +122,7 @@ export async function createApp({
         WorkbookController,
         SourcesController,
         EvidenceController,
+        ResourcesController,
         HomeController,
         ...controllers,
       ],
@@ -124,7 +134,8 @@ export async function createApp({
         { provide: PeopleService, useValue: people },
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
-        { provide: EvidenceService, useValue: evidence },
+        { provide: EvidenceService, useValue: new EvidenceService(database, uploads) },
+        { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },

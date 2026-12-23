@@ -4,7 +4,7 @@ import type { ArtifactStatus } from '@studio/shared';
 import { Button, useToast } from '@studio/ui';
 import { Info, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MainLink } from '../../../../components/form-parts.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { ApiError } from '../../../../lib/api.ts';
@@ -12,12 +12,12 @@ import { getPathway } from '../../../../lib/courses.ts';
 import {
   getBoard,
   problemWith,
-  sendFile,
+  sendEvidence,
   startReplacement,
   type Board,
   type Evidence,
 } from '../../../../lib/evidence.ts';
-import { useLoaded } from '../../../../lib/hooks.ts';
+import { useLoaded, useWatched } from '../../../../lib/hooks.ts';
 import { EvidenceCard } from './card.tsx';
 import { Coverage } from './coverage.tsx';
 import { Dropzone, UploadCard, type Sending } from './dropzone.tsx';
@@ -25,8 +25,6 @@ import { Dropzone, UploadCard, type Sending } from './dropzone.tsx';
 // Only needed once somebody presses something.
 const AddDialog = dynamic(async () => (await import('./add-dialog.tsx')).AddDialog);
 const DetailsDialog = dynamic(async () => (await import('./details-dialog.tsx')).DetailsDialog);
-
-const CHECK_AGAIN_MS = 2_000;
 
 const FILTERS: readonly [ArtifactStatus, string][] = [
   ['verified', 'Verified'],
@@ -39,29 +37,10 @@ const FILTERS: readonly [ArtifactStatus, string][] = [
 const isBeingChecked = ({ current, next }: Evidence) =>
   current.state === 'checking' || next?.state === 'checking';
 
-/** The board, read again when something changes and while a file is being checked. */
-function useBoard() {
-  const [round, setRound] = useState(0);
-  const { data, error } = useLoaded(getBoard, String(round));
-  const [last, setLast] = useState<Board>();
-  if (data && data !== last) setLast(data);
-  const reload = useCallback(() => {
-    setRound((before) => before + 1);
-  }, []);
-  const isChecking = data?.artifacts.some(isBeingChecked) ?? false;
-  useEffect(() => {
-    if (!isChecking && !(error && last)) return;
-    const timer = setTimeout(reload, CHECK_AGAIN_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [isChecking, error, last, reload, round]);
-  // The board stays on screen while a newer one is on its way.
-  return { board: data ?? last, error: last ? undefined : error, reload };
-}
+const isWaiting = ({ artifacts }: Board) => artifacts.some(isBeingChecked);
 
 export function EvidenceBoard() {
-  const { board, error, reload } = useBoard();
+  const { data: board, error, reload } = useWatched(getBoard, isWaiting);
   const { data: pathway } = useLoaded(getPathway, '');
   const toast = useToast();
   const [filter, setFilter] = useState<ArtifactStatus>();
@@ -103,7 +82,7 @@ export function EvidenceBoard() {
     };
     show(0);
     try {
-      await sendFile(slot, file, show);
+      await sendEvidence(slot, file, show);
     } catch (problem) {
       if (!(problem instanceof ApiError)) throw problem;
       toast({ kind: 'problem', title: `${file.name} was not sent`, detail: problem.message });

@@ -231,6 +231,8 @@
 /* Table */
 
 .s-table__scroll {
+  /* Also for text that only screen readers get, which would widen the page. */
+  position: relative;
   overflow-x: auto;
 }
 .s-table {

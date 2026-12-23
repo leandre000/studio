@@ -11,4 +11,5 @@ test-results/
 .env.*
 !.env.example
 next-env.d.ts
+apps/web/public/pdf/
 *.tsbuildinfo

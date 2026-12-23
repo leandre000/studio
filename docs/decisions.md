@@ -113,7 +113,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The journey is a list on small screens.** The approved drawing is made for wide screens and would have to scroll sideways on a phone.
 
-**Course pages do not show progress yet.** The approved screen shows which outcomes are verified. That needs the Evidence Board, which comes later in Phase 1, so nothing is shown rather than a wrong zero. The slides and files under "To read and use" come with teaching resources.
+**Course pages do not show progress yet.** The approved screen shows which outcomes are verified. That needs the Evidence Board, which comes later in Phase 1, so nothing is shown rather than a wrong zero.
 
 **A small hook loads pages instead of TanStack Query.** Two pages that each read one address do not need it. The workbook, which saves and works offline, is where to look at it again.
 
@@ -192,3 +192,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The evidence list opens from the toolbar.** The approved screen has it beside the text, where things can be dragged from it. That can be added next to the comments in Phase 2, which use the same place.
 
 **The drawer for comments comes with feedback in Phase 2.** Until then nobody can write one.
+
+**Any reviewer, course lead or administrator can add teaching files, to any module.** The documents do not limit it to their own cohorts, and a course often needs its files before a cohort has started. The person who added a file can take it away, and so can an administrator, which is written to the audit log.
+
+**A teaching file belongs to a module for now.** The columns for live sessions and staff lessons come together with those parts.
+
+**PDF files open in the studio, everything else is saved.** That is what the documents ask for while there is no conversion. The PDF reader (pdf.js, Apache-2.0) is served from our own site and loads only when somebody opens a file. Where storage allows it, it fetches just the pages that are looked at.

@@ -60,7 +60,7 @@ When there is no administrator yet, the API invites `FIRST_ADMIN_EMAIL` as it st
 
 Make the credential in Neon: open the project, choose the branch the site uses, then **Settings**, **Credentials**, **Create credential**, with `storage:read` and `storage:write`. Put its two values straight into the GitHub secrets above.
 
-Each deployment lets only our site send files from a browser. It then uploads a tiny file, checks that a larger one and one without a signed link are refused, and removes it again.
+Each deployment lets only our site send and read files from a browser. It then uploads a tiny file, checks that a larger one and one without a signed link are refused, and removes it again.
 
 `TEST_DATA_ONLY` lets the board take files without a malware scanner, and says so on the page. **It must not be set where real students work.** There, `CLAMAV_HOST` has to point to our own scanner, which needs a small server that is always on.
 

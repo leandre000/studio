@@ -28,6 +28,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/storybook-static/**',
       'docs/design/**',
+      'apps/web/public/pdf/**',
     ],
   },
   js.configs.recommended,

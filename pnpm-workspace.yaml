@@ -22,6 +22,8 @@ savePrefix: ''
 overrides:
   # Next.js only needs it to resize pictures, which the website does not do. The API uses its own.
   next>sharp: '-'
+  # Only for drawing PDF pages outside a browser.
+  pdfjs-dist>@napi-rs/canvas: '-'
 
 # Optional native speed-ups for the test containers client; plain JavaScript is enough.
 allowBuilds:

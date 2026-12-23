@@ -32,6 +32,8 @@ export const PERMISSIONS = {
   'peer_review.give': { student: 'enrolled' },
   'cohort.assign_staff': { admin: 'any' },
   'course.edit': { course_lead: 'own', admin: 'any' },
+  /** Files for the modules of a course. Taking one away: the person who added it, or `any`. */
+  'resource.manage': { reviewer: 'own', course_lead: 'own', admin: 'any' },
   'publication.approve': { course_lead: 'cohort', admin: 'any' },
   'portfolio.show_artifact': { student: 'own' },
   'users.manage': { admin: 'any' },
