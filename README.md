@@ -1,55 +1,63 @@
-# RCIL Learning Studio
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/rcil-logo-on-dark.png">
+  <img src="docs/brand/rcil-logo.png" alt="RCIL, Research Companionship and Intelligence Lab" width="360">
+</picture>
 
-A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
+# Learning Studio
 
-What the requirements ask for is built, except for Team Chat, which waits for a decision, and a few optional things. **It is not ready for real students yet:** `docs/go-live-checklist.md` says what is left.
+Where RCIL's students learn research by doing it. They write, collect evidence from the field, get feedback, and turn checked work into a paper and a portfolio.
 
-## Start in five minutes
+- **Students** follow a journey through six courses. They write with or without internet, and see their progress.
+- **Staff** answer their work, teach live classes, write courses, and learn in a space of their own.
+- **Administrators** invite people, set the rules, and see who did what.
+- **Funders** see totals and published work, never private drafts.
 
-You need Node 24, Docker, and pnpm (run `corepack enable` once, or `npm install -g pnpm`).
+Accounts are by invitation. The studio is being tested with made-up people. [What is left before real students come](docs/go-live-checklist.md).
+
+![The students' home page](docs/design/ui-0.5/images/Home.webp)
+
+## Start it on your computer
+
+You need [Node 24](https://nodejs.org), [Docker](https://docs.docker.com/get-docker/) and [pnpm](https://pnpm.io/installation).
 
 ```sh
 pnpm install
 cp .env.example .env
-pnpm run setup   # starts PostgreSQL 18, creates the roles and tables, adds the six courses and demo content
-pnpm check       # format, lint, types, unused code, tests
+pnpm run setup     # the database, with made-up people and courses
 pnpm first-admin --email you@example.org --name "Your name"   # prints a link to choose a password
-pnpm dev:api     # http://localhost:4000/healthz and /api/v1/openapi.json
-pnpm dev:web     # http://localhost:3000, in a second terminal
+pnpm dev:api       # http://localhost:4000/healthz
+pnpm dev:web       # http://localhost:3000, in a second terminal
 ```
 
-`pnpm run reset` wipes the local database and sets it up again. `pnpm db:rollback` reverses the latest migration. After changing a migration, run `pnpm db:types` so the API's queries match the tables.
+| Command          | What it does                                                   |
+| ---------------- | -------------------------------------------------------------- |
+| `pnpm check`     | Format, lint, types, unused code and tests                     |
+| `pnpm e2e`       | Walks through the whole studio in Chromium, Firefox and WebKit |
+| `pnpm storybook` | Shows the colours, controls and parts                          |
+| `pnpm run reset` | **Wipes the local database** and sets it up again              |
+| `pnpm db:types`  | Brings the types up to date after a change to a migration      |
 
-The component tests need a browser once: `pnpm --filter @studio/ui exec playwright install chromium`.
+Before the first browser tests, run `pnpm --filter @studio/e2e exec playwright install` and `pnpm --filter @studio/ui exec playwright install chromium`. Stop `dev:api` and `dev:web` first, because the tests use the same ports. The tests start a PostgreSQL of their own in Docker. To use another server, set `TEST_DATABASE_ADMIN_URL`.
 
-`pnpm e2e` builds the API and web app, then walks through signing in as a person would, in Chromium, Firefox and Safari's engine, then checks speed and size. It uses the development ports, so stop `dev:api` and `dev:web` first. It needs `openssl`, and the browsers once: `pnpm --filter @studio/e2e exec playwright install`. For a quick run, add `--project desktop`.
+## How it is built
 
-The tests start their own PostgreSQL in Docker. To use a server you already have, set `TEST_DATABASE_ADMIN_URL` to an administrator URL. Each run creates and drops its own database.
+| Folder            | What it holds                                                          |
+| ----------------- | ---------------------------------------------------------------------- |
+| `apps/web`        | The website: Next.js, installable on a phone                           |
+| `apps/api`        | The API: NestJS. Each address says who may call it and what it accepts |
+| `db`              | PostgreSQL migrations, and the tests that prove who can read what      |
+| `packages/ui`     | Colours, type and controls                                             |
+| `packages/shared` | What the website and the API both need to know                         |
+| `e2e`             | Tests in a real browser, for speed, load and security                  |
+| `docker`          | Containers for the API, the website and the local database             |
 
-## What is where
+## Read more
 
-| Folder                      | What it holds                                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`                  | The API. Every route is declared with `@Endpoint`, which sets who may call it, what it accepts and how it is documented |
-| `apps/web`                  | The website. Pages are in `app`, and only talk to the API through `lib/api.ts`                                          |
-| `packages/ui`               | Colours, type, controls and display parts. `pnpm storybook` shows them in both themes                                   |
-| `packages/shared`           | Roles, permissions, error codes and other values the API and web app share                                              |
-| `packages/config`           | Shared TypeScript and ESLint settings                                                                                   |
-| `db`                        | SQL migrations, seeds, and the tests that prove who can read what                                                       |
-| `e2e`                       | Journeys through the whole system in a real browser                                                                     |
-| `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt                                                         |
-| `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code                                                        |
-| `docs/infra.md`, `runbooks` | The test site, its secrets, and what to do when something goes wrong                                                    |
-| `docs/go-live-checklist.md` | What is done and what is left before real students come                                                                 |
-| `docs/guides`               | Two pages each for students and administrators                                                                          |
-| `docs/migration-to-paid.md` | How to move from the free test site to production, with `costs.md` and `vendor-limits.md`                               |
-| `docs/rtm.csv`              | Every requirement with its tests. `pnpm requirements` writes it                                                         |
-| `docs/decisions.md`         | Choices made while building, with reasons                                                                               |
-| `docs/DECISIONS-PENDING.md` | Choices still waiting for a named owner                                                                                 |
+- **Use it:** [guide for students](docs/guides/students.md), [guide for administrators](docs/guides/administrators.md)
+- **Run it:** [hosting](docs/infra.md), [when something goes wrong](docs/runbooks/README.md), [moving to paid plans](docs/migration-to-paid.md)
+- **Understand it:** [requirements](docs/spec/SRS.md), [technical design](docs/spec/TDB.md), [choices and their reasons](docs/decisions.md), [open choices](docs/DECISIONS-PENDING.md)
+- **Trust it:** [security](docs/security/self-assessment.md), [accessibility](docs/accessibility.md), [speed and load](docs/performance.md), [each requirement with its tests](docs/rtm.csv)
 
-## How we work
+## Change it
 
-- Requirements decide behaviour, the technical design decides implementation, and the build prompt decides the look.
-- Every change goes through a pull request that names a requirement ID or a decision. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
-- Tests are named with the requirement they prove, such as `[FR-AUTH-011]`.
-- Test data only, in every environment, until legal counsel confirms where data may be hosted (OI-01).
+Every change is a pull request that names a requirement or a decision, with [Conventional Commits](https://www.conventionalcommits.org). Tests carry the requirement they prove, such as `[FR-AUTH-011]`. Use made-up data only, and never put a secret in the code.
