@@ -15,20 +15,34 @@ const CUT_OFF_REQUEST = /^\/localhost:3443\/\S+ due to access control checks\.$/
  */
 const CUT_OFF_COPY = 'Cache API operation failed: Context is stopped';
 
+/**
+ * WebKit writes this for every style that it refuses. The line that this file adds for the same
+ * style says which one it was, so that one decides.
+ */
+const STYLE_REFUSED =
+  "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.";
+
+/** The WebKit in Playwright 1.64 refuses the style that it puts inside each `<select>` itself. */
+const SAFARI_SELECT = 'Content Security Policy: inline [text-overflow:inherit] ';
+
 /** Every test also fails on a script error, or on anything the security policy blocks. */
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
     async ({ page, browser }, use, info) => {
-      // The browser's own message does not say which element it refused.
+      // The browser's own message does not say what it refused.
       await page.addInitScript(() => {
-        addEventListener('securitypolicyviolation', ({ target, blockedURI, sourceFile }) => {
+        addEventListener('securitypolicyviolation', (event) => {
+          const { target, blockedURI, sourceFile, lineNumber, columnNumber, sample } = event;
           const what = target instanceof Element ? target.outerHTML.slice(0, 300) : 'the page';
-          console.error(`Content Security Policy: ${blockedURI} ${sourceFile} ${what}`);
+          const place = `${sourceFile}:${lineNumber}:${columnNumber}`;
+          console.error(`Content Security Policy: ${blockedURI} [${sample}] ${place} ${what}`);
         });
       });
       page.on('console', (message) => {
+        const text = message.text();
+        if (text === STYLE_REFUSED || text.includes(SAFARI_SELECT)) return;
         // Firefox writes it with hyphens.
-        expect.soft(message.text()).not.toMatch(/Content.Security.Policy|hydrat/i);
+        expect.soft(text).not.toMatch(/Content.Security.Policy|hydrat/i);
       });
       page.on('pageerror', (error) => {
         const whole = `${error.name}: ${error.message}`;

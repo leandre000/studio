@@ -1,3 +1,4 @@
+import { getNonce } from 'get-nonce';
 import { Check, ChevronDown } from 'lucide-react';
 import { Select as Radix } from 'radix-ui';
 import { Field, type FieldText } from './field.tsx';
@@ -32,8 +33,8 @@ export function Select({
           </Radix.Trigger>
           <Radix.Portal>
             <Radix.Content className="s-select__list" position="popper" sideOffset={8}>
-              {/* It adds a style of its own, which the security policy allows by its hash. */}
-              <Radix.Viewport>
+              {/* It adds a style of its own, which a strict security policy needs the nonce for. */}
+              <Radix.Viewport nonce={getNonce()}>
                 {options.map((option) => (
                   <Radix.Item key={option.value} value={option.value} className="s-select__option">
                     <Radix.ItemText>{option.label}</Radix.ItemText>

@@ -2,13 +2,6 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /** Where files are kept. The browser sends them there and shows pictures from there. */
 const STORAGE = process.env['STORAGE_ORIGIN']?.trim() ?? '';
-/**
- * The style that Radix adds to a list to choose from, exactly as it is, and an empty one. Safari
- * checks that style before it has its text or its nonce. If an update changes it, the browser
- * tests say so.
- */
-const LIST_STYLE =
-  "'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
 const IS_DEV = process.env.NODE_ENV === 'development';
 
 /** Security headers for every page (TDB 5.4). The API sets its own. */
@@ -18,7 +11,8 @@ export function proxy(request: NextRequest): NextResponse {
     "default-src 'self'",
     // React's development build needs eval.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}`,
-    `style-src 'self' 'report-sample' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}' ${LIST_STYLE}`}`,
+    // With a sample, the browser tests can say which style was refused.
+    `style-src 'self' 'report-sample' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     `img-src 'self' data: blob: ${STORAGE}`,
     `connect-src 'self' ${STORAGE}`,
     "worker-src 'self'",

@@ -86,7 +86,7 @@ jobs:
             artifact: chromium
           - browsers: Firefox and Safari
             install: firefox webkit
-            projects: tests/a-style.spec.ts --project safari
+            projects: --project firefox --project safari
             budgets: false
             artifact: others
     services:
