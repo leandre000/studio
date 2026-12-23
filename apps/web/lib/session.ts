@@ -1,6 +1,7 @@
 import type { Role } from '@studio/shared';
 import type { Appearance } from '@studio/ui';
-import { ApiError, callApi, rememberCsrfToken } from './api.ts';
+import { ApiError, rememberCsrfToken } from './api.ts';
+import { forgetOnDevice, getOrKept } from './offline.ts';
 import { portalFor } from './portals.ts';
 
 export interface Session {
@@ -17,11 +18,14 @@ export interface Session {
 /** `null` when nobody is signed in. */
 export async function getSession(): Promise<Session | null> {
   try {
-    const session = await callApi<Session>('GET', '/auth/session');
+    const session = await getOrKept<Session>('/auth/session');
     rememberCsrfToken(session.csrfToken);
     return session;
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'AUTH_REQUIRED') return null;
+    if (error instanceof ApiError && error.code === 'AUTH_REQUIRED') {
+      await forgetOnDevice();
+      return null;
+    }
     throw error;
   }
 }

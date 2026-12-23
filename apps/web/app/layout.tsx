@@ -6,6 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'RCIL Learning Studio', template: '%s · RCIL Learning Studio' },
   robots: { index: false },
+  icons: { icon: '/icon-192.png', apple: '/icon-180.png' },
 };
 
 export const viewport: Viewport = {

@@ -5,7 +5,7 @@
       "entry": ["src/main.ts", "src/first-admin.ts"]
     },
     "apps/web": {
-      "entry": ["public/theme.js"]
+      "entry": ["public/theme.js", "public/sw.js"]
     },
     "e2e": {
       "ignoreBinaries": ["openssl"],

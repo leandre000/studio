@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { showAppearance } from '../lib/appearance.ts';
+import { keepOnDevice, prepareForOffline } from '../lib/offline.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
   isPortalPage,
@@ -78,6 +79,8 @@ export function PortalShell({ children }: { children: ReactNode }) {
   );
 }
 
+const PREPARE_AFTER_MS = 5000;
+
 interface FrameProps {
   portal: Portal;
   session: Session;
@@ -127,6 +130,16 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
 function StudentFrame({ portal, session, children }: FrameProps) {
   const path = usePathname();
   const here = sectionHrefOf(path);
+  useEffect(() => {
+    void keepOnDevice('/auth/session', session);
+  }, [session]);
+  useEffect(() => {
+    // After the page itself, which matters more on a slow connection.
+    const later = setTimeout(() => void prepareForOffline(false), PREPARE_AFTER_MS);
+    return () => {
+      clearTimeout(later);
+    };
+  }, []);
   if (isWorkbook(path)) return <main className="min-h-dvh">{children}</main>;
   const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
   const items = portal.groups

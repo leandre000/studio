@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, joinCourse, PASSWORD, signIn, type Person } from './people.ts';
+import {
+  acceptPrivacy,
+  addPerson,
+  joinCourse,
+  PASSWORD,
+  signIn,
+  signOut,
+  type Person,
+} from './people.ts';
 
 const SAVED = 'Saved on this device and online';
 
@@ -143,4 +151,46 @@ test('[FR-WBK-006] each section has its own text and stage', async ({ page }) =>
   await expect(page.getByText(SAVED)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Stage' })).toHaveText('Drafting');
+});
+
+test('[J17] [FR-ENG-007] the studio and a workbook open without a connection', async ({
+  page,
+  context,
+}) => {
+  const isReady = () =>
+    page.evaluate(async () => (await caches.match('/studio/offline')) !== undefined);
+  await startWriting(page);
+  const editor = editorOf(page);
+  await editor.click();
+  await page.keyboard.type('Written in town');
+  await expect(page.getByText(SAVED)).toBeVisible();
+  await expect.poll(isReady).toBe(true);
+
+  await context.setOffline(true);
+  await page.goto('/studio');
+  await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+  await checkPage(page);
+  await page.getByRole('link', { name: /In the field/ }).click();
+  await expect(editor).toHaveText('Written in town');
+  await editor.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' and in the field');
+  await expect(page.getByText('Offline. Saved on this device')).toBeVisible();
+  await page.reload();
+  await expect(editor).toHaveText('Written in town and in the field');
+
+  await context.setOffline(false);
+  await expect(page.getByText(SAVED)).toBeVisible();
+  await page.reload();
+  await expect(editor).toHaveText('Written in town and in the field');
+});
+
+test('[FR-ENG-007] signing out leaves no copy of the work on the device', async ({ page }) => {
+  const copies = () => page.evaluate(async () => (await (await caches.open('own')).keys()).length);
+  await startWriting(page);
+  await expect.poll(copies).toBeGreaterThan(0);
+  await page.goto('/studio');
+  await signOut(page);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  expect(await copies()).toBe(0);
 });

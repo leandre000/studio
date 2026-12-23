@@ -5,7 +5,7 @@ import { MainLink } from '../../../../components/form-parts.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { countOf } from '../../../../lib/courses.ts';
 import { useLoaded } from '../../../../lib/hooks.ts';
-import { getWorkbooks } from '../../../../lib/workbook.ts';
+import { getWorkbooks, type WorkbookSummary } from '../../../../lib/workbook.ts';
 
 export function Workbooks() {
   const { data, error } = useLoaded(getWorkbooks, '');
@@ -21,24 +21,30 @@ export function Workbooks() {
           <MainLink href="/studio/journey">Find your course</MainLink>
         </div>
       )}
-      <ul className="flex flex-col gap-4">
-        {data.workbooks.map(({ id, title, courseCode, wordCount, wordTarget }) => (
-          <li key={id}>
-            <Link
-              href={`/studio/workbook/${id}`}
-              className="s-card s-card--lifted text-text flex flex-col gap-1 p-5 no-underline"
-            >
-              <span className="s-small s-muted">{courseCode}</span>
-              <span className="s-h3">{title}</span>
-              <span>
-                {wordTarget === null
-                  ? countOf(wordCount, 'word')
-                  : `${wordCount.toLocaleString('en-GB')} of ${countOf(wordTarget, 'word')}`}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <WorkbookList workbooks={data.workbooks} />
     </div>
+  );
+}
+
+export function WorkbookList({ workbooks }: { workbooks: WorkbookSummary[] }) {
+  return (
+    <ul className="flex w-full flex-col gap-4">
+      {workbooks.map(({ id, title, courseCode, wordCount, wordTarget }) => (
+        <li key={id}>
+          <Link
+            href={`/studio/workbook/${id}`}
+            className="s-card s-card--lifted text-text flex flex-col gap-1 p-5 no-underline"
+          >
+            <span className="s-small s-muted">{courseCode}</span>
+            <span className="s-h3">{title}</span>
+            <span>
+              {wordTarget === null
+                ? countOf(wordCount, 'word')
+                : `${wordCount.toLocaleString('en-GB')} of ${countOf(wordTarget, 'word')}`}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiError, callApi } from '../../lib/api.ts';
 import { describeDevice, isPhone } from '../../lib/device.ts';
+import { forgetOnDevice } from '../../lib/offline.ts';
 import { useAction } from '../../lib/hooks.ts';
 import { FormError } from '../form-parts.tsx';
 
@@ -87,6 +88,7 @@ function DeviceRow({ device, onEnded }: { device: Device; onEnded: () => void })
   const { pending, error, run } = useAction(async () => {
     if (device.current) {
       await callApi('POST', '/auth/logout');
+      await forgetOnDevice();
       router.replace('/sign-in');
     } else {
       await callApi('DELETE', `/auth/sessions/${device.id}`);

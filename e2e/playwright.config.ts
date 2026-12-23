@@ -12,6 +12,9 @@ const PHONE = {
   isMobile: true,
 } as const;
 
+/** Chrome checks the certificate of a service worker's script by itself. */
+const CHROME = { launchOptions: { args: ['--ignore-certificate-errors'] } };
+
 export default defineConfig({
   testDir: 'tests',
   globalSetup: './start-api.ts',
@@ -20,8 +23,8 @@ export default defineConfig({
   reporter: isCi ? [['github'], ['list']] : 'list',
   use: { baseURL: APP_ORIGIN, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', testIgnore: BUDGETS, use: DESKTOP },
-    { name: 'phone', testIgnore: BUDGETS, use: PHONE },
+    { name: 'desktop', testIgnore: BUDGETS, use: { ...DESKTOP, ...CHROME } },
+    { name: 'phone', testIgnore: BUDGETS, use: { ...PHONE, ...CHROME } },
     { name: 'firefox', testIgnore: BUDGETS, use: { ...DESKTOP, browserName: 'firefox' } },
     { name: 'safari', testIgnore: BUDGETS, use: { ...PHONE, browserName: 'webkit' } },
     // Alone and last, so that other tests do not slow it down.

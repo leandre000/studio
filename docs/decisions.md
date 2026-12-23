@@ -176,3 +176,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The Studio Guide knows five things to say.** A change a reviewer asked for, a file that was refused, a deadline within three days, a weekly goal that is at most 250 words away, and an outcome without evidence. It says at most two of them by itself while a tab is open, and never the same one twice. On a phone it only speaks on Home, and in the workbook and in Calm mode not at all.
 
 **"Tomorrow is fine" is kept on the device.** It lasts until midnight there, and Home then shows no next step unless the student asks.
+
+**Without a connection the studio opens at a page of its own.** It lists the workbooks that were opened on this device, and they can be written in as usual. Other pages need a connection. The device is ready once a workbook has been opened online.
+
+**A copy of the student's own workbooks stays on the device until they sign out.** Otherwise there would be nothing to open offline. The copy is in the browser's own storage, next to the drafts, and nothing of other people is in it. On a shared computer, students have to sign out.
