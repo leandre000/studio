@@ -21,6 +21,7 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 
 - **Overview** shows how students are doing and why somebody needs a conversation. It is a reason to talk to them, not a grade.
 - **Queue** holds the work that waits for an answer, the most urgent first.
+- **Students** has a switch for **Pulse**, for you and the course leads. It lets a class share good news. Only students who say yes appear.
 - **Settings** holds the time to answer, when students count as quiet or late, file sizes, and the words of the emails. A change works at once.
 
 ## What leaves the studio

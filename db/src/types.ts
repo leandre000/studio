@@ -124,6 +124,7 @@ export interface Cohorts {
    */
   lead_id: string | null;
   name: string;
+  pulse_open: Generated<boolean>;
   starts_on: Timestamp;
   updated_at: Generated<Timestamp>;
 }
@@ -525,6 +526,13 @@ export interface Publications {
   visibility: Generated<string>;
 }
 
+export interface PulseCheers {
+  cheerer_id: string;
+  created_at: Generated<Timestamp>;
+  enrollment_id: string;
+  outcome_id: string;
+}
+
 export interface QuizAttempts {
   at: Generated<Timestamp>;
   chosen: number;
@@ -684,6 +692,7 @@ export interface UserPrefs {
   data_saver: Generated<boolean>;
   haptics: Generated<boolean>;
   pulse_opt_in: Generated<boolean>;
+  pulse_since: Timestamp | null;
   reduce_effects: Generated<boolean>;
   sound: Generated<boolean>;
   theme: Generated<string>;
@@ -813,6 +822,7 @@ export interface DB {
   portfolios: Portfolios;
   projection_tokens: ProjectionTokens;
   publications: Publications;
+  pulse_cheers: PulseCheers;
   quiz_attempts: QuizAttempts;
   report_releases: ReportReleases;
   reports: Reports;

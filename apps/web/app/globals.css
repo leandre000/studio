@@ -1372,3 +1372,49 @@ kbd {
 .lesson-editor .writing[contenteditable='true'] {
   min-height: 240px;
 }
+
+/* Pulse: one piece of news at a time on a phone, and a quiet list on wider screens. */
+.pulse-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.pulse-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.pulse-star {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #6d32d6;
+  box-shadow: 0 6px 0 #4a1e9e;
+  color: #facc15;
+}
+@media (max-width: 767px) {
+  html:has(.pulse-feed) {
+    scroll-snap-type: y proximity;
+  }
+  .pulse-card {
+    justify-content: center;
+    min-height: calc(100svh - 220px);
+    scroll-snap-align: center;
+  }
+}
+@media (min-width: 768px) {
+  .pulse-card {
+    flex-direction: row;
+  }
+  .pulse-star {
+    flex-shrink: 0;
+    width: 88px;
+    height: 88px;
+  }
+}

@@ -167,8 +167,6 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
 
-**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse.
-
 **A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
 
 **One achievement cannot be earned yet.** Revision Champion is shown as a goal, with how to earn it, but nothing counts for it so far.
@@ -334,3 +332,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Made-up people come only with `TEST_DATA_ONLY`.** The script that prepares a database adds the demo content and its people only then, so production starts empty.
 
 **The self-assessments of security and accessibility were written by who wrote the code.** They say so. Both need a person from outside.
+
+**Pulse names the outcome, and not the evidence.** The approved screen shows a photo, the title of the evidence and what the reviewer wrote. The title and the note can name people or places, so the class sees the first name, the course and the outcome. It shows what was verified after the student said yes, for 30 days.
+
+**Whoever wants to see Pulse shares as well.** There is one switch for both. The course lead opens it for the cohort first, on the page Students. How many cheered is shown only to the one they cheered on, so that nobody compares (no leaderboards, FR-ENG-005).
+
+**"Revision Champion" counts requests for a change whose newer version was verified.** Five of them earn it.

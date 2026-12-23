@@ -42,6 +42,10 @@ When your class is live, a bar appears in the studio. Your teacher can open an e
 2. Your course lead reads and approves it.
 3. **You decide who can read it:** only you, everyone who sees your portfolio, or everyone with a link. You can stop sharing whenever you like, and the link stops working at once.
 
+## Good news in your class
+
+If your course lead has opened **Pulse**, you can turn it on under **You**. Your class then sees your first name and which outcomes you get verified from that day on, and you see theirs. You can cheer each other on. Nobody sees your evidence, and there is no ranking.
+
 ## Make it comfortable
 
 Tap **You** for a light or dark look, less movement, a Calm mode without stars and goals, and a Data-saver that loads photos only when you tap them.

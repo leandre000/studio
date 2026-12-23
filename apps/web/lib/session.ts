@@ -11,8 +11,8 @@ export interface Session {
   mfa: 'done' | 'verify' | 'set_up';
   privacyAccepted: boolean;
   mfaEnabled: boolean;
-  /** Calm mode takes away the ring, the streak, the stars and achievements (FR-ENG-004). */
-  appearance: Appearance & { calmMode: boolean };
+  /** Calm mode takes away the ring, the streak, the stars and achievements (FR-ENG-004). Pulse is a choice (FR-ENG-005). */
+  appearance: Appearance & { calmMode: boolean; pulse: boolean };
 }
 
 /** `null` when nobody is signed in. */

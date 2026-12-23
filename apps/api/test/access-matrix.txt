@@ -42,6 +42,7 @@ GET /api/v1/me/dashboard: student
 GET /api/v1/me/engagement: student
 GET /api/v1/me/feedback: student
 GET /api/v1/me/portfolio: student
+GET /api/v1/me/pulse: student
 GET /api/v1/notification-prefs: student, reviewer, course_lead, admin, funder
 GET /api/v1/notifications/unread: student, reviewer, course_lead, admin, funder
 GET /api/v1/notifications: student, reviewer, course_lead, admin, funder
@@ -55,6 +56,7 @@ GET /api/v1/public/portfolios/{slug}/{token}: everybody
 GET /api/v1/publications/{id}/pdf: student, reviewer, course_lead, admin, funder
 GET /api/v1/publications/{id}: student, reviewer, course_lead, admin, funder
 GET /api/v1/publications: course_lead, admin
+GET /api/v1/pulse/cohorts: course_lead, admin
 GET /api/v1/reports/released: course_lead, admin, funder
 GET /api/v1/reports/{id}: course_lead, admin, funder
 GET /api/v1/reports: course_lead, admin
@@ -152,6 +154,7 @@ POST /api/v1/workbooks/{id}/heartbeat: student
 POST /api/v1/workbooks/{id}/sections/{sectionId}/versions/{versionId}/restore: student
 POST /api/v1/workbooks: student
 PUT /api/v1/artifacts/{id}: student
+PUT /api/v1/cohorts/{id}/pulse: course_lead, admin
 PUT /api/v1/cohorts/{id}/staff: admin
 PUT /api/v1/cohorts/{id}/students/{userId}: admin
 PUT /api/v1/cohorts/{id}: admin
@@ -160,6 +163,7 @@ PUT /api/v1/learning/versions/{id}: course_lead, admin
 PUT /api/v1/live/exercises/{id}/done: student
 PUT /api/v1/live/sessions/{id}/state: student, reviewer, course_lead, admin
 PUT /api/v1/me/portfolio/items/{artifactId}: student
+PUT /api/v1/me/pulse/cheers: student
 PUT /api/v1/settings: admin
 PUT /api/v1/sources/{id}: student
 PUT /api/v1/workbooks/{id}/sections/{sectionId}/reviewer: course_lead, admin

@@ -50,13 +50,16 @@ export class PrivacyService {
       const { rows } = await sql<{ data: Exported | null }>`
         SELECT export_person(${userId}) AS data`.execute(trx);
       if (!rows[0]?.data) throw new Problem('NOT_FOUND');
+      const cheers = (
+        await sql<{ given: unknown }>`SELECT export_cheers(${userId}) AS given`.execute(trx)
+      ).rows[0]?.given;
       await writeAudit(trx, {
         action: 'data.exported',
         actorId: admin.userId,
         target: { type: 'user', id: userId },
         address,
       });
-      return { ...rows[0].data, ...(await publishedBy(trx, userId)) };
+      return { ...rows[0].data, ...(await publishedBy(trx, userId)), cheers };
     });
     const files: PersonExport['files'] = [];
     for (const [index, { versions }] of (data.evidence ?? []).entries()) {

@@ -32,6 +32,9 @@ export const PERMISSIONS = {
   'review.assign': { course_lead: 'cohort', admin: 'any' },
   'peer_review.enable': { course_lead: 'cohort', admin: 'any' },
   'peer_review.give': { student: 'enrolled' },
+  /** Good news of the cohort (FR-ENG-005). */
+  'pulse.read': { student: 'enrolled' },
+  'pulse.open': { course_lead: 'cohort', admin: 'any' },
   'cohort.assign_staff': { admin: 'any' },
   'course.edit': { course_lead: 'own', admin: 'any' },
   /** Files for the modules of a course. Taking one away: the person who added it, or `any`. */

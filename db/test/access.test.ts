@@ -317,6 +317,8 @@ describe('every table', () => {
     learning_tracks: { reviewerA: 1, leadB: 1, admin: 1, unassigned: 1 },
     learning_versions: { reviewerA: 1, leadB: 2, admin: 2, unassigned: 1 },
     lesson_progress: { reviewerA: 1 },
+    // Only its functions, which show it to students who said yes (FR-ENG-005).
+    pulse_cheers: '-',
     quiz_attempts: { reviewerA: 1 },
     live_frames: { aline: 1 },
     live_participants: { aline: 1, reviewerA: 1, admin: 1 },

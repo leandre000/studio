@@ -19,6 +19,9 @@ describe('[FR-AUTH-006] permission matrix', () => {
       'review.assign': 'course_lead admin',
       'peer_review.enable': 'course_lead admin',
       'peer_review.give': 'student',
+      // Not rows in TDB 5.3, but asked for by FR-ENG-005.
+      'pulse.read': 'student',
+      'pulse.open': 'course_lead admin',
       'cohort.assign_staff': 'admin',
       'course.edit': 'course_lead admin',
       // Not a row in TDB 5.3, but asked for by FR-EVD-012.

@@ -92,7 +92,7 @@
 "FR-ENG-002","Must","has tests","apps/api/test/home.test.ts e2e/tests/home.spec.ts"
 "FR-ENG-003","Must","has tests","apps/api/test/home.test.ts e2e/tests/home.spec.ts e2e/tests/insight.spec.ts"
 "FR-ENG-004","Must","has tests","e2e/tests/evidence.spec.ts e2e/tests/home.spec.ts packages/ui/src/effects.stories.tsx"
-"FR-ENG-005","Should","see note","Not built. Optional, docs/decisions.md"
+"FR-ENG-005","Should","has tests","db/test/access.test.ts packages/shared/src/permissions.test.ts"
 "FR-ENG-006","Should","has tests","apps/web/lib/guide.test.ts e2e/tests/home.spec.ts"
 "FR-ENG-007","Should","has tests","apps/web/lib/offline.test.ts e2e/tests/workbook.spec.ts"
 "FR-ENG-008","Could","see note","Not built. Optional"

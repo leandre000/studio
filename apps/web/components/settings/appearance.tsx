@@ -4,6 +4,7 @@ import type { Theme } from '@studio/shared';
 import { Button, GlassCard, Switch, useToast } from '@studio/ui';
 import { Moon, Sun } from 'lucide-react';
 import { ApiError, callApi } from '../../lib/api.ts';
+import { PULSE_HINT } from '../../lib/pulse.ts';
 import type { Session } from '../../lib/session.ts';
 import { usePortalSession } from '../portal-session.tsx';
 
@@ -40,10 +41,22 @@ export function Appearance() {
         <div className="border-line border-t py-2">
           <Switch
             label="Calm mode"
-            hint="Hides the writing ring, week streak, stars and achievements."
+            hint="Hides the writing ring, week streak, stars, achievements and Pulse."
             checked={appearance.calmMode}
             onCheckedChange={(calmMode) => {
               change({ calmMode });
+            }}
+          />
+        </div>
+      )}
+      {session.roles.includes('student') && (
+        <div className="border-line border-t py-2">
+          <Switch
+            label="Pulse"
+            hint={`${PULSE_HINT} Only in classes whose course lead has opened it.`}
+            checked={appearance.pulse}
+            onCheckedChange={(pulse) => {
+              change({ pulse });
             }}
           />
         </div>

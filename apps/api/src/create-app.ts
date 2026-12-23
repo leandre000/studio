@@ -37,6 +37,8 @@ import { ProfileController } from './identity/profile.controller.ts';
 import { UsersController } from './identity/users.controller.ts';
 import { HomeController } from './home/home.controller.ts';
 import { HomeService } from './home/home.service.ts';
+import { PulseController } from './home/pulse.controller.ts';
+import { PulseService } from './home/pulse.service.ts';
 import { HealthController } from './health.controller.ts';
 import { AnalyticsService } from './insight/analytics.service.ts';
 import { InsightController } from './insight/insight.controller.ts';
@@ -217,6 +219,7 @@ export async function createApp({
         ReportsController,
         NotificationsController,
         HomeController,
+        PulseController,
         InsightController,
         ...controllers,
       ],
@@ -245,6 +248,7 @@ export async function createApp({
         { provide: CoursesService, useValue: courses },
         { provide: BuilderService, useValue: new BuilderService(database) },
         { provide: HomeService, useValue: new HomeService(database, courses) },
+        { provide: PulseService, useValue: new PulseService(database) },
         { provide: StudentsService, useValue: new StudentsService(database) },
         { provide: AnalyticsService, useValue: new AnalyticsService(database) },
         { provide: EvidenceService, useValue: evidence },

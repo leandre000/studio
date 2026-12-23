@@ -14,6 +14,8 @@ const profile = z.strictObject({
   calmMode: z.boolean().optional(),
   reduceEffects: z.boolean().optional(),
   dataSaver: z.boolean().optional(),
+  /** Pulse shows a student's verified outcomes to their cohort only after this. */
+  pulse: z.boolean().optional(),
   weeklyGoalWords: z.int().min(100).max(20_000).optional(),
 });
 
@@ -34,7 +36,7 @@ export class ProfileController {
     body: profile,
   })
   async change(@Req() request: Request): Promise<void> {
-    const { fullName, theme, calmMode, reduceEffects, dataSaver, weeklyGoalWords } = inputOf(
+    const { fullName, theme, calmMode, reduceEffects, dataSaver, pulse, weeklyGoalWords } = inputOf(
       request,
       'body',
       profile,
@@ -60,6 +62,7 @@ export class ProfileController {
         ...(calmMode !== undefined && { calm_mode: calmMode }),
         ...(reduceEffects !== undefined && { reduce_effects: reduceEffects }),
         ...(dataSaver !== undefined && { data_saver: dataSaver }),
+        ...(pulse !== undefined && { pulse_opt_in: pulse }),
         ...(weeklyGoalWords !== undefined && { weekly_goal_words: weeklyGoalWords }),
       };
       if (Object.keys(preferences).length === 0) return;

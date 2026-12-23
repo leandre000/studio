@@ -61,6 +61,8 @@ const ACTION_NAMES = new Map([
   ['cohorts.changed', 'Cohort changed'],
   ['cohorts.staff_changed', 'Staff of a cohort changed'],
   ['cohorts.student_placed', 'Student put on courses'],
+  ['pulse.opened', 'Pulse opened for a cohort'],
+  ['pulse.closed', 'Pulse closed for a cohort'],
   ['review.verified', 'Evidence verified'],
   ['review.revision_requested', 'Change asked for'],
   ['review.assigned', 'Review assigned'],

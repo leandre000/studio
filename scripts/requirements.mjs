@@ -10,7 +10,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 const WITHOUT_TEST = {
   'FR-AUTH-010': 'Not in this release (OI-05)',
   'FR-WBK-011': 'Not in this release (OI-04)',
-  'FR-ENG-005': 'Not built. Optional, docs/decisions.md',
   'FR-ENG-008': 'Not built. Optional',
   'FR-ANL-007': 'Not built. Optional',
   'FR-LIV-011': 'Not built. Optional',

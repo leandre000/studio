@@ -68,6 +68,7 @@ beforeAll(async () => {
 afterAll(() => api.close());
 beforeEach(async () => {
   for (const table of [
+    'review_items',
     'evidence_links',
     'artifact_versions',
     'artifacts',
@@ -251,6 +252,30 @@ describe('[FR-ENG-002] achievements', () => {
       'field_photographer',
       'data_wrangler',
     ]);
+  });
+
+  it('counts rounds of changes, once the answer to them is verified', async () => {
+    await join('RES 202');
+    await addEvidence('1.1', 'verified');
+    await sql(
+      `INSERT INTO artifact_versions
+              (id, artifact_id, version_no, file_name, file_type, size_bytes, storage_key, state, sha256)
+       SELECT gen_random_uuid(), id, n, 'a.pdf', 'pdf', 3, id || '/' || n, 'ready', '1'
+         FROM artifacts, generate_series(1, 6) n`,
+    );
+    const askForChanges = (from: number, to: number) =>
+      sql(
+        `INSERT INTO review_items (id, enrollment_id, artifact_id, version_no, first_response_at,
+                                   decided_at, decided_by, decision)
+         SELECT gen_random_uuid(), enrollment_id, id, n, now(), now(), $1, 'revision_requested'
+           FROM artifacts, generate_series($2::int, $3::int) n`,
+        [student, from, to],
+      );
+    await askForChanges(1, 5);
+    // The version that was verified is the first one, so nothing was answered.
+    expect(await earned()).toEqual(['first_verified_outcome']);
+    await sql('UPDATE artifacts SET current_version = 6, verified_version = 6');
+    expect(await earned()).toEqual(['first_verified_outcome', 'revision_champion']);
   });
 });
 

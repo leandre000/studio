@@ -1,7 +1,7 @@
 /** What the audit log can be filtered by, and how the actions of each group begin. */
 export const AUDIT_GROUPS = {
   sign_in: ['auth.'],
-  people: ['user.', 'users.', 'cohorts.'],
+  people: ['user.', 'users.', 'cohorts.', 'pulse.'],
   reviews: ['review.', 'peer_review.', 'workbook.'],
   courses: ['course.', 'resource.', 'learning.'],
   publishing: ['publication.', 'portfolio.', 'report.'],
