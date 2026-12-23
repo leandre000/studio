@@ -19,6 +19,13 @@ const CUT_OFF_COPY = 'Cache API operation failed: Context is stopped';
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
     async ({ page, browser }, use, info) => {
+      // The browser's own message does not say which element it refused.
+      await page.addInitScript(() => {
+        addEventListener('securitypolicyviolation', ({ target, blockedURI, sourceFile }) => {
+          const what = target instanceof Element ? target.outerHTML.slice(0, 300) : 'the page';
+          console.error(`Content Security Policy: ${blockedURI} ${sourceFile} ${what}`);
+        });
+      });
       page.on('console', (message) => {
         expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
       });
