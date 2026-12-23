@@ -87,6 +87,15 @@ describe('[FR-NTF-001] sending email', () => {
     expect(email?.html).toContain('Aline &lt;b&gt;Uwase');
   });
 
+  it('sends nothing to the made-up people of the test site', async () => {
+    await start({});
+    await invite('student1@demo.invalid');
+    await vi.waitFor(async () => {
+      expect(await outbox()).toMatchObject([{ status: 'sent', payload_enc: null }]);
+    });
+    expect(sent).toEqual([]);
+  });
+
   it('tries again later when the service refuses, without logging the address', async () => {
     await start({});
     answer = () => Response.json({ name: 'validation_error', message: 'new@…' }, { status: 403 });

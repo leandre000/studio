@@ -26,8 +26,11 @@ export async function migrate(
   return applied.map((migration) => migration.name);
 }
 
-/** `reference` runs in every environment. Demo and sandbox data come in later phases. */
-export async function runSeed(databaseUrl: string, name: 'reference' | 'demo'): Promise<void> {
+/** `reference` runs in every environment, and the demo ones never in production. */
+export async function runSeed(
+  databaseUrl: string,
+  name: 'reference' | 'demo' | 'demo-people',
+): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- `name` is a fixed list
   const sql = await readFile(new URL(`../seeds/${name}.sql`, import.meta.url), 'utf8');
   const client = new Client({ connectionString: databaseUrl });
