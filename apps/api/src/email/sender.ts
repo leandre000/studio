@@ -8,6 +8,8 @@ import type { SecretBox } from '../secret-box.ts';
 import { writeEmail } from './templates.ts';
 
 const SEND_URL = 'https://api.resend.com/emails';
+/** No such address can exist (RFC 2606). The made-up people of the test site have one. */
+const NOWHERE = '.invalid';
 const SEND_WAIT_MS = 10_000;
 const MAX_ATTEMPTS = 6;
 /** Longer than sending can take, so that nobody else sends an email that is on its way. */
@@ -83,6 +85,8 @@ export class EmailSender extends JobLoop {
     const { box, fetcher, apiKey, from } = this.#parts;
     try {
       const data = JSON.parse(box.open(payload_enc, id)) as EmailTemplates[typeof template];
+      const to = 'to' in data ? data.to : email;
+      if (to.endsWith(NOWHERE)) return null;
       const response = await fetcher(SEND_URL, {
         method: 'POST',
         headers: {
@@ -93,7 +97,7 @@ export class EmailSender extends JobLoop {
         },
         body: JSON.stringify({
           from,
-          to: 'to' in data ? data.to : email,
+          to,
           ...writeEmail(template, full_name, data),
         }),
         signal: AbortSignal.timeout(SEND_WAIT_MS),

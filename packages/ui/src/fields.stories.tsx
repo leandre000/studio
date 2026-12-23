@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 import { Checkbox, Switch } from './choice.tsx';
-import { Input } from './input.tsx';
+import { Input, Textarea } from './input.tsx';
 import { Select } from './select.tsx';
 
 const meta = {
@@ -25,6 +25,16 @@ const provinces = [
   { value: 'west', label: 'Western Province' },
 ];
 const onChange = fn();
+
+export const TextareaStates: Story = {
+  render: () => (
+    <>
+      <Textarea label="Note to Eric" defaultValue="The scale bar makes this easy to check." />
+      <Textarea label="Your answer" placeholder="Write a reply" error="Write something first" />
+      <Textarea label="Note" disabledReason="Somebody has already decided about this." />
+    </>
+  ),
+};
 
 export const InputStates: Story = {
   render: () => (

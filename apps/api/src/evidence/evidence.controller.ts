@@ -85,7 +85,7 @@ const list = z.strictObject({
   testDataOnly: z.boolean(),
   artifacts: z.array(artifact),
 });
-const detail = artifact.extend({ mine: z.boolean(), versions: z.array(version) });
+export const artifactDetail = artifact.extend({ mine: z.boolean(), versions: z.array(version) });
 
 const coverageQuery = z.strictObject({ course: z.enum(COURSE_CODES) });
 const coverage = z.strictObject({
@@ -107,7 +107,7 @@ export type NewFile = z.infer<typeof file>;
 export type Upload = z.infer<typeof upload>;
 export type ArtifactVersion = z.infer<typeof version>;
 export type Artifact = z.infer<typeof artifact>;
-export type ArtifactDetail = z.infer<typeof detail>;
+export type ArtifactDetail = z.infer<typeof artifactDetail>;
 export type EvidenceList = z.infer<typeof list>;
 export type Coverage = z.infer<typeof coverage>;
 
@@ -152,7 +152,7 @@ export class EvidenceController {
     summary: 'One piece of evidence and all its versions, for its owner and their staff',
     access: 'signed-in',
     params: artifactId,
-    response: detail,
+    response: artifactDetail,
     errors: ['NOT_FOUND'],
   })
   async read(@Req() request: Request): Promise<ArtifactDetail> {

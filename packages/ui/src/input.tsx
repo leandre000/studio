@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useState, type InputHTMLAttributes, type Ref } from 'react';
+import { useState, type InputHTMLAttributes, type Ref, type TextareaHTMLAttributes } from 'react';
 import { Field, type FieldText } from './field.tsx';
 
 type NativeProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'disabled' | 'id' | 'className'>;
@@ -37,6 +37,32 @@ export function Input({ label, hint, error, disabledReason, type = 'text', ...re
             </button>
           )}
         </span>
+      )}
+    </Field>
+  );
+}
+
+export interface TextareaProps
+  extends
+    Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'disabled' | 'id' | 'className'>,
+    FieldText {
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** For a few sentences. It grows with the text, and can be made larger by hand. */
+export function Textarea({ label, hint, error, disabledReason, rows = 3, ...rest }: TextareaProps) {
+  const isDisabled = disabledReason !== undefined;
+  return (
+    <Field label={label} hint={hint} error={error} disabledReason={disabledReason}>
+      {(ids) => (
+        <textarea
+          {...rest}
+          {...ids}
+          rows={rows}
+          className="s-input s-textarea"
+          readOnly={isDisabled || rest.readOnly}
+          aria-disabled={isDisabled || undefined}
+        />
       )}
     </Field>
   );

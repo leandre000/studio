@@ -198,3 +198,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **A teaching file belongs to a module for now.** The columns for live sessions and staff lessons come together with those parts.
 
 **PDF files open in the studio, everything else is saved.** That is what the documents ask for while there is no conversion. The PDF reader (pdf.js, Apache-2.0) is served from our own site and loads only when somebody opens a file. Where storage allows it, it fetches just the pages that are looked at.
+
+**A review shows the newest file.** When a student replaces a file that is waiting, the review moves to the new version once it has passed its check, and the student does not lose their place. A reviewer who still has the older one open is told so, and nothing is decided.
+
+**The first answer stops the clock, and only a decision takes work out of the queue.** Feedback without a decision counts as an answer (FR-REV-006). The time left is counted against 24 hours, and turns orange after 80% of it. Both numbers are provisional.
+
+**Work that comes back goes to the reviewer who had it.** The course lead can still give it to somebody else. A course lead gives out reviews in their own cohorts, and an administrator in all of them. The reviewer can be from another cohort, and then sees that one piece of work and the student's name.
+
+**The single-letter shortcuts in the queue can be turned off.** WCAG 2.1.4 asks for this, because speech input can press letters by accident. The choice stays on the device.
+
+**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, comments beside the text of a workbook, and a mark for unread feedback come later in Phase 2.
+
+**The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.

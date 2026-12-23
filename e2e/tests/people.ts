@@ -24,8 +24,8 @@ const newPerson = (fullName: string): Person => {
 };
 
 /** Someone who already has an account. */
-export async function addPerson(role: Role): Promise<Person> {
-  const person = newPerson('Aline Uwase');
+export async function addPerson(role: Role, fullName = 'Aline Uwase'): Promise<Person> {
+  const person = newPerson(fullName);
   await database.query(
     `INSERT INTO users (id, email, full_name, password_hash, status) VALUES ($1, $2, $3, $4, 'active')`,
     [person.id, person.email, person.fullName, await hashPassword(PASSWORD)],
@@ -44,7 +44,15 @@ export async function joinCourse(person: Person, code: CourseCode): Promise<void
   );
 }
 
-/** What a reviewer decides about all of a student's evidence, until they can do it themselves. */
+/** Gives a member of staff the demo cohort. */
+export async function joinStaff(person: Person, role: 'reviewer' | 'course_lead'): Promise<void> {
+  await database.query(
+    'INSERT INTO staff_cohorts (staff_id, cohort_id, role) SELECT $1, id, $2 FROM cohorts',
+    [person.id, role],
+  );
+}
+
+/** Verifies all of a student's evidence at once, for tests that are not about reviewing. */
 export async function decideOn(person: Person, status: 'verified'): Promise<void> {
   await database.query(
     'UPDATE artifacts SET status = $2, verified_version = current_version WHERE owner_id = $1',

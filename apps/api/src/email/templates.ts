@@ -68,6 +68,26 @@ const CONTENT: { [T in keyof EmailTemplates]: (data: EmailTemplates[T]) => Conte
     subject: 'Two-step sign-in is off',
     paragraphs: [`Two-step sign-in was turned off for your account on ${when(at)}.`, NOT_YOU],
   }),
+  evidence_verified: ({ title, link }) => ({
+    subject: 'Your evidence was verified',
+    paragraphs: [`“${title}” is verified. It now counts for its outcomes.`],
+    button: { label: 'Read the feedback', link },
+  }),
+  revision_requested: ({ title, link }) => ({
+    subject: 'One change to make',
+    paragraphs: [`Your reviewer asks for a change to “${title}”. Then you can send it again.`],
+    button: { label: 'See what to change', link },
+  }),
+  new_feedback: ({ title, link }) => ({
+    subject: 'New feedback for you',
+    paragraphs: [`There is a new message about “${title}”.`],
+    button: { label: 'Read it', link },
+  }),
+  review_assigned: ({ title, link }) => ({
+    subject: 'A review for you',
+    paragraphs: [`“${title}” is waiting for your review.`],
+    button: { label: 'Open the review', link },
+  }),
 };
 
 const escape = (text: string): string =>

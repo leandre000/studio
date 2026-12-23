@@ -4,6 +4,7 @@ import type { ArtifactStatus } from '@studio/shared';
 import { Button, useToast } from '@studio/ui';
 import { Info, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { MainLink } from '../../../../components/form-parts.tsx';
 import { Waking } from '../../../../components/waking.tsx';
@@ -46,7 +47,7 @@ export function EvidenceBoard() {
   const [filter, setFilter] = useState<ArtifactStatus>();
   const [chosen, setChosen] = useState<File[]>([]);
   const [sending, setSending] = useState<ReadonlyMap<string, Sending>>(new Map());
-  const [openId, setOpenId] = useState<string>();
+  const [openId, setOpenId] = useState(useSearchParams().get('open'));
   const picker = useRef<HTMLInputElement>(null);
 
   const isSending = sending.size > 0;
@@ -226,7 +227,7 @@ export function EvidenceBoard() {
           }}
           onChanged={reload}
           onClose={() => {
-            setOpenId(undefined);
+            setOpenId(null);
           }}
         />
       )}

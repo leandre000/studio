@@ -57,7 +57,7 @@ export function NextStep({ action }: { action: NextAction }) {
               ? `Then Outcome ${action.outcomeCode} can go back to your reviewer.`
               : 'Then it can go back to your reviewer.'}
           </p>
-          <MainLink href="/studio/evidence">Open my evidence</MainLink>
+          <MainLink href="/studio/feedback">See what to change</MainLink>
         </>
       );
     case 'replace_file':

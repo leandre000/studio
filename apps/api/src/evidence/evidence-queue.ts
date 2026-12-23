@@ -50,9 +50,13 @@ export const evidenceQueue = (database: Database): FileQueue => ({
         .returning(['artifact_id', 'version_no'])
         .executeTakeFirstOrThrow();
       // An older version can finish after a newer one.
-      await trx
+      const changed = await trx
         .updateTable('artifacts')
-        .set({ status: 'draft', current_version: version.version_no })
+        .set({
+          // Work that waits for a reviewer keeps waiting, now with the newer file.
+          status: sql<string>`CASE status WHEN 'under_review' THEN status ELSE 'draft' END`,
+          current_version: version.version_no,
+        })
         .where('id', '=', version.artifact_id)
         .where((or) =>
           or.or([
@@ -60,6 +64,14 @@ export const evidenceQueue = (database: Database): FileQueue => ({
             or('current_version', '<', version.version_no),
           ]),
         )
+        .returning('id')
+        .executeTakeFirst();
+      if (!changed) return;
+      await trx
+        .updateTable('review_items')
+        .set({ version_no: version.version_no })
+        .where('artifact_id', '=', version.artifact_id)
+        .where('decided_at', 'is', null)
         .execute();
     }),
 
