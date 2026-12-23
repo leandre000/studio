@@ -40,14 +40,20 @@ export async function keepOnDevice(path: string, answer: unknown): Promise<void>
     // Safari also ends up here, late, when the page was left while it wrote. The next page has
     // then kept a copy of its own, which has to stay.
     await untilShown();
-    // An old copy would look like lost work, so rather none.
-    await cache?.delete(path);
+    // An old copy would look like lost work, so rather none. While a page is being left, Safari
+    // can refuse this too, before it says that the page is left.
+    await cache?.delete(path).catch(() => undefined);
   }
 }
 
 async function onDevice<T>(path: string): Promise<T | undefined> {
-  const found = await (await open())?.match(path);
-  return found && ((await found.json()) as T);
+  try {
+    const found = await (await open())?.match(path);
+    return found && ((await found.json()) as T);
+  } catch {
+    // It cannot be read, for example because the page is being left. That is the same as none.
+    return undefined;
+  }
 }
 
 export async function forgetOnDevice(): Promise<void> {
@@ -78,7 +84,9 @@ export async function changeOnDevice<T>(path: string, change: (kept: T) => T): P
 /** Everything kept whose path starts like this. */
 export async function allOnDevice<T>(start: string): Promise<T[]> {
   const cache = await open();
-  const paths = (await cache?.keys())?.map(({ url }) => new URL(url).pathname) ?? [];
+  // As in onDevice: what cannot be read counts as none.
+  const kept = (await cache?.keys().catch(() => undefined)) ?? [];
+  const paths = kept.map(({ url }) => new URL(url).pathname);
   const found = await Promise.all(
     paths.filter((path) => path.startsWith(start)).map((path) => onDevice<T>(path)),
   );

@@ -1,6 +1,5 @@
 import type { DB } from '@studio/db';
 import {
-  fileTypeOf,
   isPicture,
   type ArtifactStatus,
   type CourseCode,
@@ -27,17 +26,7 @@ import type {
   NewFile,
   Upload,
 } from './evidence.controller.ts';
-import type { MalwareScanner } from './scanner.ts';
-import type { FileStorage } from './storage.ts';
-
-interface Parts {
-  database: Database;
-  storage: FileStorage | undefined;
-  scanner: MalwareScanner | undefined;
-  testDataOnly: boolean;
-  /** Tells the job that checks files to look. */
-  checkFiles: () => void;
-}
+import type { Uploads } from './uploads.ts';
 
 const artifacts = (trx: Transaction<DB>) =>
   trx
@@ -100,19 +89,17 @@ const versionFrom = (row: VersionRow): ArtifactVersion => ({
   createdAt: new Date(row.created_at).toISOString(),
 });
 
-/** The name the student gave, with the ending of what the file is now. */
-const downloadName = (fileName: string, type: string) =>
-  `${fileName.replace(/\.[^.]*$/, '')}.${type}`;
-
 export class EvidenceService {
-  readonly #parts: Parts;
+  readonly #database: Database;
+  readonly #uploads: Uploads;
 
-  constructor(parts: Parts) {
-    this.#parts = parts;
+  constructor(database: Database, uploads: Uploads) {
+    this.#database = database;
+    this.#uploads = uploads;
   }
 
   async list(identity: Identity): Promise<EvidenceList> {
-    const found = await this.#parts.database.as(identity, (trx) =>
+    const found = await this.#database.as(identity, (trx) =>
       artifacts(trx)
         .where('a.owner_id', '=', identity.userId)
         .orderBy('a.created_at', 'desc')
@@ -121,17 +108,17 @@ export class EvidenceService {
     // The board asks again while a file is being checked. If the check was cut off, this
     // starts it again.
     if (found.some(({ versions }) => versions.some(({ state }) => state === 'checking'))) {
-      this.#parts.checkFiles();
+      this.#uploads.check();
     }
     return {
-      uploadsOpen: this.#storageForUploads() !== undefined,
-      testDataOnly: this.#parts.testDataOnly,
+      uploadsOpen: this.#uploads.areOpen,
+      testDataOnly: this.#uploads.testDataOnly,
       artifacts: await Promise.all(found.map((row) => this.#artifactFrom(row))),
     };
   }
 
   async read(identity: Identity, id: string): Promise<ArtifactDetail> {
-    const row = await this.#parts.database.as(identity, (trx) =>
+    const row = await this.#database.as(identity, (trx) =>
       artifacts(trx).where('a.id', '=', id).executeTakeFirst(),
     );
     if (!row) throw new Problem('NOT_FOUND');
@@ -143,11 +130,11 @@ export class EvidenceService {
   }
 
   async start(identity: Identity, { file, ...about }: NewArtifact): Promise<Upload> {
-    const storage = await this.#openForUploads();
-    const type = this.#acceptedType(file);
+    await this.#uploads.expectOpen();
+    const type = this.#uploads.typeOf(file.name);
     const id = newId();
     const key = `incoming/${newId()}`;
-    await this.#parts.database.as(identity, async (trx) => {
+    await this.#database.as(identity, async (trx) => {
       const enrollmentId = await this.#enrollmentFor(trx, identity, about.outcomeIds);
       await trx
         .insertInto('artifacts')
@@ -164,14 +151,14 @@ export class EvidenceService {
       await this.#link(trx, id, about.outcomeIds);
       await this.#addVersion(trx, id, 1, file, type, key);
     });
-    return { id, versionNo: 1, ...(await this.#linkFor(storage, key, file)) };
+    return { id, versionNo: 1, ...(await this.#uploads.linkFor(key, file.size)) };
   }
 
   async replace(identity: Identity, id: string, file: NewFile): Promise<Upload> {
-    const storage = await this.#openForUploads();
-    const type = this.#acceptedType(file);
+    await this.#uploads.expectOpen();
+    const type = this.#uploads.typeOf(file.name);
     const key = `incoming/${newId()}`;
-    const versionNo = await this.#parts.database.as(identity, async (trx) => {
+    const versionNo = await this.#database.as(identity, async (trx) => {
       await this.#own(trx, identity, id);
       const last = await trx
         .selectFrom('artifact_versions')
@@ -182,11 +169,11 @@ export class EvidenceService {
       await this.#addVersion(trx, id, next, file, type, key);
       return next;
     });
-    return { id, versionNo, ...(await this.#linkFor(storage, key, file)) };
+    return { id, versionNo, ...(await this.#uploads.linkFor(key, file.size)) };
   }
 
   async confirm(identity: Identity, id: string): Promise<void> {
-    await this.#parts.database.as(identity, async (trx) => {
+    await this.#database.as(identity, async (trx) => {
       await this.#own(trx, identity, id);
       await trx
         .updateTable('artifact_versions')
@@ -202,11 +189,11 @@ export class EvidenceService {
         )
         .execute();
     });
-    this.#parts.checkFiles();
+    this.#uploads.check();
   }
 
   async describe(identity: Identity, id: string, about: AboutArtifact): Promise<void> {
-    await this.#parts.database.as(identity, async (trx) => {
+    await this.#database.as(identity, async (trx) => {
       const { enrollment_id, verified_version } = await this.#own(trx, identity, id);
       const links = await trx
         .selectFrom('evidence_links')
@@ -248,7 +235,7 @@ export class EvidenceService {
   }
 
   async remove(identity: Identity, id: string): Promise<void> {
-    await this.#parts.database.as(identity, async (trx) => {
+    await this.#database.as(identity, async (trx) => {
       const { verified_version, status } = await this.#own(trx, identity, id);
       if (verified_version !== null) throw new Problem('ALREADY_VERIFIED_LOCKED');
       if (status === 'under_review') {
@@ -265,9 +252,7 @@ export class EvidenceService {
   }
 
   async download(identity: Identity, id: string, versionNo: number | undefined): Promise<string> {
-    const { storage } = this.#parts;
-    if (!storage) throw new Problem('FEATURE_DISABLED');
-    const version = await this.#parts.database.as(identity, (trx) =>
+    const version = await this.#database.as(identity, (trx) =>
       trx
         .selectFrom('artifact_versions as v')
         .innerJoin('artifacts as a', 'a.id', 'v.artifact_id')
@@ -279,14 +264,11 @@ export class EvidenceService {
         .executeTakeFirst(),
     );
     if (!version) throw new Problem('NOT_FOUND');
-    return storage.downloadLink(
-      version.storage_key,
-      downloadName(version.file_name, version.file_type),
-    );
+    return this.#uploads.downloadLink(version);
   }
 
   async coverage(identity: Identity, course: CourseCode): Promise<Coverage> {
-    const rows = await this.#parts.database.as(identity, (trx) =>
+    const rows = await this.#database.as(identity, (trx) =>
       trx
         .selectFrom('enrollments as e')
         .innerJoin('course_versions as cv', 'cv.id', 'e.course_version_id')
@@ -329,36 +311,6 @@ export class EvidenceService {
         state: row.verified > 0 ? 'verified' : row.evidence > 0 ? 'has_evidence' : 'empty',
       })),
     };
-  }
-
-  /** Uploads need a place for the files, and a scanner unless there is only test data. */
-  #storageForUploads(): FileStorage | undefined {
-    const { storage, scanner, testDataOnly } = this.#parts;
-    return scanner || testDataOnly ? storage : undefined;
-  }
-
-  async #openForUploads(): Promise<FileStorage> {
-    const storage = this.#storageForUploads();
-    const { scanner } = this.#parts;
-    if (!storage || (scanner && !(await scanner.answers()))) {
-      throw new Problem('FEATURE_DISABLED', {
-        detail: 'Files cannot be uploaded right now. Please try again later',
-      });
-    }
-    return storage;
-  }
-
-  #acceptedType({ name }: NewFile): FileType {
-    const type = fileTypeOf(name);
-    if (!type) {
-      throw new Problem('FILE_REJECTED', { detail: 'This type of file is not accepted' });
-    }
-    return type;
-  }
-
-  async #linkFor(storage: FileStorage, key: string, { size }: NewFile) {
-    const { url, expiresAt } = await storage.uploadLink(key, size);
-    return { url, expiresAt: expiresAt.toISOString() };
   }
 
   /** Evidence belongs to one course, so all its outcomes must be of one the person has joined. */
@@ -432,7 +384,7 @@ export class EvidenceService {
     const current = versions.find(({ version_no }) => version_no === row.current_version);
     if (!current) throw new Error('Evidence without its current version');
     const [newest] = versions;
-    const { storage } = this.#parts;
+    const { storage } = this.#uploads;
     const showsPicture =
       storage && current.state === 'ready' && isPicture(current.file_type as FileType);
     return {

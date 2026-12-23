@@ -305,12 +305,54 @@ export interface Settings {
   value: Json;
 }
 
+export interface Sources {
+  /**
+   * As in a bibliography: "Uwase, A.", or the whole name of an organisation.
+   */
+  authors: string[];
+  created_at: Generated<Timestamp>;
+  id: string;
+  owner_id: string;
+  published_in: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  url: string | null;
+  /**
+   * Empty when the source has no date.
+   */
+  year: number | null;
+}
+
 export interface StaffCohorts {
   assigned_by: string | null;
   cohort_id: string;
   created_at: Generated<Timestamp>;
   role: string;
   staff_id: string;
+}
+
+export interface TeachingResources {
+  check_attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  file_name: string;
+  file_type: string;
+  id: string;
+  kind: string;
+  module_id: string;
+  next_check_at: Generated<Timestamp>;
+  rejected_reason: string | null;
+  /**
+   * Empty when there was no malware scanner, which is only allowed with test data.
+   */
+  scanned_at: Timestamp | null;
+  sha256: Buffer | null;
+  size_bytes: Int8;
+  state: Generated<string>;
+  storage_key: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  uploader_id: string;
 }
 
 export interface UserPrefs {
@@ -435,7 +477,9 @@ export interface DB {
   service_principals: ServicePrincipals;
   sessions: Sessions;
   settings: Settings;
+  sources: Sources;
   staff_cohorts: StaffCohorts;
+  teaching_resources: TeachingResources;
   user_prefs: UserPrefs;
   user_roles: UserRoles;
   users: Users;

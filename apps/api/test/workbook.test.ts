@@ -30,6 +30,15 @@ const sql = (text: string, values: unknown[] = []) =>
   api.database.admin.query<{ id: string }>(text, values);
 const idIn = (response: { body: unknown }) => (response.body as { id: string }).id;
 
+const sources = (method: 'get' | 'post' | 'put' | 'delete', path = '', role: Role = 'student') => {
+  const agent = request(api.server);
+  return agent[method](`/api/v1/sources${path}`).set({
+    'x-test-role': role,
+    'x-csrf-token': TEST_CSRF,
+    origin: APP_ORIGIN,
+  });
+};
+
 beforeAll(async () => {
   api = await startTestApi();
   await runSeed(api.database.migratorUrl, 'reference');
@@ -210,5 +219,39 @@ describe('[FR-WBK-005] time spent writing', () => {
 
   it('is only counted by the student', async () => {
     await call('post', `/${workbook.id}/heartbeat`, 'reviewer').expect(403);
+  });
+});
+
+describe('[FR-WBK-008] sources to cite', () => {
+  const paper = {
+    authors: ['Uwase, A.', 'Habimana, J.'],
+    year: 2024,
+    title: 'Counting papyrus',
+    publishedIn: 'Journal of Wetlands',
+    url: 'https://journal.example/papyrus',
+  };
+
+  it('are added, corrected and removed', async () => {
+    const id = idIn(await sources('post').send(paper).expect(200));
+    expect((await sources('get').expect(200)).body).toEqual({ sources: [{ id, ...paper }] });
+    const undated = { ...paper, year: null, url: null };
+    await sources('put', `/${id}`).send(undated).expect(204);
+    expect((await sources('get')).body).toEqual({ sources: [{ id, ...undated }] });
+    await sources('delete', `/${id}`).expect(204);
+    await sources('delete', `/${id}`).expect(404);
+    await sources('put', `/${id}`).send(paper).expect(404);
+    expect((await sources('get')).body).toEqual({ sources: [] });
+  });
+
+  it('need an author, a title and a safe address', async () => {
+    for (const wrong of [{ authors: [] }, { title: ' ' }, { year: 24 }, { url: 'javascript:x' }]) {
+      await sources('post')
+        .send({ ...paper, ...wrong })
+        .expect(400);
+    }
+  });
+
+  it('are only for students', async () => {
+    await sources('get', '', 'reviewer').expect(403);
   });
 });

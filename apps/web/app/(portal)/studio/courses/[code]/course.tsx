@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormError } from '../../../../../components/form-parts.tsx';
 import { Picture } from '../../../../../components/picture.tsx';
+import { OpenResource } from '../../../../../components/teaching-file.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import {
   countOf,
@@ -18,6 +19,7 @@ import {
   type Module,
 } from '../../../../../lib/courses.ts';
 import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
+import { aboutFile, getResources, type Resource } from '../../../../../lib/resources.ts';
 import { openWorkbook } from '../../../../../lib/workbook.ts';
 
 const DAY = inKigali({ day: 'numeric' });
@@ -40,7 +42,39 @@ function WriteButton({ module }: { module: Module }) {
   );
 }
 
-function ModuleCard({ module, canWrite }: { module: Module; canWrite: boolean }) {
+/** Slides, handouts and data from the teachers (FR-EVD-012). */
+function ToReadAndUse({ files }: { files: Resource[] }) {
+  if (files.length === 0) return null;
+  return (
+    <section className="mt-4 flex flex-col gap-2">
+      <h3 className="font-bold">To read and use</h3>
+      <ul className="flex flex-col gap-2">
+        {files.map((file) => (
+          <li
+            key={file.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-(--disc) p-4"
+          >
+            <span className="flex min-w-0 flex-1 basis-[180px] flex-col">
+              <span className="font-bold break-words">{file.title}</span>
+              <span className="s-small s-muted">{aboutFile(file)}</span>
+            </span>
+            <OpenResource resource={file} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ModuleCard({
+  module,
+  files,
+  canWrite,
+}: {
+  module: Module;
+  files: Resource[];
+  canWrite: boolean;
+}) {
   return (
     <details open className="s-card s-card--flat group p-5">
       <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-4">
@@ -79,6 +113,7 @@ function ModuleCard({ module, canWrite }: { module: Module; canWrite: boolean })
           </li>
         ))}
       </ul>
+      <ToReadAndUse files={files} />
       {canWrite && <WriteButton module={module} />}
     </details>
   );
@@ -140,6 +175,8 @@ function Before({ courses }: { courses: CourseDetail['prerequisites'] }) {
 
 export function Course({ code }: { code: CourseCode }) {
   const { data: course, error } = useLoaded(getCourse, code);
+  // The page works without them, so it does not wait.
+  const { data: shared } = useLoaded(getResources, code);
   if (!course) return <Waking error={error} />;
   return (
     <div className="flex flex-col gap-7 p-4 pb-12 md:pl-6">
@@ -162,7 +199,12 @@ export function Course({ code }: { code: CourseCode }) {
       <div className="flex flex-wrap items-start gap-7">
         <div className="flex min-w-0 flex-[999_1_min(480px,100%)] flex-col gap-5">
           {course.modules.map((module) => (
-            <ModuleCard key={module.id} module={module} canWrite={course.enrolled} />
+            <ModuleCard
+              key={module.id}
+              module={module}
+              files={shared?.resources.filter(({ moduleId }) => moduleId === module.id) ?? []}
+              canWrite={course.enrolled}
+            />
           ))}
           {course.modules.length === 0 && (
             <GlassCard className="flex flex-col gap-2 p-6">

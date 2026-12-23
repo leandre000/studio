@@ -1,11 +1,11 @@
-import type { Maturity } from '@studio/shared';
+import type { CourseCode, Maturity } from '@studio/shared';
 import { callApi } from './api.ts';
 import { allOnDevice, changeOnDevice, getOrKept, keepOnDevice } from './offline.ts';
 
 export interface WorkbookSummary {
   id: string;
   title: string;
-  courseCode: string;
+  courseCode: CourseCode;
   wordTarget: number | null;
   wordCount: number;
   activeSeconds: number;

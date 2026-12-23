@@ -114,6 +114,18 @@ beforeAll(async () => {
   await db.admin.query(`INSERT INTO achievements VALUES ($1, 'first_500_words')`, [
     people.aline.id,
   ]);
+  await db.admin.query(
+    `INSERT INTO sources (id, owner_id, authors, title) VALUES ($1, $1, '{"Keza, D."}', 'Wetlands')`,
+    [people.aline.id],
+  );
+  // A reviewer gave the module one file that is ready, and one that is still on its way.
+  await db.admin.query(
+    `INSERT INTO teaching_resources (id, uploader_id, module_id, title, kind, file_name, file_type,
+                                     size_bytes, storage_key, state, sha256)
+     VALUES ($1, $1, $2, 'Slides', 'slides', 'a.pdf', 'pdf', 1, 'a', 'ready', ''),
+            ($2, $1, $2, 'Later', 'slides', 'b.pdf', 'pdf', 1, 'b', 'uploading', NULL)`,
+    [people.reviewerA.id, id(201)],
+  );
   await db.admin.query(`INSERT INTO celebrations VALUES ($1, 'achievement:first_500_words')`, [
     people.aline.id,
   ]);
@@ -192,6 +204,7 @@ describe('every table', () => {
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
     schema_migrations: '-',
+    sources: { aline: 1 },
     service_principals: { admin: 1 },
     sessions: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     settings: {
@@ -204,6 +217,8 @@ describe('every table', () => {
       unassigned: 10,
     },
     staff_cohorts: { reviewerA: 1, leadB: 1, admin: 2 },
+    // Not for people outside the course, such as funders (FR-EVD-012).
+    teaching_resources: { aline: 1, eric: 1, reviewerA: 2, leadB: 1, admin: 2, unassigned: 1 },
     user_prefs: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 1, funder: 1, unassigned: 1 },
     user_roles: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     users: { aline: 1, eric: 1, reviewerA: 2, leadB: 2, admin: 7, funder: 1, unassigned: 1 },
@@ -392,6 +407,33 @@ describe('writing', () => {
     );
     await expect(asPerson('eric', run('DELETE FROM artifacts'))).rejects.toThrow(denied);
     await expect(asPerson('eric', run('DELETE FROM artifact_versions'))).rejects.toThrow(denied);
+  });
+
+  it('[FR-EVD-012] lets staff add teaching files and take their own away, and students only read', async () => {
+    const add = (module: string, state = 'uploading') =>
+      `INSERT INTO teaching_resources (id, uploader_id, module_id, title, kind, file_name, file_type,
+                                       size_bytes, storage_key, state, sha256)
+       VALUES (gen_random_uuid(), app_user_id(), '${module}', 'More', 'handout', 'c.pdf', 'pdf', 1,
+               'c', '${state}', ${state === 'ready' ? `''` : 'NULL'})`;
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    for (const name of ['reviewerA', 'leadB', 'unassigned', 'admin'] as const) {
+      expect((await asPerson(name, run(add(id(201))))).rowCount, name).toBe(1);
+      await expect(asPerson(name, run(add(id(201), 'ready'))), name).rejects.toThrow(denied);
+    }
+    for (const name of ['aline', 'funder'] as const) {
+      await expect(asPerson(name, run(add(id(201)))), name).rejects.toThrow(denied);
+    }
+    for (const name of names) {
+      const { rowCount } = await asPerson(
+        name,
+        run('UPDATE teaching_resources SET deleted_at = now()'),
+      );
+      expect(rowCount, name).toBe(name === 'reviewerA' || name === 'admin' ? 2 : 0);
+    }
+    for (const change of [`state = 'ready', sha256 = ''`, `storage_key = 'x'`, 'size_bytes = 2']) {
+      const set = run(`UPDATE teaching_resources SET ${change} WHERE state = 'uploading'`);
+      await expect(asPerson('reviewerA', set), change).rejects.toThrow(/only the check decides/);
+    }
   });
 
   it('lets people revoke only their own sessions', async () => {

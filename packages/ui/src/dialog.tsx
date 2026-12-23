@@ -11,19 +11,29 @@ export interface DialogProps {
   title: string;
   /** What this is about, or what will happen. */
   description: string;
+  /** Room for something to look at, such as slides. */
+  wide?: boolean;
   children?: ReactNode;
   /** The main action first, then the way out. Wrap a button in `DialogClose` to close on press. */
   actions: ReactNode;
 }
 
 /** A sheet from the bottom on phones, and a centred window on larger screens. */
-export function Dialog({ trigger, title, description, children, actions, ...rest }: DialogProps) {
+export function Dialog({
+  trigger,
+  title,
+  description,
+  wide,
+  children,
+  actions,
+  ...rest
+}: DialogProps) {
   return (
     <Radix.Root {...rest}>
       {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
       <Radix.Portal>
         <Radix.Overlay className="s-scrim" />
-        <Radix.Content className="s-dialog">
+        <Radix.Content className="s-dialog" data-wide={wide || undefined}>
           <Radix.Title className="s-dialog__title s-h2">{title}</Radix.Title>
           <Radix.Description className="s-dialog__text">{description}</Radix.Description>
           {children}

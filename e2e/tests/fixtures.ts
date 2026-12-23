@@ -9,6 +9,12 @@ export { expect };
  */
 const CUT_OFF_REQUEST = /^\/localhost:3443\/\S+ due to access control checks\.$/;
 
+/**
+ * WebKit writes this line itself when a page is left while it reads or keeps a copy, also when
+ * the page handles the failure. One that nobody handles has the name "Unhandled Promise Rejection".
+ */
+const CUT_OFF_COPY = 'Cache API operation failed: Context is stopped';
+
 /** Every test also fails on a script error, or on anything the security policy blocks. */
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
@@ -17,8 +23,9 @@ export const test = base.extend<{ quiet: undefined }>({
         expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
       });
       page.on('pageerror', (error) => {
-        if (CUT_OFF_REQUEST.test(error.message)) return;
-        expect.soft(error.message).toBe('');
+        const whole = `${error.name}: ${error.message}`;
+        if (CUT_OFF_REQUEST.test(error.message) || whole === CUT_OFF_COPY) return;
+        expect.soft(whole).toBe('');
       });
       await use(undefined);
     },

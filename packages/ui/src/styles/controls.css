@@ -442,6 +442,9 @@
   box-shadow: 0 5px 0 var(--depth-edge);
   animation: s-rise-in var(--dur-base) var(--ease-out);
 }
+.s-dialog[data-wide] {
+  width: min(1040px, calc(100vw - 32px));
+}
 .s-dialog:focus {
   outline: none;
 }
@@ -465,7 +468,8 @@
 }
 @media (width < 640px) {
   /* A sheet that rises from the bottom, in reach of the thumb. */
-  .s-dialog {
+  .s-dialog,
+  .s-dialog[data-wide] {
     inset: auto 0 0;
     width: 100%;
     margin: 0;

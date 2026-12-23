@@ -58,7 +58,7 @@ export async function startLocalStorage(origin: string): Promise<LocalStorage> {
       const url = new URL(request.url ?? '/', `http://${request.headers.host ?? ''}`);
       response.setHeader('Access-Control-Allow-Origin', origin);
       if (request.method === 'OPTIONS') {
-        response.setHeader('Access-Control-Allow-Methods', 'PUT');
+        response.setHeader('Access-Control-Allow-Methods', 'PUT, GET');
         response.setHeader('Access-Control-Allow-Headers', 'content-type');
         return response.writeHead(204).end();
       }

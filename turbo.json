@@ -4,7 +4,14 @@
     "build": {
       "dependsOn": ["^build"],
       "env": ["API_ORIGIN"],
-      "outputs": ["dist/**", "storybook-static/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        "dist/**",
+        "public/pdf/**",
+        "storybook-static/**",
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]

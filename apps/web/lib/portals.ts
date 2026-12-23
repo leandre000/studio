@@ -3,6 +3,7 @@ import {
   ChartColumn,
   Download,
   FileCheck,
+  FolderOpen,
   Gauge,
   GraduationCap,
   House,
@@ -152,6 +153,16 @@ const STAFF: Portal = {
           icon: Layers,
           needs: 'course.edit',
           empty: ['The course builder is on its way', 'You will edit courses and rubrics here.'],
+        },
+        {
+          href: '/ops/resources',
+          label: 'Teaching files',
+          icon: FolderOpen,
+          needs: 'resource.manage',
+          empty: [
+            'No files yet',
+            'Add slides, a handout or data, and students find it with the module.',
+          ],
         },
         {
           href: '/ops/publications',

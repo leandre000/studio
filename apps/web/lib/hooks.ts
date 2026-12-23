@@ -68,6 +68,31 @@ export function useLoaded<T>(
   return { data: current?.data, error: current?.error };
 }
 
+const LOOK_AGAIN_MS = 2_000;
+
+/**
+ * What the API has, read again on request and while something in it is still going on. What was
+ * there stays on screen meanwhile. Both functions have to stay the same between renders.
+ */
+export function useWatched<T>(load: () => Promise<T>, isWaiting: (data: T) => boolean) {
+  const [round, setRound] = useState(0);
+  const { data, error } = useLoaded(load, String(round));
+  const [last, setLast] = useState<T>();
+  if (data !== undefined && data !== last) setLast(data);
+  const reload = useCallback(() => {
+    setRound((before) => before + 1);
+  }, []);
+  const waits = data !== undefined && isWaiting(data);
+  useEffect(() => {
+    if (!waits && !(error && last !== undefined)) return;
+    const timer = setTimeout(reload, LOOK_AGAIN_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [waits, error, last, reload, round]);
+  return { data: data ?? last, error: last === undefined ? error : undefined, reload };
+}
+
 const isNextStep = (session: Session, here: string) => nextPage(session) === here;
 
 /** The session, on pages that need one. Sends people elsewhere if they do not belong here. */

@@ -55,6 +55,19 @@ describe('[FR-WBK-012] [NFR-SEC-003] text from students', () => {
     }
   });
 
+  it('[FR-WBK-007] marks evidence and citations, and shows no other picture', () => {
+    const id = '00000000-0000-7000-8000-000000000001';
+    const rel = 'rel="noopener noreferrer nofollow"';
+    expect(safeHtml(`![Quadrat 7](evidence:${id})`)).toContain(
+      `<a href="evidence:${id}" ${rel}></a>`,
+    );
+    expect(safeHtml(`[(Uwase, 2024)](cite:${id})`)).toContain(
+      `<a href="cite:${id}" ${rel}>(Uwase, 2024)</a>`,
+    );
+    expect(safeHtml('![x](https://elsewhere.example/x.png)')).not.toContain('elsewhere');
+    expect(safeHtml('![x](evidence:"onerror="alert(1))')).not.toMatch(/onerror|alert/);
+  });
+
   it('[FR-WBK-004] counts words, not markup', () => {
     const words = (markdown: string) => countWords(textOf(safeHtml(markdown)));
     expect(words('# Plots\n\nTen **quad**rats\n\n- one\n- two')).toBe(5);

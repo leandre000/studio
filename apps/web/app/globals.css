@@ -667,6 +667,27 @@
   font-family: var(--font-mono);
   font-size: 16px;
 }
+.citation {
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--glass-strong);
+  color: var(--link);
+}
+.writing-evidence {
+  overflow: hidden;
+  padding: 14px 18px;
+  cursor: grab;
+}
+.writing-evidence img {
+  width: calc(100% + 36px);
+  max-width: none;
+  max-height: 480px;
+  margin: -14px -18px 14px;
+  object-fit: cover;
+}
+.writing .ProseMirror-selectednode {
+  outline: 2px solid var(--focus);
+}
 .writing .tableWrapper {
   overflow-x: auto;
 }

@@ -9,8 +9,9 @@ import {
   type Rejection,
   type VersionState,
 } from '@studio/shared';
-import { ApiError, callApi } from './api.ts';
+import { callApi } from './api.ts';
 import { countOf } from './courses.ts';
+import { putFile, type Slot } from './files.ts';
 
 export interface EvidenceVersion {
   versionNo: number;
@@ -68,6 +69,24 @@ export interface EvidenceDetails {
 
 export const getBoard = () => callApi<Board>('GET', '/artifacts');
 
+const FRESH_MS = 5 * 60_000;
+let recent: { at: number; board: Promise<Board> } | undefined;
+/** The board for several places at once. Links to its pictures expire, so not for long. */
+export function getBoardSoon(): Promise<Board> {
+  if (!recent || Date.now() - recent.at > FRESH_MS) {
+    const board = getBoard();
+    recent = { at: Date.now(), board };
+    board.catch(() => {
+      recent = undefined;
+    });
+  }
+  return recent.board;
+}
+/** Something was added since. */
+export const forgetBoard = (): void => {
+  recent = undefined;
+};
+
 export const getCoverage = (course: string) =>
   callApi<{ outcomes: CoveredOutcome[] }>(
     'GET',
@@ -90,10 +109,6 @@ export async function downloadEvidence(id: string, versionNo: number): Promise<v
   location.assign(url);
 }
 
-interface Slot {
-  id: string;
-  url: string;
-}
 const about = (file: File) => ({ name: file.name, size: file.size });
 
 export const startEvidence = (file: File, details: EvidenceDetails, keepLocation: boolean) =>
@@ -102,39 +117,26 @@ export const startEvidence = (file: File, details: EvidenceDetails, keepLocation
 export const startReplacement = (id: string, file: File) =>
   callApi<Slot>('PUT', `/artifacts/${id}`, { file: about(file) });
 
-/** Sends the file straight to storage, then asks for it to be checked. */
-export async function sendFile(
-  { id, url }: Slot,
+export async function sendEvidence(
+  slot: Slot,
   file: File,
   onProgress: (sent: number) => void,
 ): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    // `fetch` cannot say how much has been sent.
-    const request = new XMLHttpRequest();
-    request.upload.onprogress = ({ loaded }) => {
-      onProgress(loaded);
-    };
-    request.onload = () => {
-      if (request.status < 300) resolve();
-      else reject(new ApiError());
-    };
-    request.onerror = () => {
-      reject(new ApiError());
-    };
-    request.open('PUT', url);
-    // Without a type, or the browser would add one that is not part of the signed link.
-    request.send(new Blob([file]));
-  });
-  await callApi('POST', `/artifacts/${id}/confirm`);
+  await putFile(slot, file, onProgress);
+  await callApi('POST', `/artifacts/${slot.id}/confirm`);
 }
 
+const MEGABYTE = 1024 * 1024;
+
 /** Says at once what the API would refuse. */
-export function problemWith(file: File): string | undefined {
+export function problemWith(file: File, maxMegabytes = MAX_EVIDENCE_BYTES / MEGABYTE) {
   if (!fileTypeOf(file.name)) {
     return `${file.name} is a type of file we cannot take. Photos, CSV, Excel, R, PDF, Word, PowerPoint, text and ZIP files are fine.`;
   }
   if (file.size === 0) return `${file.name} is empty.`;
-  if (file.size > MAX_EVIDENCE_BYTES) return `${file.name} is larger than 25 MB.`;
+  if (file.size > maxMegabytes * MEGABYTE) {
+    return `${file.name} is larger than ${maxMegabytes} MB.`;
+  }
   return undefined;
 }
 
@@ -155,7 +157,7 @@ export const REJECTED: Record<Rejection, string> = {
   check_failed: 'We could not check the file. Send it again.',
 };
 
-const KINDS: Record<FileType, string> = {
+export const KINDS: Record<FileType, string> = {
   csv: 'Data',
   xlsx: 'Spreadsheet',
   r: 'R script',
@@ -186,4 +188,4 @@ export function captionOf(evidence: Evidence): string {
   return `${kind}${day}. ${supports}${hasLocation ? ' Location kept by your choice.' : ''}`;
 }
 
-export const megabytes = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
+export const megabytes = (bytes: number): string => (bytes / MEGABYTE).toFixed(1);
