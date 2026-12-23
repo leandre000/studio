@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const page = new EventTarget();
-const cache = { put: vi.fn(), delete: vi.fn() };
+const cache = { put: vi.fn(), delete: vi.fn(), match: vi.fn() };
+const stopped = new TypeError('Context is stopped');
 
 beforeEach(() => {
   vi.resetModules();
   vi.stubGlobal('window', page);
   vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
   vi.stubGlobal('caches', { open: () => Promise.resolve(cache) });
-  cache.put.mockReset().mockRejectedValue(new TypeError('Context is stopped'));
+  cache.put.mockReset().mockRejectedValue(stopped);
   cache.delete.mockReset().mockResolvedValue(true);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -32,4 +33,14 @@ test('[FR-ENG-007] a page that was left does not remove the copy of the next pag
   page.dispatchEvent(new Event('pageshow'));
   await keeping;
   expect(cache.delete).toHaveBeenCalledWith('/auth/session');
+});
+
+test('[FR-ENG-007] a page that is being left says nothing about its copies', async () => {
+  const { getOrKept, keepOnDevice } = await import('./offline.ts');
+  cache.delete.mockRejectedValue(stopped);
+  await expect(keepOnDevice('/auth/session', {})).resolves.toBeUndefined();
+
+  cache.match.mockRejectedValue(stopped);
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Load failed')));
+  await expect(getOrKept('/auth/session')).rejects.toMatchObject({ code: 'UNREACHABLE' });
 });
