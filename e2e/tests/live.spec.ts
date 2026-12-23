@@ -152,6 +152,25 @@ test('[FR-LIV-004] [FR-LIV-008] a first name shows only with a yes, and the host
   await Promise.all([hostPage.context().close(), screen.context().close()]);
 });
 
+test('[FR-LIV-010] [NFR-REL-006] writing goes on and is saved while the live part fails', async ({
+  page,
+}) => {
+  const cohort = await addCohort();
+  const id = await addLiveSession(await addHost(cohort), cohort, EXERCISE);
+  await openAs(page, await addStudent(cohort), `/studio/live/${id}`);
+  await page.getByRole('button', { name: 'Start writing' }).click();
+  await answerOn(page).fill('Toss a coin.');
+  await page.route(`**/api/v1/live/sessions/${id}**`, (route) => route.abort());
+  const saved = page.waitForResponse(
+    (answer) =>
+      answer.url().includes('/sections/') &&
+      Boolean(answer.request().postData()?.includes('Then walk')),
+  );
+  await answerOn(page).fill('Toss a coin. Then walk ten steps.');
+  expect((await saved).status()).toBe(200);
+  await checkPage(page);
+});
+
 test('[J19] [FR-LIV-012] a code opens the class screen without signing in, until the host takes it back', async ({
   page,
   browser,

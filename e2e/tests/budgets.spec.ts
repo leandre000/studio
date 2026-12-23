@@ -122,7 +122,7 @@ test('the student home stays within its speed and size budgets', async () => {
   await expectWithinBudgets(HOME_SCRIPT_BYTES, expectStudentHome);
 });
 
-test('home with a course stays within its speed and size budgets', async () => {
+test('[NFR-PERF-001] [NFR-PERF-004] home with a course stays within its speed and size budgets', async () => {
   await expectWithinBudgets(HOME_SCRIPT_BYTES, async (page, student) => {
     await joinCourse(student, 'RES 202');
     await page.goto('/studio');
@@ -130,7 +130,7 @@ test('home with a course stays within its speed and size budgets', async () => {
   });
 });
 
-test('the writing page stays within its speed and size budgets', async () => {
+test('[NFR-PERF-001] the writing page stays within its speed and size budgets', async () => {
   await expectWithinBudgets(WRITING_SCRIPT_BYTES, async (page, student) => {
     await joinCourse(student, 'RES 202');
     await page.goto('/studio/courses/RES-202');
@@ -140,7 +140,7 @@ test('the writing page stays within its speed and size budgets', async () => {
 });
 
 // Lighthouse does not tap anything, so this measures INP by using the page.
-test('taps and typing are answered within the budget', async ({ page }) => {
+test('[NFR-PERF-003] taps and typing are answered within the budget', async ({ page }) => {
   const student = await addPerson('student');
   await signIn(page, student.email);
   await acceptPrivacy(page);

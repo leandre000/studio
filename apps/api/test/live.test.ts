@@ -182,7 +182,7 @@ describe('[FR-LIV-006] an exercise', () => {
 });
 
 describe('[FR-LIV-003] [FR-LIV-005] the class screen', () => {
-  it('shows a student only after a yes, and without a name', async () => {
+  it('[NFR-CMP-005] shows a student only after a yes, and without a name', async () => {
     const { token, sessionId } = await openScreen();
     expect(sessionId).toBe(session);
     const choice = { show: 'spotlight', userId: STUDENT };
@@ -290,7 +290,7 @@ describe('[J19] [FR-LIV-012] a code for the class screen', () => {
 });
 
 describe('[J19] losing access', () => {
-  it('follows a student who leaves the cohort', async () => {
+  it('[J19] [NFR-SEC-009] follows a student who leaves the cohort', async () => {
     const { token } = await openScreen();
     await show({ show: 'spotlight', userId: STUDENT }).expect(204);
     await send('Still here').expect(204);

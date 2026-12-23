@@ -192,7 +192,7 @@ describe('[FR-EVD-001] uploading', () => {
     expect((await board()).artifacts).toEqual([]);
   });
 
-  it('gives a link for that file only', async () => {
+  it('[NFR-SEC-008] gives a link for that file only', async () => {
     const slot = await call('post', '/artifacts/upload-slot').send(about('a.csv', 3)).expect(200);
     const { url } = slot.body as Upload;
     expect(await send(url, Buffer.from('a longer file'))).toBe(403);
@@ -226,7 +226,7 @@ describe('[FR-EVD-005] checking', () => {
     });
   });
 
-  it('waits for the scanner, and lets nothing pass without it', async () => {
+  it('[NFR-SCL-002] waits for the scanner, and lets nothing pass without it', async () => {
     const slot = await call('post', '/artifacts/upload-slot').send(about('a.csv', 3)).expect(200);
     const { id, url } = slot.body as Upload;
     await send(url, Buffer.from('a,b'));
@@ -271,7 +271,7 @@ describe('[FR-EVD-005] checking', () => {
   });
 });
 
-describe('[FR-EVD-009] [FR-EVD-010] replacing', () => {
+describe('[J27] [FR-EVD-009] [FR-EVD-010] replacing', () => {
   const verify = (id: string) =>
     sql(`UPDATE artifacts SET status = 'verified', verified_version = 1 WHERE id = $1`, [id]);
 

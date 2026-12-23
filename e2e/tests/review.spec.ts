@@ -91,7 +91,10 @@ test('[J7] [FR-REV-003] [FR-FDB-001] [FR-FDB-004] a change is asked for, and ans
   await context.close();
 });
 
-test('[J8] [FR-REV-003] [FR-FDB-004] a change is made and verified', async ({ page, browser }) => {
+test('[J8] [FR-STU-006] [FR-REV-003] [FR-FDB-004] a change is made and verified', async ({
+  page,
+  browser,
+}) => {
   const student = await addPerson('student', uniqueName());
   await joinCourse(student, COURSE);
   await addEvidenceToChange(student, await addPerson('reviewer'), 'Add a north arrow');

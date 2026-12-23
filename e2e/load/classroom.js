@@ -1,11 +1,15 @@
 /* global __ENV */
-/** Scenario (e): a session with 60 students, of whom one is on the class screen (FR-LIV-003). */
+/**
+ * Scenarios (b) and (e): a session with 60 students who all write, with autosave, and of whom one
+ * is on the class screen (FR-LIV-003).
+ */
 import exec from 'k6/execution';
 import { sleep } from 'k6';
 import { Trend } from 'k6/metrics';
 import { call, FEW_FAIL, filled } from './calls.js';
 
-const { students, reviewers, session, exercise } = filled;
+const { reviewers, session, exercise } = filled;
+const students = filled.students.slice(0, 60);
 const [host] = reviewers;
 const [shown] = students;
 const duration = __ENV.DURATION ?? '60s';

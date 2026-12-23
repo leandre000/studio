@@ -2,7 +2,7 @@ import { checkPage, expect, test } from './fixtures.ts';
 import { addPerson, joinCourse, openAs } from './people.ts';
 import { isDrawn, pdfWith } from './pdf.ts';
 
-test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them', async ({
+test('[J24] [FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them', async ({
   page,
   browser,
 }) => {

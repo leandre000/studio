@@ -102,7 +102,7 @@ describe('the dashboard', () => {
     expect(current?.code).toBe('RES 202');
   });
 
-  it('[FR-STU-002] [FR-STU-005] shows the milestone, deadlines and what needs a change', async () => {
+  it('[FR-MIL-001] [FR-STU-002] [FR-STU-005] shows the milestone, deadlines and what needs a change', async () => {
     await join('RES 202');
     await addEvidence('1.', 'verified');
     await addEvidence('2.1', 'revision_needed');

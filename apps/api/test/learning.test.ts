@@ -177,6 +177,16 @@ describe('the Learning Space (J21)', () => {
     expect(await tracks('reviewer')).toHaveLength(1);
   });
 
+  it('[FR-SLS-007] [NFR-CMP-005] never reaches the numbers about reviewers', async () => {
+    const numbers = async () => (await call('admin', 'get', '/analytics').expect(200)).text;
+    const before = await numbers();
+    await call('reviewer', 'post', `/learning/tracks/${trackId}/questions/${QUESTION}/attempt`)
+      .send({ chosen: 0 })
+      .expect(200);
+    await call('reviewer', 'post', `/learning/tracks/${trackId}/lessons/${LESSON}/complete`);
+    expect(await numbers()).toBe(before);
+  });
+
   it('is written in versions, and what somebody finished stays finished [FR-SLS-004]', async () => {
     const draft = async () =>
       (
