@@ -92,6 +92,7 @@ jobs:
         env:
           DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
           APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
+          TEST_DATA_ONLY: true
         run: node db/scripts/prepare-host.ts
       - name: File storage
         # An older version may be deployed with this newer file, and has no such script.

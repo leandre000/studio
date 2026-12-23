@@ -38,7 +38,7 @@ async function showStudent(host: Page, fullName: string): Promise<void> {
   await host.getByRole('option', { name: fullName }).click();
 }
 
-test('[FR-LIV-002] [FR-LIV-006] a host plans a session, starts it and opens an exercise', async ({
+test('[FR-LIV-002] [FR-LIV-006] [FR-LIV-009] a host plans a session, starts it and opens an exercise', async ({
   page,
 }) => {
   const cohort = await addCohort();

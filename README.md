@@ -2,7 +2,7 @@
 
 A research workbench for RCIL trainees. They write, collect field evidence, get feedback and turn verified work into a public portfolio. Staff review the same work through a queue with a 24-hour target.
 
-Phase 0 (foundation, sign-in, design system) is in progress. The database, shared rules, components, sign-in, settings and the student and staff portals are here. `docs/phase-0-exit.md` says what is left. Phase 1 (the student's side) has started with the course pages.
+What the requirements ask for is built, except for Team Chat, which waits for a decision, and a few optional things. **It is not ready for real students yet:** `docs/go-live-checklist.md` says what is left.
 
 ## Start in five minutes
 
@@ -40,6 +40,10 @@ The tests start their own PostgreSQL in Docker. To use a server you already have
 | `docs/spec`                 | Requirements (SRS), technical design (TDB) and the build prompt                                                         |
 | `docs/design/ui-0.5`        | The screens to build from. The HTML is a reference, not app code                                                        |
 | `docs/infra.md`, `runbooks` | The test site, its secrets, and what to do when something goes wrong                                                    |
+| `docs/go-live-checklist.md` | What is done and what is left before real students come                                                                 |
+| `docs/guides`               | Two pages each for students and administrators                                                                          |
+| `docs/migration-to-paid.md` | How to move from the free test site to production, with `costs.md` and `vendor-limits.md`                               |
+| `docs/rtm.csv`              | Every requirement with its tests. `pnpm requirements` writes it                                                         |
 | `docs/decisions.md`         | Choices made while building, with reasons                                                                               |
 | `docs/DECISIONS-PENDING.md` | Choices still waiting for a named owner                                                                                 |
 

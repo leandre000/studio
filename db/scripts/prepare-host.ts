@@ -29,9 +29,11 @@ await bootstrapRoles(admin.href, {
 });
 const applied = await migrate(addressOf(migrator).href, 'up');
 await runSeed(addressOf(migrator).href, 'reference');
-// The only hosted site is for testing. Leave these out of production (TDB 4.6).
-await runSeed(addressOf(migrator).href, 'demo');
-await runSeed(addressOf(migrator).href, 'demo-people');
+// Made-up courses and people, which never belong on a site for real students (TDB 4.6).
+if (process.env['TEST_DATA_ONLY'] === 'true') {
+  await runSeed(addressOf(migrator).href, 'demo');
+  await runSeed(addressOf(migrator).href, 'demo-people');
+}
 console.log(applied.length > 0 ? `Applied: ${applied.join(', ')}` : 'Nothing to migrate.');
 
 const appAddress = addressOf(app);

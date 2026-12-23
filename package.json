@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "requirements": "node scripts/requirements.mjs",
     "check:licences": "node scripts/check-licences.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:unused && pnpm test",
     "stack:up": "docker compose -f docker/compose.yml up -d --wait",

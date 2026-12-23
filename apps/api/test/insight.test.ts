@@ -89,7 +89,7 @@ beforeAll(async () => {
 });
 afterAll(() => api.close());
 
-describe('[FR-ANL-001] [FR-MIL-003] the students somebody looks after', () => {
+describe('[FR-ANL-001] [FR-MIL-003] [FR-REV-008] the students somebody looks after', () => {
   it('come with their milestones, how they are doing, and why', async () => {
     const [found, ...others] = await roster();
     expect(others).toEqual([]);

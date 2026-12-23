@@ -322,3 +322,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The funder page leaves out "findings used in RCIL field projects".** It is on the approved screen, but nothing in the studio knows that number.
 
 **On a phone, Feedback and Portfolio are under "You".** The round bar at the bottom has room for five.
+
+**The browser tests run once for the same files.** A change is tested in its pull request. When exactly those files are merged, the browser tests are not repeated, because GitHub's free minutes are few. Everything else runs again. If something else was merged in between, all of it runs.
+
+**ZAP and the load tests are started by hand.** The documents want ZAP on every merge. It takes about 10 minutes of GitHub's free ones each time, and Vercel does not allow scans of the site. So `pnpm --filter @studio/e2e scan` runs it against a local copy. Do it before every release.
+
+**There is one image for the API and one for the website, from one file.** `docker/Dockerfile`. NFR-MNT-003 says "a single containerised build". They start apart, so that each can have the size it needs.
+
+**Nothing is deleted after a period yet.** _Awaiting OI-03._ The periods in SRS 6.2 are not approved, and the shortest is counted in years. The job that deletes has to be there before the pilot ends.
+
+**Made-up people come only with `TEST_DATA_ONLY`.** The script that prepares a database adds the demo content and its people only then, so production starts empty.
+
+**The self-assessments of security and accessibility were written by who wrote the code.** They say so. Both need a person from outside.

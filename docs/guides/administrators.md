@@ -1,0 +1,50 @@
+# Learning Studio: a guide for administrators
+
+You decide who comes in, what the rules are, and what leaves the studio. Every change you make is written in the audit log, which nobody can edit.
+
+## First
+
+1. Sign in and set up two-step sign-in with an app on your phone. Everybody on the staff has to.
+2. Save your recovery codes somewhere safe. Each works once.
+3. **Invite a second administrator.** If you lose your phone, only another administrator can help you.
+
+## People
+
+- **People, Invite one person:** give an address, a role and, for a student, a cohort and a course. The invitation works for 48 hours. Send it again from the same page.
+- **Many at once:** upload a list. If one line is wrong, nobody is invited, and the page says which line.
+- **Roles:** a _student_ learns. A _reviewer_ answers students of their cohorts. A _course lead_ also gives out reviews, writes courses and approves papers. An _administrator_ sees everything. A _funder_ sees totals and published work only.
+- **Cohorts:** make one, choose its staff and add its students. Staff see only the cohorts they belong to.
+- **Somebody leaves:** turn the account off. They are signed out everywhere at once, and their work stays.
+- **Somebody lost their phone:** make sure that it is really them, for example by calling them. Then reset their two-step sign-in.
+
+## Every day
+
+- **Overview** shows how students are doing and why somebody needs a conversation. It is a reason to talk to them, not a grade.
+- **Queue** holds the work that waits for an answer, the most urgent first.
+- **Settings** holds the time to answer, when students count as quiet or late, file sizes, and the words of the emails. A change works at once.
+
+## What leaves the studio
+
+- **Publications:** only a course lead or an administrator can approve a paper, and only its author can make it public. An administrator can take it down there, at once.
+- **Reports:** totals without names. A funder sees a report only after you release it, and you can take that back.
+
+## Somebody asks for their data
+
+Open **People**, choose the person, then **Their data**.
+
+- **Download their data** makes one ZIP file with everything about them. Hand it over safely, and delete your copy.
+- **Erase** takes their account and work away for good. It cannot be undone. A published paper goes offline, unless its author agreed to keep a copy without a name. You then read that copy first. Do this within 30 days of the request.
+
+After a backup is restored, everybody who was erased since has to be erased again. See `docs/runbooks/erase-after-restore.md`.
+
+## Look after it
+
+| When        | What                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------- |
+| Every week  | GitHub, Actions: did "Nightly backup" succeed every night?                             |
+| Every month | Restore one backup into an empty database, with `docs/runbooks/restore-from-backup.md` |
+| Every month | Compare what is used with `docs/vendor-limits.md`                                      |
+| Every term  | People: turn off accounts of staff who left, and look at who is an administrator       |
+| At once     | A key or password was seen by somebody else: `docs/runbooks/rotate-secrets.md`         |
+
+Something does not work? `docs/runbooks/README.md` says where to start.
