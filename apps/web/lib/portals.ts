@@ -268,6 +268,7 @@ export function sectionHrefOf(href: string): string {
   if (href.startsWith('/studio/evidence/')) return '/studio/evidence';
   if (href.startsWith('/studio/live')) return '/studio';
   if (href.startsWith('/ops/builder/')) return '/ops/builder';
+  if (/^\/(ops\/learn|admin\/learning)(\/|$)/.test(href)) return '/ops/learn';
   if (href.startsWith('/ops/live/')) return '/ops/live';
   if (/^\/ops\/(cohorts|students)\//.test(href)) return '/ops/cohorts';
   return isWorkbook(href) ? '/studio/workbook' : href;

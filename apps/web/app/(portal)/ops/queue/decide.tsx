@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AssignDialog } from '../../../../components/assign-dialog.tsx';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { useAction } from '../../../../lib/hooks.ts';
-import { assign, decide, firstNameOf, type Review } from '../../../../lib/review.ts';
+import { assign, firstNameOf, type Review } from '../../../../lib/review.ts';
+import { useQueueSource } from './source.ts';
 
 const KEYS = new Map<string, ReviewAction>([
   ['v', 'verify'],
@@ -22,10 +23,11 @@ export function Decide({
 }: {
   review: Review;
   hasShortcuts: boolean;
-  onDecided: (action: ReviewAction) => void;
+  onDecided: (action: ReviewAction, review: Review) => void;
   onChanged: () => void;
 }) {
   const toast = useToast();
+  const { decide } = useQueueSource();
   const note = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [missing, setMissing] = useState<string>();
@@ -35,7 +37,7 @@ export function Decide({
   const { pending, error, run } = useAction(async () => {
     await decide(review, chosen.current, text);
     setText('');
-    onDecided(chosen.current);
+    onDecided(chosen.current, review);
   });
   const name = firstNameOf(review.student.fullName);
   const isOpen = review.decidedAt === null && !review.artifact.mine;

@@ -16,7 +16,7 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
   const dialog = page.getByRole('dialog', { name: 'Add a teaching file' });
   await dialog.getByRole('button', { name: 'Add the file' }).click();
   await expect(dialog.getByText('Choose a file first.')).toBeVisible();
-  await dialog.getByLabel('The teaching file').setInputFiles({
+  await dialog.getByLabel('The file').setInputFiles({
     name: `${title}.pdf`,
     mimeType: 'application/pdf',
     buffer: pdfWith(['Drop the frame', 'Count every plant']),

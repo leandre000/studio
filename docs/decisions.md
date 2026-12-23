@@ -296,3 +296,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The starter tracks belong to nobody.** They are examples on the test site (OI-08), and only administrators change them. Everybody else who writes lessons changes their own.
 
 **Looking at who finished the mandatory lessons is written in the audit log.** The list says nothing about optional lessons or answers. To students and funders, nothing of the Learning Space exists: the answer is "not found", and not "you may not".
+
+**The practice queue lives in the browser.** The documents plan a cohort of made-up students in the database. The practice queue is the real queue with four made-up pieces of work instead, and it never asks or tells the API anything. So nothing of it can reach a real queue, analytics or an export (FR-SLS-006). It is gone when the page closes. After each decision it says what we would have done, and why.
+
+**An answer is judged when somebody presses "Check my answer".** On the approved screen it happens on choosing one. With a keyboard, that would send every answer on the way to the one that is meant.
+
+**Badges and live training for staff are not built.** FR-SLS-008 and FR-SLS-009 say "could".

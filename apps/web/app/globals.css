@@ -1278,3 +1278,71 @@ kbd {
 .projection .class-bar rect {
   stroke: #050b18;
 }
+
+/* Lessons for staff. */
+.lesson-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.lesson-row:hover {
+  background: var(--glass);
+}
+.lesson-row[aria-current='true'] {
+  background: color-mix(in srgb, var(--blue-500) 18%, transparent);
+  font-weight: 700;
+}
+.option {
+  display: flex;
+  position: relative;
+  gap: 16px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 20px 10px 58px;
+  border: 2px solid var(--glass-border);
+  border-radius: 14px;
+}
+.option:hover {
+  background: var(--glass);
+}
+/* As large as the whole answer, with its circle on the left. */
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 12px;
+  appearance: none;
+  cursor: pointer;
+}
+.option input::before {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: 18px;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  content: '';
+}
+.option input:checked::before {
+  border: 7px solid var(--link);
+}
+.option[data-right] {
+  border-color: var(--st-verified);
+  background: var(--st-verified-bg);
+}
+.option[data-right] svg {
+  color: var(--st-verified);
+}
+.lesson-editor .writing[contenteditable='true'] {
+  min-height: 240px;
+}

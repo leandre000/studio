@@ -1,6 +1,6 @@
 import type { CourseCode, FileType, Rejection, ResourceKind, VersionState } from '@studio/shared';
 import { callApi } from './api.ts';
-import { KINDS, megabytes } from './evidence.ts';
+import { KINDS, megabytes, REJECTED } from './evidence.ts';
 import { putFile, type Slot } from './files.ts';
 
 /** Slides, a handout or data that staff gave to a module. */
@@ -41,10 +41,27 @@ const sizeOf = (bytes: number) =>
   bytes < 100_000 ? `${Math.ceil(bytes / 1024)} KB` : `${megabytes(bytes)} MB`;
 
 /** Such as "Handout, PDF, 1.2 MB". */
-export const aboutFile = ({ kind, fileType, size }: Resource): string => {
+export const aboutFile = ({
+  kind,
+  fileType,
+  size,
+}: Pick<Resource, 'kind' | 'fileType' | 'size'>): string => {
   const parts = [kind === 'other' ? '' : KIND_NAMES[kind], KINDS[fileType]];
   return [...new Set(parts.filter(Boolean)), sizeOf(size)].join(', ');
 };
+
+/** What a member of staff needs to know about a file that others cannot see yet. */
+export function stateOf(
+  { state, rejectedReason }: Pick<Resource, 'state' | 'rejectedReason'>,
+  percent: number | undefined,
+  readers: 'Students' | 'Staff',
+): string {
+  if (percent !== undefined) return `Sending, ${percent}%`;
+  if (state === 'ready') return `${readers} can open it`;
+  if (state === 'checking') return 'Being checked';
+  if (rejectedReason) return REJECTED[rejectedReason];
+  return 'The upload did not finish. Remove it, and add it again.';
+}
 
 export const placeOf = ({ modulePosition, moduleTitle }: Resource): string =>
   `Module ${modulePosition}, ${moduleTitle}`;
@@ -59,12 +76,14 @@ export const removeResource = (id: string) => callApi('DELETE', `/resources/${id
 export interface ResourceDetails {
   title: string;
   kind: ResourceKind;
-  moduleId: string;
+  /** The module of a course, or a track for staff. */
+  place: { moduleId: string } | { trackId: string };
 }
 
-export const startResource = (file: File, details: ResourceDetails) =>
+export const startResource = (file: File, { place, ...details }: ResourceDetails) =>
   callApi<Slot>('POST', '/resources/upload-slot', {
     ...details,
+    ...place,
     file: { name: file.name, size: file.size },
   });
 

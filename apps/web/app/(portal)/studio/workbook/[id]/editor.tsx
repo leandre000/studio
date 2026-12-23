@@ -141,6 +141,42 @@ const refresh = (editor: TipTap) => {
     .catch(() => undefined);
 };
 
+function FormattingBar({ editor, more = [] }: { editor: TipTap; more?: Tool[] }) {
+  const { active, inTable } = useEditorState({
+    editor,
+    selector: ({ editor: current }) => ({
+      active: TOOLS.flatMap(({ format }) => (format && current.isActive(format) ? [format] : [])),
+      inTable: current.isActive('table'),
+    }),
+  });
+  return (
+    <div
+      role="toolbar"
+      aria-label="Formatting"
+      className="s-card sticky bottom-3 z-10 mx-auto flex max-w-full gap-1 overflow-x-auto rounded-2xl p-2"
+    >
+      {[...TOOLS, ...(inTable ? TABLE_TOOLS : [ADD_TABLE]), ...more, ...HISTORY].map(
+        ({ label, icon: Icon, format, run }) => (
+          <IconButton
+            key={label}
+            onMouseDown={(event) => {
+              // The writing keeps the focus, so a phone's keyboard stays up.
+              event.preventDefault();
+            }}
+            label={label}
+            aria-pressed={format ? active.includes(format) : undefined}
+            onClick={() => {
+              run(editor);
+            }}
+          >
+            <Icon size={20} strokeWidth={1.75} aria-hidden />
+          </IconButton>
+        ),
+      )}
+    </div>
+  );
+}
+
 function Toolbar({ editor, course }: { editor: TipTap; course: CourseCode }) {
   const [open, setOpen] = useState<'evidence' | 'source'>();
   const close = () => {
@@ -166,39 +202,9 @@ function Toolbar({ editor, course }: { editor: TipTap; course: CourseCode }) {
       },
     },
   ];
-  const { active, inTable } = useEditorState({
-    editor,
-    selector: ({ editor: current }) => ({
-      active: TOOLS.flatMap(({ format }) => (format && current.isActive(format) ? [format] : [])),
-      inTable: current.isActive('table'),
-    }),
-  });
   return (
     <>
-      <div
-        role="toolbar"
-        aria-label="Formatting"
-        className="s-card sticky bottom-3 z-10 mx-auto flex max-w-full gap-1 overflow-x-auto rounded-2xl p-2"
-      >
-        {[...TOOLS, ...(inTable ? TABLE_TOOLS : [ADD_TABLE]), ...add, ...HISTORY].map(
-          ({ label, icon: Icon, format, run }) => (
-            <IconButton
-              key={label}
-              onMouseDown={(event) => {
-                // The writing keeps the focus, so a phone's keyboard stays up.
-                event.preventDefault();
-              }}
-              label={label}
-              aria-pressed={format ? active.includes(format) : undefined}
-              onClick={() => {
-                run(editor);
-              }}
-            >
-              <Icon size={20} strokeWidth={1.75} aria-hidden />
-            </IconButton>
-          ),
-        )}
-      </div>
+      <FormattingBar editor={editor} more={add} />
       {open === 'evidence' && (
         <EvidenceDialog
           course={course}
@@ -301,6 +307,41 @@ export function Editor({
         }}
       />
       <Toolbar editor={editor} course={course} />
+    </>
+  );
+}
+
+/** Formatted text that is not part of a workbook, such as a lesson. Also only read once. */
+export function TextEditor({
+  label,
+  text,
+  onChange,
+}: {
+  label: string;
+  text: string;
+  onChange: (markdown: string) => void;
+}) {
+  const editor = useEditor({
+    ...SETTINGS,
+    extensions: EXTENSIONS,
+    content: text,
+    editorProps: {
+      attributes: {
+        class: 'writing',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+      },
+    },
+    onUpdate: ({ editor: current }) => {
+      onChange(current.getMarkdown());
+    },
+  });
+  if (!editor) return null;
+  return (
+    <>
+      <EditorContent editor={editor} />
+      <FormattingBar editor={editor} />
     </>
   );
 }

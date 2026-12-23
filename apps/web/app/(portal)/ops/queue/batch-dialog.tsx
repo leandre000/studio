@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { countOf } from '../../../../lib/courses.ts';
 import { useAction } from '../../../../lib/hooks.ts';
-import { decideAll, type QueueItem } from '../../../../lib/review.ts';
+import type { QueueItem } from '../../../../lib/review.ts';
+import { useQueueSource } from './source.ts';
 
 const ACTIONS: { action: ReviewAction; label: string }[] = [
   { action: 'verify', label: 'Verify all' },
@@ -23,6 +24,7 @@ export function BatchDialog({
   onDecided: (action: ReviewAction, refused: number) => void;
   onClose: () => void;
 }) {
+  const { decideAll } = useQueueSource();
   const [text, setText] = useState('');
   const [missing, setMissing] = useState<string>();
   const [refused, setRefused] = useState<{ item: QueueItem; reason: string }[]>([]);

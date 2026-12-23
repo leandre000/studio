@@ -191,7 +191,7 @@ test('[FR-LIV-001] [FR-LIV-007] students follow the slides of the host, or brows
   await openAs(page, host, '/ops/resources');
   await page.getByRole('button', { name: 'Add a file' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('The teaching file').setInputFiles({
+  await dialog.getByLabel('The file').setInputFiles({
     name: `${title}.pdf`,
     mimeType: 'application/pdf',
     buffer: pdfWith(['Drop the frame', 'Count every plant']),
