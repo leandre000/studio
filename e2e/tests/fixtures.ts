@@ -27,7 +27,8 @@ export const test = base.extend<{ quiet: undefined }>({
         });
       });
       page.on('console', (message) => {
-        expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
+        // Firefox writes it with hyphens.
+        expect.soft(message.text()).not.toMatch(/Content.Security.Policy|hydrat/i);
       });
       page.on('pageerror', (error) => {
         const whole = `${error.name}: ${error.message}`;
