@@ -7,7 +7,7 @@ import type {
   NotificationInbox,
   NotificationPrefs,
 } from '../src/notifications/notifications.controller.ts';
-import type { Queue, Review, ReviewStaff } from '../src/review/review.controller.ts';
+import type { BatchResult, Queue, Review, ReviewStaff } from '../src/review/review.controller.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
 
 const HOME_COHORT = '019b0000-0000-7000-8000-000000000c01';
@@ -245,6 +245,57 @@ describe('deciding', () => {
     expect(old.body).toMatchObject({ code: 'CONFLICT_REVISION' });
     await decide('reviewer', id, 'request_revision', 'Look again', 2).expect(204);
     expect(await statusOf()).toEqual({ status: 'revision_needed', verified_version: 1 });
+  });
+
+  it('[FR-REV-004] decides about several at once, and says which ones it could not', async () => {
+    const second = '019b0000-0000-7000-8000-00000000a002';
+    await sql(
+      `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       VALUES ($1, $2, $2, 'Field notes', 'draft')`,
+      [second, userIdFor('student')],
+    );
+    await sql(
+      `INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       VALUES (gen_random_uuid(), $1, 1, 'notes.csv', 'csv', 1, 'key-second', 'ready', '')`,
+      [second],
+    );
+    await sql(`INSERT INTO evidence_links SELECT $1, id FROM outcomes WHERE title = 'Plot map'`, [
+      second,
+    ]);
+    await submit().expect(204);
+    await call('student', 'post', `/artifacts/${second}/submit`, { note: '' }).expect(204);
+    const items = (await queue('reviewer')).items.map(({ id, versionNo }) => ({ id, versionNo }));
+    expect(items).toHaveLength(2);
+    const batch = (role: Role, action: string, message: string, chosen: object[] = items) =>
+      call(role, 'post', '/review/batch', { action, message, items: chosen });
+
+    await batch('student', 'verify', '').expect(403);
+    await batch('reviewer', 'verify', '', []).expect(400);
+    await batch('reviewer', 'feedback', ' ').expect(400);
+    await batch('reviewer', 'feedback', 'Good start').expect(200, { refused: [] });
+    expect((await queue('reviewer', '?state=answered')).found).toBe(2);
+
+    // The student sent a newer file of one of them, and one is from nowhere.
+    const [one, other] = items;
+    const nowhere = '019b0000-0000-7000-8000-00000000ffff';
+    const answer = await batch('reviewer', 'verify', 'Clear and complete', [
+      { ...one, versionNo: 9 },
+      { id: nowhere, versionNo: 1 },
+      { ...other },
+    ]).expect(200);
+    expect((answer.body as BatchResult).refused).toEqual([
+      { id: one?.id, reason: 'The student sent a newer file. Look at it first' },
+      { id: nowhere, reason: 'We could not find that' },
+    ]);
+    const left = await queue('reviewer');
+    expect(left.items.map(({ id }) => id)).toEqual([one?.id]);
+    const { rows } = await sql<{ body: string }>('SELECT body FROM comments ORDER BY body');
+    expect(rows.map(({ body }) => body)).toEqual([
+      'Clear and complete',
+      'Good start',
+      'Good start',
+    ]);
   });
 
   it('lets nobody decide about their own work', async () => {

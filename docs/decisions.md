@@ -193,7 +193,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The evidence list opens from the toolbar.** The approved screen has it beside the text, where things can be dragged from it. That can be added next to the comments in Phase 2, which use the same place.
 
-**The drawer for comments comes with feedback in Phase 2.** Until then nobody can write one.
+**A comment keeps the words it is about, not a position.** The student goes on writing, so a position would soon point at something else. The page looks for the words again, and if they are there twice, takes the ones with the same text before them. Once the words are gone, the comment stays, with the words it was about.
+
+**Administrators read workbooks and do not comment.** That is what the access table in the documents says (TDB 5.3). An administrator who should comment gets the role of reviewer or course lead in the cohort.
+
+**The student says that a comment is dealt with, and staff settle it.** The three states in the documents (open, addressed, resolved) do not say who sets them.
+
+**Several comments beside one section are one notification and one email, until it is read.** A reviewer who goes through a text writes many of them.
+
+**A single section cannot be given to a reviewer from outside the cohort yet.** FR-WBK-009 asks for it as well. It comes with the page where staff are assigned.
 
 **Any reviewer, course lead or administrator can add teaching files, to any module.** The documents do not limit it to their own cohorts, and a course often needs its files before a cohort has started. The person who added a file can take it away, and so can an administrator, which is written to the audit log.
 
@@ -203,13 +211,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **A review shows the newest file.** When a student replaces a file that is waiting, the review moves to the new version once it has passed its check, and the student does not lose their place. A reviewer who still has the older one open is told so, and nothing is decided.
 
+**Several pieces of work can get the same decision and note, at most 50 at once** (FR-REV-004). Each one is decided on its own, with the same checks as a single one. What cannot be decided, for example because the student sent a newer file, is named, and the others are done.
+
 **The first answer stops the clock, and only a decision takes work out of the queue.** Feedback without a decision counts as an answer (FR-REV-006). The time left is counted against 24 hours, and turns orange after 80% of it. Both numbers are provisional.
 
 **Work that comes back goes to the reviewer who had it.** The course lead can still give it to somebody else. A course lead gives out reviews in their own cohorts, and an administrator in all of them. The reviewer can be from another cohort, and then sees that one piece of work and the student's name.
 
 **The single-letter shortcuts in the queue can be turned off.** WCAG 2.1.4 asks for this, because speech input can press letters by accident. The choice stays on the device.
 
-**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, and comments beside the text of a workbook, come later in Phase 2.
+**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written.
 
 **The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. The open connection comes with the Live Studio, which needs it.
 

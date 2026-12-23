@@ -45,7 +45,11 @@ const section = saved.extend({
   title: z.string(),
   contentMd: z.string(),
 });
-const workbook = about.extend({ mine: z.boolean(), sections: z.array(section) });
+const workbook = about.extend({
+  mine: z.boolean(),
+  student: z.string(),
+  sections: z.array(section),
+});
 const version = z.strictObject({
   id: z.uuid(),
   revision,

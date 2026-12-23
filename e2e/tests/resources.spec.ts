@@ -82,7 +82,9 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
   await expect.poll(() => isDrawn(studentPage)).toBe(true);
   const download = studentPage.waitForEvent('download');
   await viewer.getByRole('button', { name: `Download ${title}` }).click();
-  expect((await download).suggestedFilename()).toBe(`${title}.pdf`);
+  // WebKit 27 on Linux writes an underscore where the name has a space.
+  const fileName = (await download).suggestedFilename().replace('_', ' ');
+  expect(fileName).toBe(`${title}.pdf`);
   await studentPage.context().close();
 
   await row.getByRole('button', { name: `Remove ${title}` }).click();

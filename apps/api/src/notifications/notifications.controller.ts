@@ -15,7 +15,7 @@ const inbox = z.strictObject({
     z.strictObject({
       id: z.uuid(),
       kind: z.enum(NOTIFICATION_KINDS),
-      /** What the student called the evidence. */
+      /** What the student called the evidence, or the module and the section. */
       title: z.string(),
       /** A page of the studio. */
       href: z.string(),
@@ -25,8 +25,9 @@ const inbox = z.strictObject({
   ),
 });
 const readNow = z.strictObject({
-  /** Only what is about this evidence. Without it, everything. */
+  /** Only what is about this evidence, or beside this section. With neither, everything. */
   artifactId: z.uuid().optional(),
+  sectionId: z.uuid().optional(),
 });
 const prefs = z.strictObject({
   /** Decisions and messages about evidence. */
@@ -36,6 +37,7 @@ const prefs = z.strictObject({
 });
 const prefChanges = prefs.partial();
 
+export type ReadNow = z.infer<typeof readNow>;
 export type NotificationInbox = z.infer<typeof inbox>;
 export type NotificationPrefs = z.infer<typeof prefs>;
 export type NotificationPrefChanges = z.infer<typeof prefChanges>;
@@ -73,13 +75,15 @@ export class NotificationsController {
   @Endpoint({
     method: 'POST',
     path: '/api/v1/notifications/read',
-    summary: 'Mark what is new as read, all of it or what is about one piece of evidence',
+    summary: 'Mark what is new as read, all of it or what is about one piece of work',
     access: 'signed-in',
     body: readNow,
   })
   async read(@Req() request: Request): Promise<void> {
-    const { artifactId } = inputOf(request, 'body', readNow);
-    await this.#notifications.markRead(callerOf(request).identity, artifactId);
+    await this.#notifications.markRead(
+      callerOf(request).identity,
+      inputOf(request, 'body', readNow),
+    );
   }
 
   @Endpoint({

@@ -41,7 +41,7 @@ export async function messagesAbout(
     .orderBy('c.id')
     .select([
       'c.id',
-      'c.artifact_id',
+      'a.id as artifact_id',
       'c.author_id',
       'a.owner_id',
       'c.kind',

@@ -25,10 +25,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { usePortalSession } from '../../../../../components/portal-session.tsx';
 import { forgetBoard } from '../../../../../lib/evidence.ts';
+import { isBesideText, type QuotedWords, type TextThread } from '../../../../../lib/comments.ts';
 import { getSources } from '../../../../../lib/sources.ts';
+import { CommentMarks, markComments, selectedQuote } from './comment-marks.ts';
 import { Citation, EvidenceBlock, refreshCitations } from './nodes.ts';
 
 const EvidenceDialog = dynamic(async () => (await import('./evidence-dialog.tsx')).EvidenceDialog);
@@ -40,6 +42,7 @@ const EXTENSIONS = [
   StarterKit.configure({ underline: false, link: { openOnClick: false } }),
   TableKit.configure({ table: { resizable: false } }),
   Citation,
+  CommentMarks,
   Markdown,
 ];
 
@@ -50,9 +53,9 @@ const SETTINGS = {
   immediatelyRender: false,
 } as const;
 
-const extensionsFor = (showsPictures: boolean) => [
+const extensionsFor = (showsPictures: boolean, isMine = true) => [
   ...EXTENSIONS,
-  EvidenceBlock.configure({ showsPictures }),
+  EvidenceBlock.configure({ showsPictures, isMine }),
 ];
 
 /** Blocks are apart, so that the last word of one and the first of the next stay two. */
@@ -222,13 +225,43 @@ function Toolbar({ editor, course }: { editor: TipTap; course: CourseCode }) {
   );
 }
 
+interface Comments {
+  threads: readonly TextThread[];
+  openId: string | undefined;
+  /** Somebody chose the words of a comment. */
+  onOpen: (id: string) => void;
+}
+
+/** Shows which words were commented on, and brings those of the open comment into view. */
+function useCommentMarks(editor: TipTap | null, { threads, openId }: Omit<Comments, 'onOpen'>) {
+  useEffect(() => {
+    if (editor) markComments(editor, { threads, openId });
+  }, [editor, threads, openId]);
+  useEffect(() => {
+    // Elsewhere it would take the reader away from the comment.
+    if (!editor || openId === undefined || !isBesideText()) return;
+    editor.view.dom
+      .querySelector(`[data-comment="${openId}"]`)
+      ?.scrollIntoView({ block: 'center' });
+  }, [editor, openId]);
+}
+
+/** The comment whose words are here. */
+const commentAt = ({ target }: MouseEvent): string | undefined =>
+  target instanceof Element
+    ? target.closest<HTMLElement>('[data-comment]')?.dataset['comment']
+    : undefined;
+
 /** Where a section is written. `text` is only read once: give it a new `key` to replace it. */
 export function Editor({
   label,
   text,
   course,
   onChange,
-}: {
+  threads,
+  openId,
+  onOpen,
+}: Comments & {
   label: string;
   course: CourseCode;
   text: string;
@@ -255,10 +288,18 @@ export function Editor({
   useEffect(() => {
     if (editor && text.includes('](cite:')) refresh(editor);
   }, [editor, text]);
+  useCommentMarks(editor, { threads, openId });
   if (!editor) return null;
   return (
     <>
-      <EditorContent editor={editor} className="flex flex-1 flex-col" />
+      <EditorContent
+        editor={editor}
+        className="flex flex-1 flex-col"
+        onClick={(event) => {
+          const id = commentAt(event);
+          if (id !== undefined) onOpen(id);
+        }}
+      />
       <Toolbar editor={editor} course={course} />
     </>
   );
@@ -282,4 +323,46 @@ export function ReadOnly({ label, text }: { label: string; text: string }) {
     },
   });
   return <EditorContent editor={editor} />;
+}
+
+/** Somebody else's section, for staff to read. They choose words in it to comment on. */
+export function CommentedText({
+  label,
+  text,
+  threads,
+  openId,
+  onOpen,
+  onChoose,
+}: Comments & { label: string; text: string; onChoose: (quote: QuotedWords) => void }) {
+  const editor = useEditor({
+    ...SETTINGS,
+    extensions: extensionsFor(false, false),
+    content: text,
+    editable: false,
+    editorProps: {
+      attributes: {
+        class: 'writing',
+        role: 'textbox',
+        'aria-readonly': 'true',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        // So that the words can be selected with the keyboard as well.
+        tabindex: '0',
+      },
+    },
+    onSelectionUpdate: ({ editor: current }) => {
+      const quote = selectedQuote(current);
+      if (quote) onChoose(quote);
+    },
+  });
+  useCommentMarks(editor, { threads, openId });
+  return (
+    <EditorContent
+      editor={editor}
+      onClick={(event) => {
+        const id = commentAt(event);
+        if (id !== undefined) onOpen(id);
+      }}
+    />
+  );
 }

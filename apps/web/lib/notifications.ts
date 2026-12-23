@@ -21,9 +21,15 @@ export const getNotifications = () =>
 export const countUnread = async (): Promise<number> =>
   (await callApi<{ unread: number }>('GET', '/notifications/unread')).unread;
 
-/** Without `artifactId`, everything. */
-export const markRead = (artifactId?: string): Promise<void> =>
-  callApi('POST', '/notifications/read', { ...(artifactId !== undefined && { artifactId }) });
+/** One piece of evidence, or one section of a workbook. */
+export interface Work {
+  artifactId?: string | undefined;
+  sectionId?: string | undefined;
+}
+
+/** Without `work`, everything. */
+export const markRead = (work: Work = {}): Promise<void> =>
+  callApi('POST', '/notifications/read', work);
 
 export const getNotificationPrefs = () => callApi<NotificationPrefs>('GET', '/notification-prefs');
 

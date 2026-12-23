@@ -79,17 +79,24 @@ const review = item.extend({
 });
 
 const MAX_BODY = 4_000;
-const decision = z
-  .strictObject({
-    action: z.enum(REVIEW_ACTIONS),
-    /** The version that was looked at. */
-    versionNo: z.int().positive(),
-    message: z.string().trim().max(MAX_BODY),
-  })
-  .refine(({ action, message: text }) => action === 'verify' || text !== '', {
-    path: ['message'],
-    error: 'Write what the student should know',
-  });
+const MAX_BATCH = 50;
+const answer = z.strictObject({
+  action: z.enum(REVIEW_ACTIONS),
+  message: z.string().trim().max(MAX_BODY),
+});
+/** The version that was looked at. */
+const versionNo = z.int().positive();
+const saysEnough = ({ action, message: text }: z.infer<typeof answer>) =>
+  action === 'verify' || text !== '';
+const TOO_LITTLE = { path: ['message'], error: 'Write what the student should know' };
+const decision = answer.extend({ versionNo }).refine(saysEnough, TOO_LITTLE);
+const batch = answer
+  .extend({ items: z.array(itemId.extend({ versionNo })).min(1).max(MAX_BATCH) })
+  .refine(saysEnough, TOO_LITTLE);
+const batchResult = z.strictObject({
+  /** These could not be decided, for example because somebody else was faster. */
+  refused: z.array(itemId.extend({ reason: z.string() })),
+});
 const assignment = z.strictObject({ assigneeId: z.uuid().nullable() });
 const staff = z.strictObject({
   staff: z.array(person.extend({ openReviews: z.int() })),
@@ -100,6 +107,8 @@ export type QueueQuery = z.infer<typeof queueQuery>;
 export type Queue = z.infer<typeof queue>;
 export type Review = z.infer<typeof review>;
 export type Decision = z.infer<typeof decision>;
+export type Batch = z.infer<typeof batch>;
+export type BatchResult = z.infer<typeof batchResult>;
 export type ReviewStaff = z.infer<typeof staff>;
 
 @Controller()
@@ -149,6 +158,19 @@ export class ReviewController {
     const { id } = inputOf(request, 'params', itemId);
     const body = inputOf(request, 'body', decision);
     await this.#reviews.decide(callerOf(request).identity, id, body, request.ip);
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/review/batch',
+    summary: 'The same decision and note for several pieces of work',
+    access: 'review.decide',
+    body: batch,
+    response: batchResult,
+  })
+  async decideAll(@Req() request: Request): Promise<BatchResult> {
+    const body = inputOf(request, 'body', batch);
+    return this.#reviews.decideAll(callerOf(request).identity, body, request.ip);
   }
 
   @Endpoint({

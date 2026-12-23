@@ -7,6 +7,7 @@ import type {
   NotificationInbox,
   NotificationPrefChanges,
   NotificationPrefs,
+  ReadNow,
 } from './notifications.controller.ts';
 import { pathOf } from './notify.ts';
 
@@ -23,7 +24,8 @@ export class NotificationsService {
     return this.#database.as(identity, async (trx) => {
       const rows = await about(trx, identity.userId)
         .select(['n.id', 'n.kind', 'n.artifact_id', 'n.review_item_id', 'n.read_at'])
-        .select(['n.created_at', 'a.title'])
+        .select(['n.created_at', 'a.title', 's.id as section_id', 's.title as section_title'])
+        .select(['m.title as module_title', 's.workbook_id', 'w.owner_id'])
         .orderBy('n.created_at', 'desc')
         .orderBy('n.id', 'desc')
         .limit(MOST_SHOWN)
@@ -34,8 +36,7 @@ export class NotificationsService {
           id: row.id,
           // The database only accepts these values.
           kind: row.kind as NotificationKind,
-          title: row.title,
-          href: pathOf(row.artifact_id, row.review_item_id),
+          ...whatOf(row, identity.userId),
           isRead: row.read_at !== null,
           createdAt: row.created_at.toISOString(),
         })),
@@ -47,16 +48,16 @@ export class NotificationsService {
     return this.#database.as(identity, (trx) => unread(trx, identity.userId));
   }
 
-  async markRead(identity: Identity, artifactId: string | undefined): Promise<void> {
+  async markRead(identity: Identity, { artifactId, sectionId }: ReadNow): Promise<void> {
     await this.#database.as(identity, async (trx) => {
-      const mine = trx
+      let mine = trx
         .updateTable('notifications')
         .set({ read_at: sql<Date>`now()` })
         .where('user_id', '=', identity.userId)
         .where('read_at', 'is', null);
-      await (
-        artifactId === undefined ? mine : mine.where('artifact_id', '=', artifactId)
-      ).execute();
+      if (artifactId !== undefined) mine = mine.where('artifact_id', '=', artifactId);
+      if (sectionId !== undefined) mine = mine.where('section_id', '=', sectionId);
+      await mine.execute();
     });
   }
 
@@ -93,13 +94,47 @@ export class NotificationsService {
   }
 }
 
-/** Not about evidence that is gone, or that this person may no longer see. */
+/** What it is about, and where to open it. The joins below leave one of the two empty. */
+function whatOf(
+  row: {
+    artifact_id: string | null;
+    review_item_id: string | null;
+    title: string | null;
+    section_id: string | null;
+    section_title: string | null;
+    module_title: string | null;
+    workbook_id: string | null;
+    owner_id: string | null;
+  },
+  userId: string,
+): { title: string; href: string } {
+  const { artifact_id: artifactId, section_id: sectionId, workbook_id: workbookId } = row;
+  if (sectionId !== null && workbookId !== null) {
+    const isForStaff = row.owner_id !== userId;
+    return {
+      title: `${row.module_title ?? ''}: ${row.section_title ?? ''}`,
+      href: pathOf({ sectionId, workbookId, isForStaff }),
+    };
+  }
+  if (artifactId === null) throw new Error('A notification about nothing');
+  return {
+    title: row.title ?? '',
+    href: pathOf({ artifactId, ...(row.review_item_id && { reviewItemId: row.review_item_id }) }),
+  };
+}
+
+/** Not about work that is gone, or that this person may no longer see. */
 const about = (trx: Transaction<DB>, userId: string) =>
   trx
     .selectFrom('notifications as n')
-    .innerJoin('artifacts as a', 'a.id', 'n.artifact_id')
+    .leftJoin('artifacts as a', (join) =>
+      join.onRef('a.id', '=', 'n.artifact_id').on('a.deleted_at', 'is', null),
+    )
+    .leftJoin('workbook_sections as s', 's.id', 'n.section_id')
+    .leftJoin('workbooks as w', 'w.id', 's.workbook_id')
+    .leftJoin('modules as m', 'm.id', 'w.module_id')
     .where('n.user_id', '=', userId)
-    .where('a.deleted_at', 'is', null);
+    .where((eb) => eb.or([eb('a.id', 'is not', null), eb('s.id', 'is not', null)]));
 
 async function unread(trx: Transaction<DB>, userId: string): Promise<number> {
   const { count } = await about(trx, userId)

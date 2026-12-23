@@ -25,6 +25,8 @@ type Grants = Partial<Record<Role, Reach>>;
 export const PERMISSIONS = {
   'workbook.edit': { student: 'own' },
   'workbook.read_student': { reviewer: 'assigned', course_lead: 'assigned', admin: 'any' },
+  /** Administrators read, and leave the comments to the staff of the cohort. */
+  'workbook.comment': { reviewer: 'assigned', course_lead: 'assigned' },
   'evidence.upload': { student: 'own' },
   'review.decide': { reviewer: 'assigned', course_lead: 'assigned', admin: 'any' },
   'review.assign': { course_lead: 'cohort', admin: 'any' },

@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { expect, type Page } from '@playwright/test';
 import { generate } from 'otplib';
 import { Pool } from 'pg';
-import { PRIVACY_NOTICE_VERSION, type CourseCode, type Role } from '@studio/shared';
+import { countWords, PRIVACY_NOTICE_VERSION, type CourseCode, type Role } from '@studio/shared';
 import { hashPassword } from '../../apps/api/src/identity/passwords.ts';
 import { newToken, SESSION_COOKIE } from '../../apps/api/src/identity/tokens.ts';
 import { SecretBox } from '../../apps/api/src/secret-box.ts';
@@ -78,6 +78,57 @@ export async function addEvidence(
        JOIN modules m ON m.course_version_id = e.course_version_id
        JOIN outcomes o ON o.module_id = m.id WHERE o.code = $2`,
     [person.id, outcomeCode, status],
+  );
+}
+
+/** Puts what somebody has under review in the queue. */
+export async function queueEvidence(person: Person): Promise<void> {
+  await database.query(
+    `WITH files AS (
+       INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       SELECT gen_random_uuid(), id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', ''
+         FROM artifacts WHERE owner_id = $1 AND status = 'under_review')
+     INSERT INTO review_items (id, enrollment_id, artifact_id, version_no, note)
+     SELECT gen_random_uuid(), enrollment_id, id, 1, ''
+       FROM artifacts WHERE owner_id = $1 AND status = 'under_review'`,
+    [person.id],
+  );
+}
+
+/** A workbook for one module of the only course somebody has joined, with one section. */
+export async function addWorkbook(person: Person, module: string, text: string): Promise<string> {
+  const { rows } = await database.query<{ id: string }>(
+    `WITH made AS (
+       INSERT INTO workbooks (id, enrollment_id, module_id, owner_id)
+       SELECT gen_random_uuid(), e.id, m.id, $1
+         FROM enrollments e JOIN modules m ON m.course_version_id = e.course_version_id
+        WHERE e.user_id = $1 AND m.title = $2 RETURNING id)
+     INSERT INTO workbook_sections (id, workbook_id, position, title, content_md, word_count)
+     SELECT gen_random_uuid(), id, 1, 'Introduction', $3, $4 FROM made RETURNING id`,
+    [person.id, module, text, countWords(text)],
+  );
+  const [row] = rows;
+  if (!row) throw new Error(`No module is called ${module}`);
+  return row.id;
+}
+
+/** A comment beside a section, and the news of it. */
+export async function commentOn(
+  sectionId: string,
+  student: Person,
+  from: Person,
+  comment: { quote: string; quoteBefore: string; body: string },
+): Promise<void> {
+  await database.query(
+    `INSERT INTO comments (id, section_id, author_id, quote, quote_before, body)
+     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)`,
+    [sectionId, from.id, comment.quote, comment.quoteBefore, comment.body],
+  );
+  await database.query(
+    `INSERT INTO notifications (id, user_id, kind, section_id)
+     VALUES (gen_random_uuid(), $1, 'new_feedback', $2)`,
+    [student.id, sectionId],
   );
 }
 

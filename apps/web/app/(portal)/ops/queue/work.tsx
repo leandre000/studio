@@ -27,7 +27,7 @@ function DownloadVersion({ id, versionNo }: { id: string; versionNo: number }) {
 /** What the student sent, and what was said about it. */
 export function Work({ review }: { review: Review }) {
   const { artifact, student, note, versionNo, submittedAt, status, messages } = review;
-  useReadAbout(artifact.id);
+  useReadAbout({ artifactId: artifact.id });
   const older = artifact.versions.filter(
     (version) => version.state === 'ready' && version.versionNo < versionNo,
   );

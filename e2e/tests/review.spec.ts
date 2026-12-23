@@ -9,6 +9,7 @@ import {
   joinStaff,
   newestLinkFor,
   openAs,
+  queueEvidence,
   tellAboutEvidence,
   type Person,
 } from './people.ts';
@@ -142,6 +143,40 @@ test('[J9] [FR-REV-002] [FR-REV-005] a course lead gives a review to somebody', 
   await expect(reviewer.page.getByRole('button', { name: /^Assign/ })).toHaveCount(0);
   await reviewer.context.close();
   await lead.context.close();
+});
+
+test('[FR-REV-004] a reviewer decides about several pieces at once', async ({ page }) => {
+  const student = await addPerson('student', uniqueName());
+  await joinCourse(student, COURSE);
+  for (const outcome of ['2.1', '2.2', '2.1']) {
+    await addEvidence(student, outcome, 'under_review');
+  }
+  await queueEvidence(student);
+  const reviewer = await addPerson('reviewer');
+  await joinStaff(reviewer, 'reviewer');
+  await openAs(page, reviewer, '/ops/queue');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByLabel('Student').fill(student.fullName);
+  await page.getByRole('button', { name: 'Show these' }).click();
+  const rows = page.getByRole('button', { name: student.fullName });
+  await expect(rows).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Choose several' }).click();
+  await rows.nth(0).click();
+  await rows.nth(1).click();
+  await rows.nth(2).click();
+  await rows.nth(2).click();
+  await checkPage(page);
+  await page.getByRole('button', { name: 'Decide about 2' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Decide about 2 pieces' });
+  await dialog.getByRole('button', { name: 'Request revision' }).click();
+  await expect(dialog.getByText('Write what the students should know')).toBeVisible();
+  await dialog.getByLabel('Note to each student').fill('Add the date');
+  await checkPage(page);
+  await dialog.getByRole('button', { name: 'Request revision' }).click();
+  await expect(page.getByText('Sent back with your note: 2', { exact: true })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
 });
 
 test('[FR-NTF-001] a student sees what is new, and marks it as read', async ({ page }) => {

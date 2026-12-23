@@ -2,7 +2,7 @@
 
 import type { ReviewAction } from '@studio/shared';
 import { Button, Switch, useToast } from '@studio/ui';
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, SlidersHorizontal, Square, SquareCheck } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +15,10 @@ import { Work } from './work.tsx';
 
 const FilterDialog = dynamic(async () => (await import('./filter-dialog.tsx')).FilterDialog);
 
+const BatchDialog = dynamic(async () => (await import('./batch-dialog.tsx')).BatchDialog);
+
+/** The API takes this many at once. */
+const MOST = 50;
 const EVERY_MINUTE = 60_000;
 const SHORTCUTS = 'studio.queue-shortcuts';
 
@@ -24,7 +28,19 @@ const DONE: Record<ReviewAction, string> = {
   feedback: 'Feedback sent',
 };
 
-function Row({ item, isOpen, onOpen }: { item: QueueItem; isOpen: boolean; onOpen: () => void }) {
+function Row({
+  item,
+  isOpen,
+  isPicked,
+  onPress,
+}: {
+  item: QueueItem;
+  isOpen: boolean;
+  /** While several are being chosen. */
+  isPicked: boolean | undefined;
+  onPress: () => void;
+}) {
+  const Box = isPicked ? SquareCheck : Square;
   const { student, outcomes, title, standing, minutesLeft, answeredAt, assignee } = item;
   const row = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -37,8 +53,12 @@ function Row({ item, isOpen, onOpen }: { item: QueueItem; isOpen: boolean; onOpe
         type="button"
         className="queue-row"
         aria-current={isOpen || undefined}
-        onClick={onOpen}
+        aria-pressed={isPicked}
+        onClick={onPress}
       >
+        {isPicked !== undefined && (
+          <Box size={24} strokeWidth={1.75} className="shrink-0" aria-hidden />
+        )}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold break-words">{student.fullName}</span>
           <span className="s-small s-muted break-words">
@@ -83,6 +103,9 @@ export function ReviewQueue() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [isFiltering, setIsFiltering] = useState(false);
   const [round, setRound] = useState(0);
+  /** As they looked when they were chosen, so that a newer file is noticed. */
+  const [picked, setPicked] = useState<ReadonlyMap<string, QueueItem>>();
+  const [deciding, setDeciding] = useState<readonly QueueItem[]>();
   const [hasShortcuts, setHasShortcuts] = useShortcuts();
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''));
   const { data: queue, error } = useLoaded(getQueue, query.toString(), round);
@@ -100,6 +123,16 @@ export function ReviewQueue() {
     ...Map.groupBy(queue?.items ?? [], ({ module }: QueueItem) => module.id).values(),
   ];
   const inOrder = groups.flat();
+  const show = (changed: Filters) => {
+    setFilters(changed);
+    // Nobody should decide about something that the list no longer shows.
+    setPicked(picked && new Map());
+  };
+  const pick = (item: QueueItem) => {
+    const changed = new Map(picked);
+    if (!changed.delete(item.id) && changed.size < MOST) changed.set(item.id, item);
+    setPicked(changed);
+  };
   const step = (by: 1 | -1) => {
     const at = inOrder.findIndex(({ id }) => id === openId);
     const next = inOrder[at < 0 ? 0 : at + by];
@@ -128,7 +161,7 @@ export function ReviewQueue() {
       className="filter-chip"
       aria-pressed={filters.whose === whose}
       onClick={() => {
-        setFilters({ ...filters, whose });
+        show({ ...filters, whose });
       }}
     >
       {label} <span className="font-mono text-sm">{amount}</span>
@@ -179,6 +212,44 @@ export function ReviewQueue() {
               </p>
             </div>
           )}
+          {inOrder.length > 1 && filters.state !== 'decided' && (
+            <div className="queue__several">
+              {picked ? (
+                <>
+                  <Button
+                    variant="primary"
+                    disabledReason={picked.size === 0 ? 'Choose from the list first' : undefined}
+                    onClick={() => {
+                      setDeciding([...picked.values()]);
+                    }}
+                  >
+                    Decide about {picked.size}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setPicked(undefined);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  {picked.size === MOST && (
+                    <p className="s-small s-muted">That is the most at once.</p>
+                  )}
+                </>
+              ) : (
+                <Button
+                  variant="ghost"
+                  icon={<SquareCheck size={20} strokeWidth={1.75} aria-hidden />}
+                  onClick={() => {
+                    setPicked(new Map());
+                  }}
+                >
+                  Choose several
+                </Button>
+              )}
+            </div>
+          )}
           {groups.map((items) => (
             <section key={items[0]?.module.id} aria-label={items[0]?.module.title}>
               <h2 className="s-small s-muted flex justify-between gap-3 px-4 pt-5 pb-2">
@@ -195,8 +266,10 @@ export function ReviewQueue() {
                     key={item.id}
                     item={item}
                     isOpen={item.id === openId}
-                    onOpen={() => {
-                      setOpenId(item.id);
+                    isPicked={picked?.has(item.id)}
+                    onPress={() => {
+                      if (picked) pick(item);
+                      else setOpenId(item.id);
                     }}
                   />
                 ))}
@@ -216,7 +289,8 @@ export function ReviewQueue() {
             key={openId}
             id={openId}
             round={round}
-            hasShortcuts={hasShortcuts}
+            // A letter could then mean the open one or the chosen ones.
+            hasShortcuts={hasShortcuts && !picked}
             onBack={() => {
               setOpenId(null);
             }}
@@ -233,6 +307,21 @@ export function ReviewQueue() {
           />
         )}
       </div>
+      {deciding && (
+        <BatchDialog
+          items={deciding}
+          onDecided={(action, refused) => {
+            const done = deciding.length - refused;
+            if (done > 0) toast({ kind: 'success', title: `${DONE[action]}: ${done}` });
+            setRound(round + 1);
+            setPicked(undefined);
+            if (refused === 0) setDeciding(undefined);
+          }}
+          onClose={() => {
+            setDeciding(undefined);
+          }}
+        />
+      )}
       {isFiltering && (
         <FilterDialog
           filters={filters}
@@ -240,7 +329,7 @@ export function ReviewQueue() {
             setIsFiltering(false);
           }}
           onChange={(changed) => {
-            setFilters(changed);
+            show(changed);
             setIsFiltering(false);
           }}
         />
