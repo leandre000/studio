@@ -1,7 +1,13 @@
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { Toast as Radix } from 'radix-ui';
-import { createContext, use, useCallback, useState, type ReactNode } from 'react';
-import { IconButton } from './button.tsx';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import type { ShownToast, ToastList } from './toast-list.tsx';
 
 export interface ToastMessage {
   kind: 'success' | 'info' | 'problem';
@@ -9,9 +15,12 @@ export interface ToastMessage {
   detail?: string;
 }
 
-const ICONS = { success: CircleCheck, info: Info, problem: CircleAlert };
+type List = ComponentType<Parameters<typeof ToastList>[0]>;
 
 const ToastContext = createContext<((message: ToastMessage) => void) | null>(null);
+
+/** Long enough for the page itself to load first, also on a slow connection. */
+const LOAD_AFTER_MS = 2_000;
 
 /** Shows a short message that goes away by itself. Not for anything people must act on. */
 export function useToast(): (message: ToastMessage) => void {
@@ -21,48 +30,42 @@ export function useToast(): (message: ToastMessage) => void {
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<(ToastMessage & { id: string; open: boolean })[]>([]);
+  const [toasts, setToasts] = useState<ShownToast[]>([]);
+  const [List, setList] = useState<List | null>(null);
 
-  const show = useCallback((message: ToastMessage) => {
-    const id = crypto.randomUUID();
-    // Closed ones have finished fading by now, so this is a good moment to drop them.
-    setToasts((all) => [...all.filter((toast) => toast.open), { ...message, id, open: true }]);
+  const load = useCallback(async () => {
+    try {
+      const { ToastList } = await import('./toast-list.tsx');
+      setList(() => ToastList);
+    } catch {
+      // The connection is gone. The message waits, and the next one tries again.
+    }
   }, []);
-  const close = (id: string) => {
+  useEffect(() => {
+    // Before the first message, so that one about a lost connection can be shown too.
+    const later = setTimeout(() => void load(), LOAD_AFTER_MS);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [load]);
+
+  const show = useCallback(
+    (message: ToastMessage) => {
+      const id = crypto.randomUUID();
+      // Closed ones have finished fading by now, so this is a good moment to drop them.
+      setToasts((all) => [...all.filter((toast) => toast.open), { ...message, id, open: true }]);
+      void load();
+    },
+    [load],
+  );
+  const close = useCallback((id: string) => {
     setToasts((all) => all.map((toast) => (toast.id === id ? { ...toast, open: false } : toast)));
-  };
+  }, []);
 
   return (
     <ToastContext value={show}>
-      <Radix.Provider duration={6000} label="Message">
-        {children}
-        {toasts.map(({ id, open, kind, title, detail }) => {
-          const Icon = ICONS[kind];
-          return (
-            <Radix.Root
-              key={id}
-              open={open}
-              type={kind === 'problem' ? 'foreground' : 'background'}
-              className={`s-toast s-toast--${kind}`}
-              onOpenChange={() => {
-                close(id);
-              }}
-            >
-              <Icon size={24} aria-hidden />
-              <div>
-                <Radix.Title className="s-toast__title">{title}</Radix.Title>
-                {detail && <Radix.Description className="s-hint">{detail}</Radix.Description>}
-              </div>
-              <Radix.Close asChild>
-                <IconButton label="Close message">
-                  <X size={20} aria-hidden />
-                </IconButton>
-              </Radix.Close>
-            </Radix.Root>
-          );
-        })}
-        <Radix.Viewport className="s-toasts" />
-      </Radix.Provider>
+      {children}
+      {List && <List toasts={toasts} onClose={close} />}
     </ToastContext>
   );
 }

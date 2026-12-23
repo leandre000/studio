@@ -17,6 +17,14 @@ export function Picture({
   size?: number;
 }) {
   return (
-    <img src={`/pictures/${name}.svg`} alt="" width={size} height={size} className="shrink-0" />
+    // The words beside it come first, also on a slow connection.
+    <img
+      src={`/pictures/${name}.svg`}
+      alt=""
+      width={size}
+      height={size}
+      className="shrink-0"
+      fetchPriority="low"
+    />
   );
 }
