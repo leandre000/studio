@@ -16,7 +16,15 @@ import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import { addMessage, messagesAbout, staffNames, type ReviewParts } from './messages.ts';
-import type { Decision, Queue, QueueQuery, Review, ReviewStaff } from './review.controller.ts';
+import type {
+  Batch,
+  BatchResult,
+  Decision,
+  Queue,
+  QueueQuery,
+  Review,
+  ReviewStaff,
+} from './review.controller.ts';
 
 const QUEUE_LIMIT = 100;
 
@@ -290,6 +298,24 @@ export class ReviewService {
         about: { artifactId: item.artifact_id },
       });
     });
+  }
+
+  /** One after the other, each on its own, so that one refusal does not undo the rest. */
+  async decideAll(
+    identity: Identity,
+    { items, ...answer }: Batch,
+    address: string | undefined,
+  ): Promise<BatchResult> {
+    const refused: BatchResult['refused'] = [];
+    for (const { id, versionNo } of items) {
+      try {
+        await this.decide(identity, id, { ...answer, versionNo }, address);
+      } catch (error) {
+        if (!(error instanceof Problem)) throw error;
+        refused.push({ id, reason: error.message });
+      }
+    }
+    return { refused };
   }
 
   async assign(

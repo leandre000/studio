@@ -211,6 +211,8 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **A review shows the newest file.** When a student replaces a file that is waiting, the review moves to the new version once it has passed its check, and the student does not lose their place. A reviewer who still has the older one open is told so, and nothing is decided.
 
+**Several pieces of work can get the same decision and note, at most 50 at once** (FR-REV-004). Each one is decided on its own, with the same checks as a single one. What cannot be decided, for example because the student sent a newer file, is named, and the others are done.
+
 **The first answer stops the clock, and only a decision takes work out of the queue.** Feedback without a decision counts as an answer (FR-REV-006). The time left is counted against 24 hours, and turns orange after 80% of it. Both numbers are provisional.
 
 **Work that comes back goes to the reviewer who had it.** The course lead can still give it to somebody else. A course lead gives out reviews in their own cohorts, and an administrator in all of them. The reviewer can be from another cohort, and then sees that one piece of work and the student's name.

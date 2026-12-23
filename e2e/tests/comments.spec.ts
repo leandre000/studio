@@ -1,15 +1,6 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import {
-  acceptPrivacy,
-  addPerson,
-  addWorkbook,
-  commentOn,
-  joinCourse,
-  joinStaff,
-  setUpTwoStep,
-  signIn,
-} from './people.ts';
+import { addPerson, addWorkbook, commentOn, joinCourse, joinStaff, openAs } from './people.ts';
 
 const TEXT = 'We counted ten plots by the river. On the hill we counted ten plots too.';
 
@@ -32,9 +23,7 @@ test('[FR-WBK-009] [FR-FDB-001] staff comment beside the text of a workbook', as
   const { student } = await addWriter();
   const reviewer = await addPerson('reviewer', 'Jean Habimana');
   await joinStaff(reviewer, 'reviewer');
-  await signIn(page, reviewer.email);
-  await setUpTwoStep(page);
-  await acceptPrivacy(page);
+  await openAs(page, reviewer, '/ops');
   await page.getByRole('link', { name: 'Students' }).click();
   const row = page.getByRole('listitem').filter({ hasText: student.fullName });
   await expect(row).toBeVisible();
@@ -63,9 +52,7 @@ test('[FR-FDB-003] [FR-FDB-004] a student answers a comment beside the text', as
     quoteBefore: 'On the hill we counted ',
     body: 'How were these picked?',
   });
-  await signIn(page, student.email);
-  await acceptPrivacy(page);
-  await page.goto('/studio/notifications');
+  await openAs(page, student, '/studio/notifications');
   await page.getByRole('link', { name: /In the field: Introduction/ }).click();
   await expect(page.getByText('How were these picked?')).toBeVisible();
   const mark = page.locator('.comment-mark');

@@ -79,6 +79,18 @@ export const decide = (
   message: string,
 ): Promise<void> => callApi('POST', `/review/items/${id}/decision`, { action, message, versionNo });
 
+/** The same for several. The answer says which ones could not be decided, and why. */
+export const decideAll = (
+  items: readonly QueueItem[],
+  action: ReviewAction,
+  message: string,
+): Promise<{ refused: { id: string; reason: string }[] }> =>
+  callApi('POST', '/review/batch', {
+    action,
+    message,
+    items: items.map(({ id, versionNo }) => ({ id, versionNo })),
+  });
+
 export const assign = (id: string, assigneeId: string | null): Promise<void> =>
   callApi('POST', `/review/items/${id}/assign`, { assigneeId });
 

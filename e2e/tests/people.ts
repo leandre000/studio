@@ -81,6 +81,21 @@ export async function addEvidence(
   );
 }
 
+/** Puts what somebody has under review in the queue. */
+export async function queueEvidence(person: Person): Promise<void> {
+  await database.query(
+    `WITH files AS (
+       INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       SELECT gen_random_uuid(), id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', ''
+         FROM artifacts WHERE owner_id = $1 AND status = 'under_review')
+     INSERT INTO review_items (id, enrollment_id, artifact_id, version_no, note)
+     SELECT gen_random_uuid(), enrollment_id, id, 1, ''
+       FROM artifacts WHERE owner_id = $1 AND status = 'under_review'`,
+    [person.id],
+  );
+}
+
 /** A workbook for one module of the only course somebody has joined, with one section. */
 export async function addWorkbook(person: Person, module: string, text: string): Promise<string> {
   const { rows } = await database.query<{ id: string }>(

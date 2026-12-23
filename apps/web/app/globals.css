@@ -798,6 +798,21 @@
 .queue__preview img {
   object-fit: contain;
 }
+.queue__several {
+  display: flex;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--surface);
+}
+.queue-row[aria-pressed='true'] {
+  background: var(--glass-strong);
+}
 .queue-row {
   display: flex;
   gap: 12px;
