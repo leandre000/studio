@@ -18,7 +18,7 @@ export function proxy(request: NextRequest): NextResponse {
     "default-src 'self'",
     // React's development build needs eval.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}`,
-    `style-src 'self' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}' ${LIST_STYLE}`}`,
+    `style-src 'self' 'report-sample' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}' ${LIST_STYLE}`}`,
     `img-src 'self' data: blob: ${STORAGE}`,
     `connect-src 'self' ${STORAGE}`,
     "worker-src 'self'",

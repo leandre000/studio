@@ -1,18 +1,35 @@
 import { test } from '@playwright/test';
+import { addPerson, joinStaff, openAs } from './people.ts';
 
 // Temporary: which step makes this version of Safari refuse a style. Removed again in this PR.
-test('which styles are refused', async ({ page, browser }) => {
-  const hash = (text: string) =>
-    crypto.subtle
-      .digest('SHA-256', new TextEncoder().encode(text))
-      .then((bytes) => `'sha256-${Buffer.from(bytes).toString('base64')}'`);
-  const known = 'p{color:red}';
-  await page.route('**/style-check', async (route) =>
+test('where the studio does it', async ({ page }) => {
+  await page.addInitScript(() => {
+    addEventListener('securitypolicyviolation', (event) => {
+      const { effectiveDirective, sample, sourceFile, lineNumber, columnNumber } = event;
+      const place = `${sourceFile}:${lineNumber}:${columnNumber}`;
+      console.log(`STYLE ${effectiveDirective}|${sample}|${place}`);
+    });
+  });
+  page.on('console', (message) => {
+    const { url, lineNumber, columnNumber } = message.location();
+    console.log(`${message.text()} @ ${url}:${lineNumber}:${columnNumber}`);
+  });
+  const reviewer = await addPerson('reviewer');
+  await joinStaff(reviewer, 'reviewer');
+  await openAs(page, reviewer, '/ops/queue');
+  console.log('STYLE now the dialog');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByLabel('Student').fill('A');
+  console.log('STYLE now a list');
+  await page.getByLabel('Time to answer').click();
+  await page.waitForTimeout(500);
+});
+
+test('which style attributes are refused', async ({ page, browser }) => {
+  await page.route('**/style-check', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      headers: {
-        'Content-Security-Policy': `style-src 'self' 'nonce-abc' 'report-sample' ${await hash(known)}`,
-      },
+      headers: { 'Content-Security-Policy': "style-src 'self' 'nonce-abc' 'report-sample'" },
       body: '<!doctype html><body>',
     }),
   );
@@ -20,70 +37,49 @@ test('which styles are refused', async ({ page, browser }) => {
   const seen = await page.evaluate(async () => {
     const events: string[] = [];
     addEventListener('securitypolicyviolation', (event) => {
-      events.push(
-        `${event.effectiveDirective}|${event.sample}|${event.target === document ? 'document' : 'element'}`,
-      );
+      events.push(`${event.effectiveDirective}|${event.sample}`);
     });
-    const known = 'p{color:red}';
-    const other = 'p{color:blue}';
-    const make = (text: string | null, nonce: 'before' | 'after' | 'never') => {
-      const style = document.createElement('style');
-      if (nonce === 'before') style.setAttribute('nonce', 'abc');
-      if (text !== null) style.innerHTML = text;
-      if (nonce === 'after') style.setAttribute('nonce', 'abc');
-      return style;
+    const box = () => {
+      const made = document.createElement('div');
+      made.style.position = 'relative';
+      made.style.flex = '1';
+      made.style.overflow = 'hidden auto';
+      return made;
     };
     const steps: Record<string, () => void> = {
-      'fragment, known, never': () => {
-        new DocumentFragment().append(make(known, 'never'));
+      'box alone': () => {
+        box();
       },
-      'fragment, known, after': () => {
-        new DocumentFragment().append(make(known, 'after'));
+      'box in the document': () => {
+        document.body.append(box());
       },
-      'fragment, other, before': () => {
-        new DocumentFragment().append(make(other, 'before'));
+      'box in a fragment': () => {
+        new DocumentFragment().append(box());
       },
-      'fragment, other, after': () => {
-        new DocumentFragment().append(make(other, 'after'));
+      'box inside another in a fragment': () => {
+        const outer = box();
+        outer.append(box());
+        new DocumentFragment().append(outer);
       },
-      'fragment, empty, never': () => {
-        new DocumentFragment().append(make(null, 'never'));
-      },
-      'fragment first, then known text': () => {
-        const style = make(null, 'never');
-        new DocumentFragment().append(style);
-        style.innerHTML = 'p{color:red}';
-      },
-      'alone, known': () => void make(known, 'never'),
-      'alone, other, after': () => void make(other, 'after'),
-      'in a div in a fragment, known': () => {
-        const box = document.createElement('div');
-        box.append(make(known, 'never'));
-        new DocumentFragment().append(box);
-      },
-      'document, known, never': () => {
-        document.head.append(make(known, 'never'));
-      },
-      'document, other, after': () => {
-        document.head.append(make(other, 'after'));
-      },
-      'document, empty, never': () => {
-        document.head.append(make(null, 'never'));
-      },
-      'fragment to document, other, after': () => {
+      'fragment to document': () => {
         const fragment = new DocumentFragment();
-        fragment.append(make(other, 'after'));
-        document.head.append(fragment);
+        fragment.append(box());
+        document.body.append(fragment);
       },
-      'document, other, after, then removed': () => {
-        const style = make(other, 'after');
-        document.head.append(style);
-        style.remove();
+      'a copy': () => {
+        box().cloneNode(true);
       },
-      'fragment, other, after, then removed': () => {
-        const style = make(other, 'after');
-        new DocumentFragment().append(style);
-        style.remove();
+      'an empty attribute': () => {
+        document.createElement('div').setAttribute('style', '');
+      },
+      'a select with options': () => {
+        const select = document.createElement('select');
+        select.style.position = 'absolute';
+        select.append(document.createElement('option'));
+        document.body.append(select);
+      },
+      'innerHTML of an svg': () => {
+        document.createElement('div').innerHTML = '<svg style="fill:red"></svg>';
       },
     };
     const lines: string[] = [];
@@ -96,4 +92,5 @@ test('which styles are refused', async ({ page, browser }) => {
     return lines;
   });
   console.log(`STYLE ${browser.version()}\n${seen.join('\n')}`);
+  throw new Error('This check is temporary, so nobody merges it.');
 });
