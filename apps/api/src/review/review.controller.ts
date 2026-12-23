@@ -23,7 +23,7 @@ export const message = z.strictObject({
   mine: z.boolean(),
   /** From the person whose evidence it is. */
   byStudent: z.boolean(),
-  /** The name of a member of staff. */
+  /** The name of a member of staff, or of a classmate. */
   author: z.string().nullable(),
   kind: z.enum(COMMENT_KINDS),
   state: z.enum(COMMENT_STATES),

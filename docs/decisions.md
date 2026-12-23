@@ -225,6 +225,36 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **A notification does not keep the title of the evidence.** It is read together with the evidence, so somebody who loses access to the work no longer sees anything about it.
 
-**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent. The warning that a review is almost late (FR-NTF-001) is not sent yet: it needs a job that runs by the clock.
+**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent.
+
+**No program watches the clock all day.** The API looks at the reviews at most every 15 minutes, when anybody uses the studio, and when Vercel calls it every hour from 07:00 to 20:00 in Rwanda (`apps/api/vercel.json`). It does not run at night, because each look keeps the free database awake for some minutes, and nobody would read a warning then.
+
+**A review that is due is first the business of whoever has it.** When nobody has it, the course leads of the cohort are told, then its reviewers, then the administrators. Each piece of evidence is announced once. Several at the same time are one email.
+
+**The daily summary is off until somebody turns it on (FR-NTF-003).** It comes in the morning, and only when something waits.
 
 **The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.
+
+**An invited student gets their courses at once.** The approved screen asks for a role and a cohort. A course is needed too, because a student joins a cohort by following a course in it. Courses that come first are shown to the student and are not enforced.
+
+**A student who moves to another cohort takes their work along.** They keep the edition of each course they started with. A course that was joined cannot be taken away, because their work belongs to it.
+
+**A list of people is invited as a whole or not at all.** One wrong line stops all of it, so nobody has to find out who was invited already. Administrators cannot be in the list.
+
+**Only administrators choose the staff of a cohort.** The documents let a course lead see the staff of their own cohorts. That comes with the cohort pages.
+
+**Milestones are worked out, not stored.** The documents keep a row for each milestone and enrollment. Here a milestone follows from the verified evidence each time it is shown, so it can never say something else than the evidence does. A student keeps the edition of a course they started with, so its outcomes do not change under them.
+
+**How a student is doing is worked out when somebody looks.** The documents have a nightly job for it. This way staff see it change the moment a student writes, and there is no job that can fail unnoticed. The rules are those of the documents and are **provisional** (OI-02).
+
+**Being behind schedule means a module past its deadline with work still to send.** The documents speak of a milestone schedule, but only modules have deadlines. Work that waits for staff does not count against the student.
+
+**Reviewers see the averages of the cohort, and of the reviewers only themselves.** Course leads and administrators see everyone.
+
+**A round of changes is closed when staff decide about the work that came back.** The documents ask for "feedback loops closed" without saying when that is.
+
+**Feedback on the student's page goes through the evidence or the workbook.** The approved screen has a box for a general note. A note is always about something here, so that the student knows what to change.
+
+**One section of a workbook goes to one more reviewer at a time.** The documents want sections assigned for review, but describe no queue for them. The reviewer gets a message, finds the section under Students, and reads and comments on it until the course lead takes it back. They see no other section.
+
+**Classmates get three questions.** The documents ask for structured feedback without saying which structure: what works, what they would change, and a question if they have one. **Provisional**, awaiting the course leads. A draft closes to classmates as soon as it is sent for review.

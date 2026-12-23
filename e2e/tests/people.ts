@@ -35,21 +35,43 @@ export async function addPerson(role: Role, fullName = 'Aline Uwase'): Promise<P
   return person;
 }
 
-/** Puts a student in the demo cohort, on one of the demo courses. */
-export async function joinCourse(person: Person, code: CourseCode): Promise<void> {
+const DEMO_COHORT = 'Demo cohort';
+
+/** For tests that everybody else in the demo cohort would notice. Returns its name. */
+export async function addCohort(): Promise<string> {
+  const name = `Class ${crypto.randomUUID().slice(0, 8)}`;
+  await database.query(
+    `INSERT INTO cohorts (id, name, starts_on) VALUES (gen_random_uuid(), $1, '2027-01-11')`,
+    [name],
+  );
+  return name;
+}
+
+/** Puts a student in a cohort, on one of the demo courses. */
+export async function joinCourse(
+  person: Person,
+  code: CourseCode,
+  cohort = DEMO_COHORT,
+): Promise<void> {
   await database.query(
     `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
      SELECT gen_random_uuid(), $1, h.id, v.id
-       FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id WHERE c.code = $2`,
-    [person.id, code],
+       FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id
+      WHERE h.name = $3 AND c.code = $2`,
+    [person.id, code, cohort],
   );
 }
 
-/** Gives a member of staff the demo cohort. */
-export async function joinStaff(person: Person, role: 'reviewer' | 'course_lead'): Promise<void> {
+/** Gives a member of staff a cohort. */
+export async function joinStaff(
+  person: Person,
+  role: 'reviewer' | 'course_lead',
+  cohort = DEMO_COHORT,
+): Promise<void> {
   await database.query(
-    'INSERT INTO staff_cohorts (staff_id, cohort_id, role) SELECT $1, id, $2 FROM cohorts',
-    [person.id, role],
+    `INSERT INTO staff_cohorts (staff_id, cohort_id, role)
+     SELECT $1, id, $2 FROM cohorts WHERE name = $3`,
+    [person.id, role, cohort],
   );
 }
 
@@ -78,6 +100,25 @@ export async function addEvidence(
        JOIN modules m ON m.course_version_id = e.course_version_id
        JOIN outcomes o ON o.module_id = m.id WHERE o.code = $2`,
     [person.id, outcomeCode, status],
+  );
+}
+
+/** A draft with its file, for one outcome of the only course somebody has joined. */
+export async function addDraft(person: Person, title: string): Promise<void> {
+  await database.query(
+    `WITH made AS (
+       INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       SELECT gen_random_uuid(), $1, id, $2, 'draft' FROM enrollments WHERE user_id = $1
+       RETURNING id, enrollment_id),
+     files AS (
+       INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       SELECT id, id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', '' FROM made)
+     INSERT INTO evidence_links
+     SELECT made.id, o.id FROM made JOIN enrollments e ON e.id = made.enrollment_id
+       JOIN modules m ON m.course_version_id = e.course_version_id
+       JOIN outcomes o ON o.module_id = m.id WHERE o.code = '1.1'`,
+    [person.id, title],
   );
 }
 
@@ -246,8 +287,9 @@ export async function acceptPrivacy(page: Page): Promise<void> {
 export const expectStudentHome = (page: Page, person: Person) =>
   expect(page.getByRole('heading', { name: `Murakaza neza, ${person.fullName}` })).toBeVisible();
 
+/** An administrator sees every cohort, so what is here depends on what other tests have added. */
 export const expectStaffHome = (page: Page) =>
-  expect(page.getByRole('heading', { name: 'No cohort yet' })).toBeVisible();
+  expect(page.getByRole('heading', { name: /^(No cohort yet|Cohort health)$/ })).toBeVisible();
 
 /** The same page is behind the name in the rail and "You" on a student's phone. */
 export async function openSettings(page: Page): Promise<void> {

@@ -1,5 +1,5 @@
 import { Controller, Inject, Req } from '@nestjs/common';
-import { COMMENT_STATES, COURSE_CODES } from '@studio/shared';
+import { COMMENT_STATES } from '@studio/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Endpoint } from '../endpoint.ts';
@@ -37,32 +37,8 @@ const threads = z.strictObject({
     }),
   ),
 });
-const students = z.strictObject({
-  /** By name. Somebody on two courses is there twice. */
-  students: z.array(
-    z.strictObject({
-      enrollmentId: z.uuid(),
-      fullName: z.string(),
-      courseCode: z.enum(COURSE_CODES),
-      courseTitle: z.string(),
-      workbooks: z.array(
-        z.strictObject({
-          id: z.uuid(),
-          title: z.string(),
-          wordCount: z.int(),
-          wordTarget: z.int().nullable(),
-          updatedAt: z.iso.datetime(),
-          /** Comments that the student says are dealt with, for staff to look at. */
-          toCheck: z.int(),
-        }),
-      ),
-    }),
-  ),
-});
-
 export type NewWorkbookComment = z.infer<typeof newComment>;
 export type WorkbookComments = z.infer<typeof threads>;
-export type StudentWorkbooks = z.infer<typeof students>;
 
 @Controller()
 export class CommentsController {
@@ -70,17 +46,6 @@ export class CommentsController {
 
   constructor(@Inject(CommentsService) comments: CommentsService) {
     this.#comments = comments;
-  }
-
-  @Endpoint({
-    method: 'GET',
-    path: '/api/v1/students/workbooks',
-    summary: 'The students of your cohorts, and what they have written',
-    access: 'workbook.read_student',
-    response: students,
-  })
-  async students(@Req() request: Request): Promise<StudentWorkbooks> {
-    return this.#comments.students(callerOf(request).identity);
   }
 
   @Endpoint({

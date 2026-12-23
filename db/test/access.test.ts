@@ -20,6 +20,7 @@ const names = Object.keys(people) as Person[];
 const cohortA = id(101);
 const cohortB = id(102);
 const badFile = id(301);
+const secondSection = id(302);
 
 let db: TestDatabase;
 
@@ -90,8 +91,17 @@ beforeAll(async () => {
      SELECT id, id, 1, 'Findings' FROM workbooks`,
   );
   await db.admin.query(
+    `INSERT INTO workbook_sections (id, workbook_id, position, title) VALUES ($1, $2, 2, 'Methods')`,
+    [secondSection, people.eric.id],
+  );
+  await db.admin.query('INSERT INTO section_reviewers VALUES ($1, $2, $3)', [
+    secondSection,
+    people.unassigned.id,
+    people.leadB.id,
+  ]);
+  await db.admin.query(
     `INSERT INTO workbook_versions (id, section_id, revision, content_md, word_count, saved_by)
-     SELECT id, id, 1, '', 0, id FROM workbook_sections`,
+     SELECT id, id, 1, '', 0, id FROM workbook_sections WHERE position = 1`,
   );
   // Each has one piece of evidence that passed its check, and Aline one that did not.
   await db.admin.query(
@@ -219,7 +229,7 @@ describe('every table', () => {
     courses: { aline: 6, eric: 6, reviewerA: 6, leadB: 6, admin: 6, funder: 6, unassigned: 6 },
     email_changes: '-',
     email_outbox: {},
-    enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
+    enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, unassigned: 1 },
     // Not even an administrator sees how much somebody writes, or what they earned (FR-ENG-009).
     engagement_weeks: { aline: 1 },
     achievements: { aline: 1 },
@@ -235,6 +245,8 @@ describe('every table', () => {
     password_resets: '-',
     review_items: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
     schema_migrations: '-',
+    // Eric's section was given to somebody without a cohort. His course lead sees that.
+    section_reviewers: { leadB: 1, admin: 1, unassigned: 1 },
     sources: { aline: 1 },
     service_principals: { admin: 1 },
     sessions: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
@@ -252,10 +264,10 @@ describe('every table', () => {
     teaching_resources: { aline: 1, eric: 1, reviewerA: 2, leadB: 1, admin: 2, unassigned: 1 },
     user_prefs: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 1, funder: 1, unassigned: 1 },
     user_roles: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
-    users: { aline: 1, eric: 1, reviewerA: 2, leadB: 3, admin: 7, funder: 1, unassigned: 1 },
-    workbook_sections: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    users: { aline: 1, eric: 1, reviewerA: 2, leadB: 3, admin: 7, funder: 1, unassigned: 2 },
+    workbook_sections: { aline: 1, eric: 2, reviewerA: 1, leadB: 2, admin: 3, unassigned: 1 },
     workbook_versions: { aline: 1, eric: 1 },
-    workbooks: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    workbooks: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2, unassigned: 1 },
   };
 
   it('appears in the access table below', async () => {
@@ -346,7 +358,7 @@ describe('writing', () => {
       client.query(`UPDATE workbook_sections SET content_md = 'x'`);
     for (const name of names) {
       const { rowCount } = await asPerson(name, write);
-      expect(rowCount, name).toBe(name === 'aline' || name === 'eric' ? 1 : 0);
+      expect(rowCount, name).toBe({ aline: 1, eric: 2 }[name as string] ?? 0);
     }
     const open = (client: PoolClient) =>
       client.query(
@@ -375,8 +387,11 @@ describe('writing', () => {
     const set = (change: string) => (client: PoolClient) =>
       client.query(`UPDATE artifacts SET ${change} WHERE status <> 'quarantined'`);
     for (const name of names) {
-      const { rowCount } = await asPerson(name, set(`title = 'Counts'`));
-      expect(rowCount, name).toBe(name === 'aline' || name === 'eric' ? 1 : 0);
+      const renamed = asPerson(name, set(`title = 'Counts'`));
+      // They may open a draft to classmates, so it is not hidden from them, only refused.
+      if (name === 'admin' || name === 'leadB')
+        await expect(renamed).rejects.toThrow(/only decide/);
+      else expect((await renamed).rowCount, name).toBe(name === 'aline' || name === 'eric' ? 1 : 0);
     }
     for (const change of [
       `status = 'verified'`,
@@ -386,7 +401,9 @@ describe('writing', () => {
     ]) {
       await expect(asPerson('aline', set(change)), change).rejects.toThrow(/decide about/);
     }
-    await expect(asPerson('aline', set('peer_review_enabled = true'))).rejects.toThrow(denied);
+    await expect(asPerson('aline', set('peer_review_enabled = true'))).rejects.toThrow(
+      /decide about/,
+    );
     await expect(
       asPerson('aline', (client) =>
         client.query(`UPDATE artifacts SET status = 'draft' WHERE id = $1`, [badFile]),
@@ -421,6 +438,17 @@ describe('writing', () => {
     ).rejects.toThrow(denied);
   });
 
+  it('[FR-NTF-001] lets nobody but the clock see who should answer', async () => {
+    for (const name of ['aline', 'leadB', 'admin'] as const) {
+      for (const query of [
+        'SELECT * FROM claim_due_reviews(now())',
+        `SELECT * FROM claim_summaries('2030-01-01 12:00+02', now(), now())`,
+      ]) {
+        expect((await asPerson(name, (client) => client.query(query))).rowCount, query).toBe(0);
+      }
+    }
+  });
+
   it('[FR-REV-003] [FR-REV-005] lets staff decide about evidence in review, and nothing else', async () => {
     const run = (query: string) => (client: PoolClient) => client.query(query);
     const own = `id = '${people.aline.id}'`;
@@ -452,6 +480,9 @@ describe('writing', () => {
     }
     expect((await asPerson('admin', run(give))).rowCount).toBe(1);
     expect((await asPerson('aline', run(give))).rowCount).toBe(0);
+    // A change that looks at nothing reaches nobody else's work either.
+    const all = `UPDATE artifacts SET status = 'revision_needed'`;
+    expect((await asPerson('unassigned', run(all))).rowCount).toBe(0);
 
     const say = (kind: string) =>
       `INSERT INTO comments (id, artifact_id, author_id, kind, body)
@@ -502,6 +533,81 @@ describe('writing', () => {
     expect((await asPerson('reviewerA', tell('aline'))).rowCount).toBe(1);
     expect((await asPerson('aline', tell('reviewerA'))).rowCount).toBe(1);
     await expect(asPerson('eric', tell('aline'))).rejects.toThrow(denied);
+  });
+
+  it('[FR-WBK-009] lets only the course lead give a section to somebody', async () => {
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    const give = (section: string) =>
+      `INSERT INTO section_reviewers
+       VALUES ('${section}', '${people.reviewerA.id}', app_user_id())`;
+    for (const name of names) {
+      const given = asPerson(name, run(give(people.eric.id)));
+      if (name === 'leadB' || name === 'admin') expect((await given).rowCount, name).toBe(1);
+      else await expect(given, name).rejects.toThrow(denied);
+    }
+    await expect(asPerson('leadB', run(give(people.aline.id)))).rejects.toThrow(denied);
+    const take = 'DELETE FROM section_reviewers';
+    expect((await asPerson('unassigned', run(take))).rowCount).toBe(0);
+    expect((await asPerson('leadB', run(take))).rowCount).toBe(1);
+
+    const say = (section: string) =>
+      `INSERT INTO comments (id, section_id, author_id, body)
+       VALUES (gen_random_uuid(), '${section}', app_user_id(), 'Hello')`;
+    expect((await asPerson('unassigned', run(say(secondSection)))).rowCount).toBe(1);
+    await expect(asPerson('unassigned', run(say(people.eric.id)))).rejects.toThrow(denied);
+  });
+
+  it('[J26] [FR-FDB-005] opens a draft to classmates only while the course lead says so', async () => {
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    const draft = `id = '${people.eric.id}'`;
+    const open = (isOpen: boolean) =>
+      `UPDATE artifacts SET peer_review_enabled = ${isOpen} WHERE ${draft}`;
+    for (const name of names) {
+      const { rowCount } = await asPerson(name, run(open(true))).catch(() => ({ rowCount: 0 }));
+      expect(rowCount, name).toBe(name === 'leadB' || name === 'admin' ? 1 : 0);
+    }
+    const say = (kind: string) =>
+      `INSERT INTO comments (id, artifact_id, author_id, kind, body)
+       VALUES (gen_random_uuid(), '${people.eric.id}', app_user_id(), '${kind}', 'Hello')`;
+    const mark = `UPDATE artifacts SET status = 'peer_reviewed' WHERE ${draft}`;
+    // Aline becomes his classmate for a moment.
+    await db.admin.query(`UPDATE enrollments SET cohort_id = $1 WHERE user_id = $2`, [
+      cohortB,
+      people.aline.id,
+    ]);
+    await expect(asPerson('aline', run(say('peer_feedback')))).rejects.toThrow(denied);
+    expect((await asPerson('aline', run(mark))).rowCount).toBe(0);
+    await db.admin.query(open(true));
+    await db.admin.query(say('comment').replace('app_user_id()', `'${people.leadB.id}'`));
+    expect(
+      await asPerson('aline', async (client) => {
+        await client.query(say('peer_feedback'));
+        await client.query(mark);
+        const seen = await client.query<{ kind: string }>(
+          `SELECT kind FROM comments WHERE artifact_id = '${people.eric.id}'`,
+        );
+        return seen.rows;
+      }),
+      'only what she wrote herself',
+    ).toEqual([{ kind: 'peer_feedback' }]);
+    for (const kind of ['comment', 'revision_prompt']) {
+      await expect(asPerson('aline', run(say(kind))), kind).rejects.toThrow(denied);
+    }
+    // Reviewers and the course lead have their own ways to answer.
+    for (const name of ['leadB', 'admin'] as const) {
+      await expect(asPerson(name, run(say('peer_feedback'))), name).rejects.toThrow(denied);
+      await expect(asPerson(name, run(mark)), name).rejects.toThrow(/only decide/);
+    }
+    await expect(
+      asPerson('aline', run(`UPDATE artifacts SET status = 'verified' WHERE ${draft}`)),
+    ).rejects.toThrow(/only decide|row-level/);
+    await db.admin.query(open(false));
+    expect((await asPerson('aline', run(mark))).rowCount).toBe(0);
+    await db.admin.query('DELETE FROM comments WHERE artifact_id = $1', [people.eric.id]);
+    await db.admin.query('UPDATE enrollments SET cohort_id = $1 WHERE user_id = $2', [
+      cohortA,
+      people.aline.id,
+    ]);
   });
 
   it('[FR-EVD-005] leaves what is known about a file to the check', async () => {

@@ -123,6 +123,17 @@ describe('the dashboard', () => {
     expect(readyForPortfolio).toHaveLength(1);
   });
 
+  it('[FR-MIL-002] counts every required outcome towards staff verification', async () => {
+    await join('RES 202');
+    await addEvidence('1.', 'verified');
+    const { current } = await dashboard();
+    expect(current?.milestones.at(-1)).toEqual({
+      name: 'staff_verification',
+      required: 12,
+      verified: 4,
+    });
+  });
+
   it('[FR-STU-002] suggests one next step, the most pressing first', async () => {
     await join('RES 202');
     expect((await dashboard()).nextAction).toMatchObject({

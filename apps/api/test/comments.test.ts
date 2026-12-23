@@ -3,7 +3,8 @@ import type { Role } from '@studio/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { NotificationInbox } from '../src/notifications/notifications.controller.ts';
-import type { StudentWorkbooks, WorkbookComments } from '../src/workbook/comments.controller.ts';
+import type { Roster } from '../src/insight/insight.controller.ts';
+import type { WorkbookComments } from '../src/workbook/comments.controller.ts';
 import type { WorkbookDetail } from '../src/workbook/workbook.controller.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
 
@@ -39,7 +40,7 @@ const read = async (role: Role) =>
   (await call(role, 'get', `/workbooks/${workbook.id}/comments`).expect(200))
     .body as WorkbookComments;
 const students = async (role: Role) =>
-  ((await call(role, 'get', '/students/workbooks').expect(200)).body as StudentWorkbooks).students;
+  ((await call(role, 'get', '/students').expect(200)).body as Roster).students;
 const news = async (role: Role) =>
   (await call(role, 'get', '/notifications').expect(200)).body as NotificationInbox;
 const emailsTo = async (role: Role) =>
@@ -130,7 +131,7 @@ describe('[FR-WBK-009] [FR-FDB-001] comments beside the text', () => {
         { mine: true, byStudent: true, body: 'With a random number table' },
       ],
     });
-    expect((await students('reviewer'))[0]?.workbooks).toMatchObject([{ toCheck: 1 }]);
+    expect(await students('reviewer')).toMatchObject([{ toCheck: 1 }]);
 
     await setState('reviewer', id, 'addressed').expect(403);
     await setState('reviewer', id, 'resolved').expect(204);
@@ -174,16 +175,4 @@ describe('[FR-WBK-009] [FR-FDB-001] comments beside the text', () => {
       { href: `/ops/cohorts/${workbook.id}?comments=${sectionId()}` },
     ]);
   });
-});
-
-it('[FR-WBK-009] lists the students of the cohort with their workbooks', async () => {
-  for (const role of ['reviewer', 'admin'] as const) {
-    const found = await students(role);
-    expect(found.find(({ fullName }) => fullName === 'The student')).toMatchObject({
-      courseCode: 'RES 202',
-      workbooks: [{ id: workbook.id, title: 'In the field', wordCount: 0, toCheck: 0 }],
-    });
-  }
-  expect(await students('course_lead')).toEqual([]);
-  await call('student', 'get', '/students/workbooks').expect(403);
 });

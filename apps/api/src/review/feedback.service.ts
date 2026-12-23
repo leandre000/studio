@@ -1,4 +1,5 @@
 import { statusAfter, type ArtifactStatus, type CourseCode } from '@studio/shared';
+import { sql } from 'kysely';
 import { newId } from '../ids.ts';
 import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
@@ -121,8 +122,10 @@ export class FeedbackService {
         .where('id', '=', artifactId)
         .where('deleted_at', 'is', null)
         .select(['owner_id', 'title'])
+        .select(sql<boolean>`id = ANY (app_peer_drafts())`.as('is_peer'))
         .executeTakeFirst();
-      if (!artifact) throw new Problem('NOT_FOUND');
+      // Classmates answer in their own way (PeersService).
+      if (!artifact || artifact.is_peer) throw new Problem('NOT_FOUND');
       await addMessage(trx, {
         artifactId,
         authorId: identity.userId,
@@ -143,6 +146,7 @@ export class FeedbackService {
         .selectFrom('comments')
         .where('artifact_id', '=', artifactId)
         .where('author_id', '<>', identity.userId)
+        .where('kind', '<>', 'peer_feedback')
         .orderBy('created_at', 'desc')
         .select('author_id')
         .executeTakeFirst();

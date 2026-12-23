@@ -1,5 +1,5 @@
 import { Controller, Inject, Req } from '@nestjs/common';
-import { ROLES } from '@studio/shared';
+import { COURSE_CODES, ROLES } from '@studio/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Endpoint } from '../endpoint.ts';
@@ -16,7 +16,20 @@ const roles = z
 const status = z.enum(['invited', 'active', 'locked', 'deactivated']);
 
 const userId = z.strictObject({ id: z.uuid() });
-const newUser = z.strictObject({ email, fullName, roles });
+const newUser = z.strictObject({
+  email,
+  fullName,
+  roles,
+  cohortId: z.uuid().optional(),
+  /** What a student in the cohort follows. */
+  courses: z.array(z.enum(COURSE_CODES)).default([]),
+});
+const newUsers = z.strictObject({
+  /** Columns: name, email, role and, for students, courses. */
+  csv: z.string().min(1).max(100_000),
+  cohortId: z.uuid().optional(),
+});
+const invited = z.strictObject({ invited: z.int() });
 const created = z.object({ id: z.uuid() });
 const changes = z.strictObject({
   email: email.optional(),
@@ -28,6 +41,7 @@ const listQuery = z.strictObject({
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   status: status.optional(),
+  search: z.string().trim().min(1).max(100).optional(),
 });
 const userList = z.object({
   users: z.array(
@@ -39,6 +53,8 @@ const userList = z.object({
       status,
       mfaEnabled: z.boolean(),
       lastLoginAt: z.iso.datetime().nullable(),
+      cohorts: z.array(z.object({ id: z.uuid(), name: z.string() })),
+      courses: z.array(z.object({ code: z.enum(COURSE_CODES), cohortId: z.uuid() })),
     }),
   ),
   nextCursor: z.uuid().nullable(),
@@ -61,11 +77,12 @@ export class UsersController {
     response: userList,
   })
   async list(@Req() request: Request): Promise<z.infer<typeof userList>> {
-    const { cursor, limit, status: wanted } = inputOf(request, 'query', listQuery);
+    const { cursor, limit, status: wanted, search } = inputOf(request, 'query', listQuery);
     const { people, next } = await this.#people.list(callerOf(request).identity, {
       after: cursor,
       limit,
       status: wanted,
+      search,
     });
     return { users: people, nextCursor: next };
   }
@@ -78,11 +95,28 @@ export class UsersController {
     body: newUser,
     response: created,
     status: 201,
+    errors: ['NOT_FOUND'],
   })
   async invite(@Req() request: Request): Promise<z.infer<typeof created>> {
     const { identity } = callerOf(request);
-    const id = await this.#people.invite(identity, inputOf(request, 'body', newUser), request.ip);
-    return { id };
+    const { cohortId, ...person } = inputOf(request, 'body', newUser);
+    return { id: await this.#people.invite(identity, person, cohortId, request.ip) };
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/users/bulk-invite',
+    summary: 'Invite everyone in a CSV file, or nobody if a line of it is wrong',
+    access: 'users.manage',
+    body: newUsers,
+    response: invited,
+    status: 201,
+    errors: ['NOT_FOUND'],
+  })
+  async inviteList(@Req() request: Request): Promise<z.infer<typeof invited>> {
+    const { identity } = callerOf(request);
+    const { csv, cohortId } = inputOf(request, 'body', newUsers);
+    return { invited: await this.#people.inviteList(identity, csv, cohortId, request.ip) };
   }
 
   @Endpoint({

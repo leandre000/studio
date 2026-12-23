@@ -23,6 +23,13 @@ export class ApiError extends Error {
     return this.#fields.get(`body.${name}`);
   }
 
+  /** Every problem at or below this field, such as each wrong line of a file. */
+  problemsIn(name: string): string[] {
+    return [...this.#fields]
+      .filter(([field]) => field === `body.${name}` || field.startsWith(`body.${name}.`))
+      .map(([, message]) => message);
+  }
+
   /** The message for the form as a whole, unless a field already explains it. */
   get summary(): string | undefined {
     return this.#fields.size > 0 ? undefined : this.message;

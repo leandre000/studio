@@ -1,4 +1,13 @@
-import { CircleCheck, Clock, Pencil, RotateCcw, Users, type LucideIcon } from 'lucide-react';
+import {
+  CircleCheck,
+  Clock,
+  MessageCircle,
+  Pencil,
+  RotateCcw,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 const STATUSES = {
@@ -24,6 +33,25 @@ export function StatusBadge({ status, children }: StatusBadgeProps) {
     <span className={`s-badge s-badge--${status}`}>
       <Icon size={16} strokeWidth={1.75} aria-hidden />
       {children ?? label}
+    </span>
+  );
+}
+
+const HEALTHS = {
+  on_track: { label: 'On Track', icon: CircleCheck, look: 'verified' },
+  needs_conversation: { label: 'Needs Conversation', icon: MessageCircle, look: 'under_review' },
+  at_risk: { label: 'At Risk', icon: TriangleAlert, look: 'revision_needed' },
+} as const satisfies Record<string, { label: string; icon: LucideIcon; look: WorkStatus }>;
+
+export type HealthStatus = keyof typeof HEALTHS;
+
+/** How a student is doing. For staff only. */
+export function HealthBadge({ health }: { health: HealthStatus }) {
+  const { label, icon: Icon, look } = HEALTHS[health];
+  return (
+    <span className={`s-badge s-badge--${look}`}>
+      <Icon size={16} strokeWidth={1.75} aria-hidden />
+      {label}
     </span>
   );
 }

@@ -1,13 +1,22 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { addPerson, addWorkbook, commentOn, joinCourse, joinStaff, openAs } from './people.ts';
+import {
+  addCohort,
+  addPerson,
+  addWorkbook,
+  commentOn,
+  joinCourse,
+  joinStaff,
+  openAs,
+} from './people.ts';
 
 const TEXT = 'We counted ten plots by the river. On the hill we counted ten plots too.';
 
 async function addWriter() {
+  const cohort = await addCohort();
   const student = await addPerson('student', `Aline ${crypto.randomUUID().slice(0, 8)}`);
-  await joinCourse(student, 'RES 202');
-  return { student, sectionId: await addWorkbook(student, 'In the field', TEXT) };
+  await joinCourse(student, 'RES 202', cohort);
+  return { student, cohort, sectionId: await addWorkbook(student, 'In the field', TEXT) };
 }
 
 /** Selects the second "ten plots", as somebody does with a mouse. */
@@ -20,16 +29,14 @@ const selectWords = (page: Page) =>
   });
 
 test('[FR-WBK-009] [FR-FDB-001] staff comment beside the text of a workbook', async ({ page }) => {
-  const { student } = await addWriter();
+  const { student, cohort } = await addWriter();
   const reviewer = await addPerson('reviewer', 'Jean Habimana');
-  await joinStaff(reviewer, 'reviewer');
+  await joinStaff(reviewer, 'reviewer', cohort);
   await openAs(page, reviewer, '/ops');
   await page.getByRole('link', { name: 'Students' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: student.fullName });
-  await expect(row).toBeVisible();
-  await checkPage(page);
-
-  await row.getByRole('link', { name: /^In the field/ }).click();
+  await page.getByRole('link', { name: student.fullName }).first().click();
+  await expect(page.getByRole('heading', { name: 'Workbooks' })).toBeVisible();
+  await page.getByRole('link', { name: 'In the field' }).click();
   await expect(page.getByText('We counted ten plots')).toBeVisible();
   await selectWords(page);
   await expect(page.getByText('“ten plots”')).toBeVisible();

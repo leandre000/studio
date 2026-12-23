@@ -2,7 +2,7 @@
 
 import type { NotificationKind } from '@studio/shared';
 import { Button } from '@studio/ui';
-import { CircleCheck, Inbox, MessageCircle, RotateCcw, type LucideIcon } from 'lucide-react';
+import { CircleCheck, Clock, Inbox, MessageCircle, RotateCcw, type LucideIcon } from 'lucide-react';
 import { useAction, useLoaded } from '../lib/hooks.ts';
 import { getNotifications } from '../lib/notifications.ts';
 import { momentInKigali } from '../lib/review.ts';
@@ -16,6 +16,7 @@ const KINDS: Record<NotificationKind, { text: string; icon: LucideIcon }> = {
   revision_requested: { text: 'One change to make', icon: RotateCcw },
   new_feedback: { text: 'A new message for you', icon: MessageCircle },
   review_assigned: { text: 'A review for you', icon: Inbox },
+  review_due: { text: 'A student still waits for an answer', icon: Clock },
 };
 
 /** Everything somebody was told, the newest first (FR-NTF-001). */

@@ -24,10 +24,13 @@ export interface Section extends SavedSection {
   position: number;
   title: string;
   contentMd: string;
+  /** Somebody besides the staff of the cohort. Only shown to those who decide it. */
+  reviewer: { id: string; fullName: string } | null;
 }
 
 export interface Workbook extends WorkbookSummary {
   mine: boolean;
+  mayAssign: boolean;
   student: string;
   sections: Section[];
 }
@@ -58,6 +61,26 @@ export const getWorkbook = async (id: string): Promise<Workbook> => {
 };
 /** Somebody else's, which never stays on the device of the reader. */
 export const readWorkbook = (id: string) => callApi<Workbook>('GET', `/workbooks/${id}`);
+
+export interface AssignedSection {
+  id: string;
+  workbookId: string;
+  title: string;
+  moduleTitle: string;
+  courseCode: CourseCode;
+  student: string;
+  wordCount: number;
+  assignedAt: string;
+}
+export const getAssignedSections = () =>
+  callApi<{ sections: AssignedSection[] }>('GET', '/workbook-sections/assigned');
+
+export const assignSection = (
+  workbookId: string,
+  sectionId: string,
+  reviewerId: string | null,
+): Promise<void> => callApi('PUT', `${pathOf(workbookId, sectionId)}/reviewer`, { reviewerId });
+
 export const getKeptWorkbooks = () => allOnDevice<Workbook>('/workbooks/');
 
 export const sendHeartbeat = (id: string) => callApi('POST', `/workbooks/${id}/heartbeat`);

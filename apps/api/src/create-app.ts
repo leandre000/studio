@@ -7,6 +7,8 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
+import { CohortsController } from './cohorts/cohorts.controller.ts';
+import { CohortsService } from './cohorts/cohorts.service.ts';
 import type { Config } from './config.ts';
 import { CoursesController } from './courses/courses.controller.ts';
 import { CoursesService } from './courses/courses.service.ts';
@@ -32,6 +34,9 @@ import { UsersController } from './identity/users.controller.ts';
 import { HomeController } from './home/home.controller.ts';
 import { HomeService } from './home/home.service.ts';
 import { HealthController } from './health.controller.ts';
+import { AnalyticsService } from './insight/analytics.service.ts';
+import { InsightController } from './insight/insight.controller.ts';
+import { StudentsService } from './insight/students.service.ts';
 import { NotificationsController } from './notifications/notifications.controller.ts';
 import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
@@ -44,6 +49,9 @@ import { resourceQueue } from './resources/resource-queue.ts';
 import { ResourcesService } from './resources/resources.service.ts';
 import { FeedbackController } from './review/feedback.controller.ts';
 import { FeedbackService } from './review/feedback.service.ts';
+import { ReviewClock } from './review/clock.ts';
+import { PeersController } from './review/peers.controller.ts';
+import { PeersService } from './review/peers.service.ts';
 import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
@@ -114,6 +122,15 @@ export async function createApp({
   });
   const evidence = new EvidenceService(database, uploads);
   const review = { database, box, evidence, appOrigin: config.APP_ORIGIN };
+  const clock = new ReviewClock({
+    database,
+    box,
+    logger,
+    appOrigin: config.APP_ORIGIN,
+    sendEmail: () => {
+      sender.wake();
+    },
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -128,6 +145,7 @@ export async function createApp({
         MfaController,
         ProfileController,
         UsersController,
+        CohortsController,
         CoursesController,
         WorkbookController,
         CommentsController,
@@ -136,8 +154,10 @@ export async function createApp({
         ResourcesController,
         ReviewController,
         FeedbackController,
+        PeersController,
         NotificationsController,
         HomeController,
+        InsightController,
         ...controllers,
       ],
       providers: [
@@ -146,16 +166,20 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
+        { provide: CohortsService, useValue: new CohortsService(database) },
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
+        { provide: StudentsService, useValue: new StudentsService(database) },
+        { provide: AnalyticsService, useValue: new AnalyticsService(database) },
         { provide: EvidenceService, useValue: evidence },
         { provide: ReviewService, useValue: new ReviewService(review) },
         { provide: FeedbackService, useValue: new FeedbackService(review) },
+        { provide: PeersService, useValue: new PeersService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },
-        { provide: WorkbookService, useValue: new WorkbookService(database) },
+        { provide: WorkbookService, useValue: new WorkbookService(review) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,
@@ -177,7 +201,14 @@ export async function createApp({
       response.once('close', () => {
         // Only a change can queue an email.
         if (request.method !== 'GET') sender.wake();
-        resolve(Promise.all([sender.idle(), checker.idle()]).then(() => undefined));
+        // Any request will do, such as the hourly one in vercel.json.
+        clock.wakeSometimes();
+        resolve(
+          clock
+            .idle()
+            .then(() => Promise.all([sender.idle(), checker.idle()]))
+            .then(() => undefined),
+        );
       });
     });
     waitUntil(finished);

@@ -25,6 +25,7 @@ import type {
   Review,
   ReviewStaff,
 } from './review.controller.ts';
+import { pausesWeekends } from './target.ts';
 
 const QUEUE_LIMIT = 100;
 
@@ -87,15 +88,6 @@ const withOutcomes = (trx: Transaction<DB>) =>
     ).as('outcomes'),
   ]);
 type ItemRow = Awaited<ReturnType<ReturnType<typeof withOutcomes>['execute']>>[number];
-
-const pausesWeekends = async (trx: Transaction<DB>): Promise<boolean> => {
-  const setting = await trx
-    .selectFrom('settings')
-    .where('key', '=', 'sla.pause_weekends')
-    .select('value')
-    .executeTakeFirst();
-  return setting?.value === true;
-};
 
 const itemFrom = (
   row: ItemRow,

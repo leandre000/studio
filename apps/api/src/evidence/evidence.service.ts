@@ -1,5 +1,6 @@
 import type { DB } from '@studio/db';
 import {
+  isDraft,
   isPicture,
   type ArtifactStatus,
   type CourseCode,
@@ -46,6 +47,7 @@ const artifacts = (trx: Transaction<DB>) =>
       'a.status',
       'a.current_version',
       'a.verified_version',
+      'a.peer_review_enabled',
       'a.updated_at',
       // In the same query, or a check that ends in between would show half of its result.
       jsonArrayFrom(
@@ -404,6 +406,7 @@ export class EvidenceService {
         ? await storage.downloadLink(smallKey(current.storage_key), '', true)
         : null,
       outcomes,
+      isOpenToClassmates: row.peer_review_enabled && isDraft(row.status as ArtifactStatus),
       updatedAt: row.updated_at.toISOString(),
     };
   }

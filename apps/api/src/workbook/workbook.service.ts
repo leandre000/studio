@@ -3,11 +3,16 @@ import { countWords, type Maturity } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../database.ts';
 import { countTime, countWords as countWritten } from '../home/writing-week.ts';
+import { writeAudit } from '../audit.ts';
 import { newId } from '../ids.ts';
+import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { isReviewStaff, staffNames } from '../review/messages.ts';
+import type { SecretBox } from '../secret-box.ts';
 import { safeHtml, textOf } from './safe-html.ts';
 import type {
+  AssignedSection,
   Saved,
   SectionChange,
   Version,
@@ -97,11 +102,19 @@ async function keepVersion(
               = (old.created_at AT TIME ZONE 'Africa/Kigali')::date)`.execute(trx);
 }
 
+interface WorkbookParts {
+  database: Database;
+  box: SecretBox;
+  appOrigin: string;
+}
+
 export class WorkbookService {
+  readonly #parts: WorkbookParts;
   readonly #database: Database;
 
-  constructor(database: Database) {
-    this.#database = database;
+  constructor(parts: WorkbookParts) {
+    this.#parts = parts;
+    this.#database = parts.database;
   }
 
   async list(identity: Identity): Promise<WorkbookSummary[]> {
@@ -166,14 +179,23 @@ export class WorkbookService {
         .select('full_name')
         .executeTakeFirstOrThrow();
       const sections = await trx
-        .selectFrom('workbook_sections')
-        .where('workbook_id', '=', id)
-        .selectAll()
-        .orderBy('position')
+        .selectFrom('workbook_sections as s')
+        // Hidden from everybody who does not decide it.
+        .leftJoin('section_reviewers as r', 'r.section_id', 's.id')
+        .where('s.workbook_id', '=', id)
+        .selectAll('s')
+        .select('r.reviewer_id')
+        .select(sql<boolean>`app_leads_section(s.id)`.as('may_assign'))
+        .orderBy('s.position')
         .execute();
+      const names = await staffNames(
+        trx,
+        sections.map(({ reviewer_id }) => reviewer_id),
+      );
       return {
         ...summaryOf(workbook),
         mine: workbook.owner_id === identity.userId,
+        mayAssign: sections.some(({ may_assign }) => may_assign),
         student,
         sections: sections.map((section) => ({
           id: section.id,
@@ -185,8 +207,99 @@ export class WorkbookService {
           wordCount: section.word_count,
           contentMd: section.content_md,
           updatedAt: section.updated_at.toISOString(),
+          reviewer:
+            section.may_assign && section.reviewer_id
+              ? {
+                  id: section.reviewer_id,
+                  fullName: names.get(section.reviewer_id) ?? 'Former staff',
+                }
+              : null,
         })),
       };
+    });
+  }
+
+  async assigned(identity: Identity): Promise<AssignedSection[]> {
+    const rows = await this.#database.as(identity, (trx) =>
+      trx
+        .selectFrom('section_reviewers as r')
+        .innerJoin('workbook_sections as s', 's.id', 'r.section_id')
+        .innerJoin('workbooks as w', 'w.id', 's.workbook_id')
+        .innerJoin('users as u', 'u.id', 'w.owner_id')
+        .innerJoin('modules as m', 'm.id', 'w.module_id')
+        .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
+        .innerJoin('courses as c', 'c.id', 'v.course_id')
+        .where('r.reviewer_id', '=', identity.userId)
+        .orderBy('r.created_at', 'desc')
+        .select(['s.id', 's.workbook_id', 's.title', 's.word_count', 'r.created_at'])
+        .select(['u.full_name', 'm.title as module_title', 'c.code'])
+        .execute(),
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      workbookId: row.workbook_id,
+      title: row.title,
+      moduleTitle: row.module_title,
+      courseCode: row.code,
+      student: row.full_name,
+      wordCount: row.word_count,
+      assignedAt: row.created_at.toISOString(),
+    }));
+  }
+
+  /** The course lead of the cohort, or an administrator, decides this (FR-WBK-009). */
+  async assign(
+    identity: Identity,
+    { id, sectionId }: SectionPath,
+    reviewerId: string | null,
+    address: string | undefined,
+  ): Promise<void> {
+    await this.#database.as(identity, async (trx) => {
+      const section = await trx
+        .selectFrom('workbook_sections as s')
+        .innerJoin('workbooks as w', 'w.id', 's.workbook_id')
+        .innerJoin('modules as m', 'm.id', 'w.module_id')
+        .leftJoin('section_reviewers as r', 'r.section_id', 's.id')
+        .where('w.id', '=', id)
+        .where('s.id', '=', sectionId)
+        .select(['s.title', 'w.owner_id', 'm.title as module_title', 'r.reviewer_id'])
+        .select(sql<boolean>`app_leads_section(s.id)`.as('may_assign'))
+        .executeTakeFirst();
+      if (!section) throw new Problem('NOT_FOUND');
+      if (!section.may_assign) throw new Problem('FORBIDDEN');
+      if (section.reviewer_id === reviewerId) return;
+      if (
+        reviewerId !== null &&
+        (reviewerId === section.owner_id || !(await isReviewStaff(trx, reviewerId)))
+      ) {
+        throw new Problem('NOT_FOUND');
+      }
+      await trx.deleteFrom('section_reviewers').where('section_id', '=', sectionId).execute();
+      if (reviewerId !== null) {
+        await trx
+          .insertInto('section_reviewers')
+          .values({
+            section_id: sectionId,
+            reviewer_id: reviewerId,
+            assigned_by: identity.userId,
+          })
+          .execute();
+      }
+      await writeAudit(trx, {
+        action: 'workbook.section_assigned',
+        actorId: identity.userId,
+        target: { type: 'workbook_section', id: sectionId },
+        detail: { from: section.reviewer_id, to: reviewerId },
+        address,
+      });
+      if (reviewerId !== null && reviewerId !== identity.userId) {
+        await notify(trx, this.#parts, {
+          userId: reviewerId,
+          kind: 'review_assigned',
+          title: `${section.module_title}: ${section.title}`,
+          about: { sectionId, workbookId: id, isForStaff: true },
+        });
+      }
     });
   }
 

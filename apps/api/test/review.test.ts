@@ -1,13 +1,20 @@
 import { runSeed } from '@studio/db/migrations';
 import type { Role } from '@studio/shared';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { pino } from 'pino';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadConfig } from '../src/config.ts';
+import { Database } from '../src/database.ts';
+import { writeEmail } from '../src/email/templates.ts';
 import type { Feedback } from '../src/review/feedback.controller.ts';
 import type {
   NotificationInbox,
   NotificationPrefs,
 } from '../src/notifications/notifications.controller.ts';
+import type { EmailTemplates } from '../src/outbox.ts';
+import { ReviewClock } from '../src/review/clock.ts';
 import type { BatchResult, Queue, Review, ReviewStaff } from '../src/review/review.controller.ts';
+import { SecretBox } from '../src/secret-box.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
 
 const HOME_COHORT = '019b0000-0000-7000-8000-000000000c01';
@@ -42,6 +49,11 @@ const decide = (role: Role, id: string, action: string, message = '', versionNo 
   call(role, 'post', `/review/items/${id}/decision`, { action, message, versionNo });
 const assign = (role: Role, id: string, to: Role | null) =>
   call(role, 'post', `/review/items/${id}/assign`, { assigneeId: to && userIdFor(to) });
+const inbox = async (role: Role) =>
+  (await call(role, 'get', '/notifications').expect(200)).body as NotificationInbox;
+const unread = async (role: Role) =>
+  ((await call(role, 'get', '/notifications/unread').expect(200)).body as { unread: number })
+    .unread;
 const statusOf = async () =>
   (
     await sql<{ status: string; verified_version: number | null }>(
@@ -427,12 +439,6 @@ it('leaves out practice cohorts', async () => {
 });
 
 describe('what is new', () => {
-  const inbox = async (role: Role) =>
-    (await call(role, 'get', '/notifications').expect(200)).body as NotificationInbox;
-  const unread = async (role: Role) =>
-    ((await call(role, 'get', '/notifications/unread').expect(200)).body as { unread: number })
-      .unread;
-
   it('[FR-NTF-001] tells the student about each answer, and staff about their reviews', async () => {
     await submit().expect(204);
     const id = await itemId();
@@ -485,15 +491,211 @@ describe('what is new', () => {
   it('[FR-NTF-002] sends no email that somebody turned off, and still tells them here', async () => {
     const prefs = async () =>
       (await call('student', 'get', '/notification-prefs').expect(200)).body as NotificationPrefs;
-    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true });
+    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true, summaryEmail: false });
     await call('student', 'patch', '/notification-prefs', { feedbackEmail: false }).expect(204);
-    expect(await prefs()).toEqual({ feedbackEmail: false, reviewsEmail: true });
+    expect(await prefs()).toEqual({
+      feedbackEmail: false,
+      reviewsEmail: true,
+      summaryEmail: false,
+    });
 
     await submit().expect(204);
     await decide('reviewer', await itemId(), 'verify').expect(204);
     expect(await emails()).toEqual([]);
     expect(await unread('student')).toBe(1);
     await call('student', 'patch', '/notification-prefs', { feedbackEmail: true }).expect(204);
-    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true });
+    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true, summaryEmail: false });
+  });
+});
+
+describe('the clock', () => {
+  const HOUR = 3_600_000;
+  /** Seven in the morning in Rwanda, on a Wednesday. */
+  const MORNING = Date.parse('2027-01-13T05:00:00Z');
+  const box = new SecretBox(
+    loadConfig({
+      DATABASE_URL: 'postgres://nowhere',
+      APP_ORIGIN,
+      ENCRYPTION_KEYS: `test:${Buffer.alloc(32, 9).toString('base64')}`,
+    }).ENCRYPTION_KEYS,
+  );
+  const logger = pino({ level: 'silent' });
+  let database: Database;
+  let sends = 0;
+  beforeAll(() => {
+    database = new Database(api.database.appUrl, 2, logger);
+  });
+  afterAll(() => database.close());
+
+  /** What it does when it looks at this moment. */
+  const lookAt = async (moment: number) => {
+    const sendEmail = () => {
+      sends += 1;
+    };
+    const parts = { database, box, logger, appOrigin: APP_ORIGIN, sendEmail };
+    const clock = new ReviewClock({ ...parts, now: () => moment });
+    clock.wake();
+    await clock.idle();
+  };
+  const sentAt = async (moment: number, id = ARTIFACT) => {
+    await sql('UPDATE review_items SET submitted_at = $1 WHERE artifact_id = $2', [
+      new Date(moment),
+      id,
+    ]);
+  };
+  const written = async (template: keyof EmailTemplates) =>
+    (
+      await sql<{ id: string; user_id: string; payload_enc: Buffer }>(
+        'SELECT id, user_id, payload_enc FROM email_outbox WHERE template = $1 ORDER BY id',
+        [template],
+      )
+    ).rows.map(({ id, user_id, payload_enc }) => ({
+      to: PEOPLE.find((role) => userIdFor(role) === user_id),
+      text: writeEmail(template, 'X', JSON.parse(box.open(payload_enc, id)) as never).text,
+    }));
+  /** A second piece of evidence that waits. */
+  const addAnother = async () => {
+    const id = '019b0000-0000-7000-8000-00000000a009';
+    await sql(
+      `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       VALUES ($1, $2, $2, 'Soil notes', 'under_review')`,
+      [id, userIdFor('student')],
+    );
+    await sql(
+      `INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type,
+                                      size_bytes, storage_key, state, sha256)
+       VALUES ($1, $1, 1, 'soil.csv', 'csv', 1, 'key-soil', 'ready', '')`,
+      [id],
+    );
+    await sql(
+      `INSERT INTO review_items (id, enrollment_id, artifact_id, version_no)
+       VALUES ($1, $2, $1, 1)`,
+      [id, userIdFor('student')],
+    );
+    return id;
+  };
+
+  it('[FR-NTF-001] [FR-REV-007] warns once, after 80% of the time, whoever has the review', async () => {
+    await submit().expect(204);
+    const id = await itemId();
+    await assign('course_lead', id, 'reviewer').expect(204);
+    await sentAt(MORNING - 19 * HOUR);
+    await lookAt(MORNING);
+    expect(await written('review_due')).toEqual([]);
+
+    await lookAt(MORNING + HOUR);
+    await lookAt(MORNING + 2 * HOUR);
+    expect(await written('review_due')).toMatchObject([{ to: 'reviewer' }]);
+    expect((await written('review_due'))[0]?.text).toContain(
+      `“Plot map” has no answer yet.\n\nStudents should hear from us within 24 hours. A short message counts as an answer.\n\n${APP_ORIGIN}/ops/queue?item=${id}`,
+    );
+    expect((await inbox('reviewer')).items).toMatchObject([
+      { kind: 'review_due', title: 'Plot map', href: `/ops/queue?item=${id}` },
+      { kind: 'review_assigned' },
+    ]);
+    expect(await unread('course_lead')).toBe(0);
+  });
+
+  it('tells the course leads when nobody has the review, then reviewers, then administrators', async () => {
+    const told = async () => {
+      await sql('DELETE FROM email_outbox');
+      await sql('UPDATE review_items SET warned_at = NULL');
+      await lookAt(MORNING);
+      return (await written('review_due')).map(({ to }) => to);
+    };
+    await submit().expect(204);
+    await sentAt(MORNING - 30 * HOUR);
+    expect(await told()).toEqual(['course_lead']);
+    await sql(`DELETE FROM staff_cohorts WHERE role = 'course_lead'`);
+    expect(await told()).toEqual(['reviewer']);
+    await sql('DELETE FROM staff_cohorts');
+    expect(await told()).toEqual(['admin']);
+  });
+
+  it('says nothing about work that has an answer, that is gone, or from a practice cohort', async () => {
+    await submit().expect(204);
+    await sentAt(MORNING - 30 * HOUR);
+    await sql('UPDATE artifacts SET deleted_at = now()');
+    await lookAt(MORNING);
+    await sql('UPDATE artifacts SET deleted_at = NULL');
+    await sql('UPDATE cohorts SET is_sandbox = true WHERE id = $1', [HOME_COHORT]);
+    await lookAt(MORNING);
+    await sql('UPDATE cohorts SET is_sandbox = false WHERE id = $1', [HOME_COHORT]);
+    await sql('UPDATE review_items SET first_response_at = now()');
+    await lookAt(MORNING);
+    expect(await written('review_due')).toEqual([]);
+  });
+
+  it('waits over the weekend when weekends do not count', async () => {
+    await submit().expect(204);
+    const friday = Date.parse('2027-01-15T14:00:00Z');
+    await sentAt(friday);
+    await sql(`UPDATE settings SET value = 'true' WHERE key = 'sla.pause_weekends'`);
+    await lookAt(friday + 48 * HOUR);
+    expect(await written('review_due')).toEqual([]);
+    await lookAt(friday + 70 * HOUR);
+    expect(await written('review_due')).toHaveLength(1);
+  });
+
+  it('sends one email about several pieces, and none to people who turned it off', async () => {
+    await submit().expect(204);
+    const other = await addAnother();
+    await sentAt(MORNING - 30 * HOUR);
+    await sentAt(MORNING - 30 * HOUR, other);
+    await lookAt(MORNING);
+    const [email, ...more] = await written('review_due');
+    expect(more).toEqual([]);
+    expect(email?.text).toMatch(/” and 1 more have no answer yet[^]*\/ops\/queue\n/);
+    expect(await unread('course_lead')).toBe(2);
+
+    await sql('DELETE FROM email_outbox');
+    await sql('UPDATE review_items SET warned_at = NULL');
+    await call('course_lead', 'patch', '/notification-prefs', { reviewsEmail: false }).expect(204);
+    await lookAt(MORNING);
+    expect(await emails()).toEqual([]);
+    expect(await unread('course_lead')).toBe(4);
+  });
+
+  it('[FR-NTF-003] sums up every morning for staff who ask, when something waits', async () => {
+    for (const role of ['reviewer', 'student', 'admin'] as const) {
+      await call(role, 'patch', '/notification-prefs', { summaryEmail: true }).expect(204);
+    }
+    expect(
+      (await sql('SELECT 1 FROM notification_prefs WHERE last_summary_on IS NULL')).rowCount,
+    ).toBe(0);
+    await sql(`UPDATE notification_prefs SET last_summary_on = '2027-01-10'`);
+    await lookAt(MORNING - 24 * HOUR);
+    expect(await emails()).toEqual([]);
+
+    await submit().expect(204);
+    const other = await addAnother();
+    await sentAt(MORNING - 30 * HOUR);
+    await sentAt(MORNING - 20 * HOUR, other);
+    await sql('UPDATE review_items SET warned_at = now()');
+    await lookAt(MORNING - 60_000);
+    expect(await emails()).toEqual([]);
+    const before = sends;
+    await lookAt(MORNING);
+    await lookAt(MORNING + HOUR);
+    expect(sends).toBe(before + 1);
+    const summaries = await written('daily_summary');
+    expect(summaries.map(({ to }) => to).toSorted()).toEqual(['admin', 'reviewer']);
+    expect(summaries[0]?.text).toContain(
+      '2 pieces of evidence wait for a decision.\n\nWithout an answer for more than 24 hours: 1.\n\nWithout an answer, and due soon: 1.',
+    );
+    await lookAt(MORNING + 24 * HOUR);
+    expect(await written('daily_summary')).toHaveLength(4);
+  });
+
+  it('looks when anybody uses the studio, and not at every request', async () => {
+    const wake = vi.spyOn(ReviewClock.prototype, 'wake');
+    const fresh = await startTestApi();
+    try {
+      for (let n = 0; n < 3; n += 1) await request(fresh.server).get('/healthz').expect(200);
+      expect(wake).toHaveBeenCalledTimes(1);
+    } finally {
+      await fresh.close();
+      wake.mockRestore();
+    }
   });
 });

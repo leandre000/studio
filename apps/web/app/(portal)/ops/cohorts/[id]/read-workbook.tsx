@@ -1,10 +1,11 @@
 'use client';
 
-import { Button, Textarea } from '@studio/ui';
-import { ArrowLeft } from 'lucide-react';
+import { Button, Textarea, useToast } from '@studio/ui';
+import { ArrowLeft, UserPlus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import { AssignDialog } from '../../../../../components/assign-dialog.tsx';
 import { FormError, GhostLink } from '../../../../../components/form-parts.tsx';
 import { useNews, useReadAbout } from '../../../../../components/news.tsx';
 import { CommentsBeside, TextComments } from '../../../../../components/text-comments.tsx';
@@ -12,7 +13,12 @@ import { Waking } from '../../../../../components/waking.tsx';
 import { addComment, getComments, type QuotedWords } from '../../../../../lib/comments.ts';
 import { countOf } from '../../../../../lib/courses.ts';
 import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
-import { readWorkbook, type Section, type Workbook } from '../../../../../lib/workbook.ts';
+import {
+  assignSection,
+  readWorkbook,
+  type Section,
+  type Workbook,
+} from '../../../../../lib/workbook.ts';
 
 const CommentedText = dynamic(
   async () => (await import('../../../studio/workbook/[id]/editor.tsx')).CommentedText,
@@ -77,7 +83,61 @@ function NewComment({
   );
 }
 
-function ReadSection({ workbook, section }: { workbook: Workbook; section: Section }) {
+/** One more reader for one section, such as a specialist from another cohort (FR-WBK-009). */
+function SectionReviewer({
+  workbookId,
+  section: { id, title, reviewer },
+  onChanged,
+}: {
+  workbookId: string;
+  section: Section;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const [isChoosing, setIsChoosing] = useState(false);
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 pb-4">
+      {reviewer && <span className="s-muted">{reviewer.fullName} reviews this section too.</span>}
+      <Button
+        variant="ghost"
+        icon={<UserPlus size={20} strokeWidth={1.75} aria-hidden />}
+        onClick={() => {
+          setIsChoosing(true);
+        }}
+      >
+        {reviewer ? 'Change' : 'Give this section to a reviewer'}
+        {reviewer && <span className="sr-only"> who reviews this section</span>}
+      </Button>
+      {isChoosing && (
+        <AssignDialog
+          title={`Who else reviews ${title}?`}
+          description="They get an email. They read and comment on this section, and see nothing else in the workbook."
+          nobody="Only the staff of the cohort"
+          current={reviewer?.id}
+          onAssign={(staffId) => assignSection(workbookId, id, staffId)}
+          onAssigned={() => {
+            setIsChoosing(false);
+            toast({ kind: 'success', title: 'Saved' });
+            onChanged();
+          }}
+          onClose={() => {
+            setIsChoosing(false);
+          }}
+        />
+      )}
+    </p>
+  );
+}
+
+function ReadSection({
+  workbook,
+  section,
+  onAssigned,
+}: {
+  workbook: Workbook;
+  section: Section;
+  onAssigned: () => void;
+}) {
   const [round, setRound] = useState(0);
   const { looks } = useNews();
   const { data, error } = useLoaded(getComments, workbook.id, round + looks);
@@ -95,6 +155,9 @@ function ReadSection({ workbook, section }: { workbook: Workbook; section: Secti
     <div className="flex flex-col gap-8 xl:flex-row">
       <article className="w-full max-w-[720px] min-w-0">
         <h2 className="s-h1 pb-4">{section.title}</h2>
+        {workbook.mayAssign && (
+          <SectionReviewer workbookId={workbook.id} section={section} onChanged={onAssigned} />
+        )}
         {section.contentMd === '' ? (
           <p className="s-muted">Nothing is written here yet.</p>
         ) : (
@@ -141,7 +204,8 @@ function ReadSection({ workbook, section }: { workbook: Workbook; section: Secti
 
 /** A student's workbook as it is now, to read and comment on (FR-WBK-009). */
 export function ReadWorkbook({ id }: { id: string }) {
-  const { data: workbook, error } = useLoaded(readWorkbook, id);
+  const [round, setRound] = useState(0);
+  const { data: workbook, error } = useLoaded(readWorkbook, id, round);
   const [sectionId, setSectionId] = useState(useSearchParams().get('comments'));
   if (!workbook) {
     return (
@@ -183,7 +247,16 @@ export function ReadWorkbook({ id }: { id: string }) {
           </button>
         ))}
       </nav>
-      {section && <ReadSection key={section.id} workbook={workbook} section={section} />}
+      {section && (
+        <ReadSection
+          key={section.id}
+          workbook={workbook}
+          section={section}
+          onAssigned={() => {
+            setRound(round + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

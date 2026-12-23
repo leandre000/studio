@@ -34,12 +34,25 @@ export async function notify(
   { box, appOrigin }: { box: SecretBox; appOrigin: string },
   news: {
     userId: string;
-    kind: NotificationKind;
+    kind: Exclude<NotificationKind, 'review_due'>;
     title: string;
     about: About;
   },
 ): Promise<void> {
   const { userId, kind, title, about } = news;
+  if (!(await tell(trx, news)) || !(await wantsEmail(trx, userId, kind))) return;
+  await queueEmail(trx, box, {
+    userId,
+    template: kind,
+    data: { title, link: `${appOrigin}${pathOf(about)}` },
+  });
+}
+
+/** In the studio only. Returns whether it is news. */
+export async function tell(
+  trx: Transaction<DB>,
+  { userId, kind, about }: { userId: string; kind: NotificationKind; about: About },
+): Promise<boolean> {
   const added = await trx
     .insertInto('notifications')
     .values({
@@ -53,13 +66,15 @@ export async function notify(
     // Ten comments beside one section are one piece of news, until it is read.
     .onConflict((conflict) => conflict.doNothing())
     .executeTakeFirst();
-  if (added.numInsertedOrUpdatedRows === 0n) return;
+  return added.numInsertedOrUpdatedRows !== 0n;
+}
+
+export async function wantsEmail(
+  trx: Transaction<DB>,
+  userId: string,
+  kind: NotificationKind,
+): Promise<boolean> {
   const { rows } = await sql<{ wanted: boolean }>`
     SELECT wants_email(${userId}, ${kind}) AS wanted`.execute(trx);
-  if (!rows[0]?.wanted) return;
-  await queueEmail(trx, box, {
-    userId,
-    template: kind,
-    data: { title, link: `${appOrigin}${pathOf(about)}` },
-  });
+  return rows[0]?.wanted === true;
 }

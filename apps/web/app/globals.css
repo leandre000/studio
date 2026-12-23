@@ -983,3 +983,62 @@ kbd {
   border-radius: 50%;
   background: var(--blue-500);
 }
+
+/* Staff pages about students. */
+.staff-link {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--target-min);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.staff-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.milestone-step {
+  position: relative;
+  width: 24px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--track);
+}
+.milestone-step[data-state='done'] {
+  background: var(--green-400);
+}
+.milestone-step[data-state='none'] {
+  height: 2px;
+  align-self: center;
+}
+.milestone-step__part {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--green-400) 50%, transparent);
+}
+.week-plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  border-bottom: 1px solid var(--field-line);
+}
+.week-bar {
+  width: 24px;
+  max-width: 70%;
+  border-radius: 4px 4px 0 0;
+  background: var(--blue-500);
+}
+.week-target {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--text-muted);
+}
+.week-target > span {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+}
