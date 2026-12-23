@@ -37,6 +37,12 @@ import { HealthController } from './health.controller.ts';
 import { AnalyticsService } from './insight/analytics.service.ts';
 import { InsightController } from './insight/insight.controller.ts';
 import { StudentsService } from './insight/students.service.ts';
+import { HostController } from './live/host.controller.ts';
+import { HostService } from './live/host.service.ts';
+import { LiveController } from './live/live.controller.ts';
+import { LiveService } from './live/live.service.ts';
+import { ProjectionController } from './live/projection.controller.ts';
+import { ProjectionService } from './live/projection.service.ts';
 import { NotificationsController } from './notifications/notifications.controller.ts';
 import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
@@ -122,6 +128,8 @@ export async function createApp({
   });
   const evidence = new EvidenceService(database, uploads);
   const review = { database, box, evidence, appOrigin: config.APP_ORIGIN };
+  const workbooks = new WorkbookService(review);
+  const live = { database, enabled: config.LIVE_ENABLED };
   const clock = new ReviewClock({
     database,
     box,
@@ -155,6 +163,9 @@ export async function createApp({
         ReviewController,
         FeedbackController,
         PeersController,
+        HostController,
+        LiveController,
+        ProjectionController,
         NotificationsController,
         HomeController,
         InsightController,
@@ -179,7 +190,10 @@ export async function createApp({
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },
-        { provide: WorkbookService, useValue: new WorkbookService(review) },
+        { provide: WorkbookService, useValue: workbooks },
+        { provide: HostService, useValue: new HostService(live) },
+        { provide: LiveService, useValue: new LiveService(live, workbooks) },
+        { provide: ProjectionService, useValue: new ProjectionService(live, uploads) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,

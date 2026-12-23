@@ -247,6 +247,27 @@ export interface EvidenceLinks {
   outcome_id: string;
 }
 
+export interface ExerciseResponses {
+  created_at: Generated<Timestamp>;
+  done_at: Timestamp | null;
+  exercise_id: string;
+  section_id: string;
+  user_id: string;
+}
+
+export interface Exercises {
+  closed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  id: string;
+  minutes: number | null;
+  opened_at: Timestamp | null;
+  prompt: string;
+  resource_id: string | null;
+  session_id: string;
+  title: string;
+  word_target: number | null;
+}
+
 export interface Invitations {
   accepted_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -256,6 +277,58 @@ export interface Invitations {
   revoked_at: Timestamp | null;
   token_hash: Buffer;
   user_id: string;
+}
+
+export interface LiveFrames {
+  content_md: string;
+  session_id: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface LiveParticipants {
+  joined_at: Generated<Timestamp>;
+  left_at: Timestamp | null;
+  /**
+   * The class screen says "Participant 7", not who it is.
+   */
+  number: number;
+  seen_at: Generated<Timestamp>;
+  session_id: string;
+  share_consent_at: Timestamp | null;
+  sharing: Generated<boolean>;
+  /**
+   * The first name is shown only when the student chose that while starting to share.
+   */
+  show_name: Generated<boolean>;
+  user_id: string;
+}
+
+export interface LiveSessionResources {
+  resource_id: string;
+  session_id: string;
+}
+
+export interface LiveSessions {
+  cohort_id: string;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  host_id: string;
+  id: string;
+  mode: Generated<string>;
+  module_id: string;
+  /**
+   * What the class screen shows now.
+   */
+  screen: Generated<string>;
+  slide: Generated<number>;
+  slides_id: string | null;
+  spotlight_user_id: string | null;
+  started_at: Timestamp | null;
+  starts_at: Timestamp;
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface MfaRecoveryCodes {
@@ -325,6 +398,22 @@ export interface PasswordResets {
   token_hash: Buffer;
   used_at: Timestamp | null;
   user_id: string;
+}
+
+export interface ProjectionTokens {
+  code_expires_at: Generated<Timestamp>;
+  /**
+   * A short code that somebody types once. The computer then holds a long secret instead.
+   */
+  code_hash: Buffer | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  expires_at: Generated<Timestamp>;
+  id: string;
+  opened_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  session_id: string;
+  token_hash: Buffer | null;
 }
 
 export interface ReviewItems {
@@ -560,13 +649,20 @@ export interface DB {
   engagement_weeks: EngagementWeeks;
   enrollments: Enrollments;
   evidence_links: EvidenceLinks;
+  exercise_responses: ExerciseResponses;
+  exercises: Exercises;
   invitations: Invitations;
+  live_frames: LiveFrames;
+  live_participants: LiveParticipants;
+  live_session_resources: LiveSessionResources;
+  live_sessions: LiveSessions;
   mfa_recovery_codes: MfaRecoveryCodes;
   modules: Modules;
   notification_prefs: NotificationPrefs;
   notifications: Notifications;
   outcomes: Outcomes;
   password_resets: PasswordResets;
+  projection_tokens: ProjectionTokens;
   review_items: ReviewItems;
   section_reviewers: SectionReviewers;
   service_principals: ServicePrincipals;
