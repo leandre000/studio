@@ -75,7 +75,7 @@ export async function startLocalStorage(origin: string): Promise<LocalStorage> {
         return response.writeHead(204).end();
       }
       response.writeHead(200, {
-        'content-type': file.type,
+        'content-type': url.searchParams.get('response-content-type') ?? file.type,
         'content-length': file.bytes.length,
         'content-disposition': url.searchParams.get('response-content-disposition') ?? '',
       });

@@ -164,6 +164,7 @@ describe('[FR-EVD-001] uploading', () => {
     expect(file.headers.get('content-disposition')).toContain(
       "attachment; filename*=UTF-8''counts.csv",
     );
+    expect(file.headers.get('content-type')).toBe('application/octet-stream');
   });
 
   it('[NFR-CMP-004] keeps no location unless the student wants it', async () => {

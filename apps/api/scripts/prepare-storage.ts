@@ -72,6 +72,12 @@ try {
   expect('Without a link', await send(url.replace(/\?.*/, ''), 'hello'), false);
   expect('The announced file', await send(url, 'hello'), true);
   if ((await storage.read(key)).toString() !== 'hello') throw new Error('The file came back wrong');
+  const saved = await fetchAllowed(await storage.downloadLink(key, 'check.csv'), {}, hosts);
+  const isSaved =
+    saved.headers.get('content-disposition')?.startsWith('attachment') &&
+    saved.headers.get('content-type') === 'application/octet-stream';
+  // Worth knowing, but no reason to hold back a release.
+  if (!isSaved) console.log('::warning::Some browsers may open a download instead of saving it');
 } finally {
   await storage.remove(key);
 }

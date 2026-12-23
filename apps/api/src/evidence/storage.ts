@@ -42,16 +42,20 @@ export class FileStorage {
     return { url, expiresAt: new Date(Date.now() + LINK_SECONDS * 1000) };
   }
 
-  /** Saves as a file, unless it is to be shown on a page. */
+  /**
+   * Saves as a file, unless it is to be shown on a page. A file goes out as plain bytes, because
+   * some browsers would open a table or a text instead of saving it.
+   */
   async downloadLink(key: string, fileName: string, show = false): Promise<string> {
     return this.#sign({
       method: 'GET',
       key,
-      query: {
-        'response-content-disposition': show
-          ? 'inline'
-          : `attachment; filename*=UTF-8''${encodeURIComponent(fileName).replaceAll("'", '%27')}`,
-      },
+      query: show
+        ? { 'response-content-disposition': 'inline' }
+        : {
+            'response-content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fileName).replaceAll("'", '%27')}`,
+            'response-content-type': 'application/octet-stream',
+          },
     });
   }
 
