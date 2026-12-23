@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+/** Where files are kept. The browser sends them there and shows pictures from there. */
+const STORAGE = process.env['STORAGE_ORIGIN']?.trim() ?? '';
 const IS_DEV = process.env.NODE_ENV === 'development';
 
 /** Security headers for every page (TDB 5.4). The API sets its own. */
@@ -10,12 +12,15 @@ export function proxy(request: NextRequest): NextResponse {
     // React's development build needs eval.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${STORAGE}`,
+    `connect-src 'self' ${STORAGE}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-  ].join('; ');
+  ]
+    .map((rule) => rule.trim())
+    .join('; ');
 
   // Next.js reads the nonce from the request and puts it on its own scripts.
   const headers = new Headers(request.headers);

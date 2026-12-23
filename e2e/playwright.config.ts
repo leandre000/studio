@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { APP_ORIGIN, WEB_PORT } from './settings.ts';
+import { APP_ORIGIN, STORAGE_ORIGIN, WEB_PORT } from './settings.ts';
 
 const isCi = Boolean(process.env['CI']);
 
@@ -34,6 +34,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm --filter @studio/web start',
     url: `http://localhost:${WEB_PORT}/sign-in`,
+    env: { STORAGE_ORIGIN },
     reuseExistingServer: false,
   },
 });

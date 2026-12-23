@@ -11,7 +11,7 @@
     },
     "test": {
       "env": ["TEST_DATABASE_ADMIN_URL"],
-      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH", "TEST_CLAMAV_HOST"]
     }
   }
 }

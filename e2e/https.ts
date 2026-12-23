@@ -2,10 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { request } from 'node:http';
 import { createSecureServer, type Http2SecureServer } from 'node:http2';
 import { pipeline } from 'node:stream';
-import { HTTPS_PORT, WEB_PORT } from './settings.ts';
 
 /** A key and certificate for this run only, in one text. The test browsers accept any. */
-const makeCertificate = () =>
+export const makeCertificate = (): Buffer =>
   // prettier-ignore
   execFileSync('openssl', [
     'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
@@ -17,16 +16,15 @@ const makeCertificate = () =>
 const isPlainHeader = ([name]: [string, unknown]) =>
   !name.startsWith(':') && !['connection', 'keep-alive', 'transfer-encoding'].includes(name);
 
-/** Puts HTTPS and HTTP/2 in front of the web app, as the host does on the real site. */
-export function serveHttps(): Http2SecureServer {
-  const certificate = makeCertificate();
+/** Puts HTTPS and HTTP/2 in front of a server, as the host does on the real site. */
+export function serveHttps(certificate: Buffer, port: number, behind: number): Http2SecureServer {
   const options = { key: certificate, cert: certificate, allowHTTP1: true };
   const server = createSecureServer(options, (incoming, outgoing) => {
     const { method, url, headers, authority } = incoming;
     const onward = request(
       {
         host: 'localhost',
-        port: WEB_PORT,
+        port: behind,
         method,
         path: url,
         headers: {
@@ -44,5 +42,5 @@ export function serveHttps(): Http2SecureServer {
     onward.on('error', () => outgoing.destroy());
     pipeline(incoming, onward, () => undefined);
   });
-  return server.listen(HTTPS_PORT);
+  return server.listen(port);
 }

@@ -33,6 +33,59 @@ export interface AiConsents {
   user_id: string;
 }
 
+export interface Artifacts {
+  ai_processing_allowed: Generated<boolean>;
+  captured_on: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  current_version: Generated<number>;
+  deleted_at: Timestamp | null;
+  description: Generated<string>;
+  enrollment_id: string;
+  id: string;
+  /**
+   * Off unless the student chose to keep where a photo was taken (NFR-CMP-004).
+   */
+  keep_location: Generated<boolean>;
+  owner_id: string;
+  peer_review_enabled: Generated<boolean>;
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  /**
+   * The last version that was verified. It stays valid while a newer one is reviewed.
+   */
+  verified_version: number | null;
+}
+
+export interface ArtifactVersions {
+  artifact_id: string;
+  check_attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  /**
+   * What the student called it. For display only: files are stored under storage_key.
+   */
+  file_name: string;
+  file_type: string;
+  geo: Json | null;
+  id: string;
+  next_check_at: Timestamp | null;
+  /**
+   * The first rows of a table, or the size of a picture, made by the check.
+   */
+  preview: Json | null;
+  rejected_reason: string | null;
+  /**
+   * When the malware scanner passed it. Empty where there is no scanner, so test data only.
+   */
+  scanned_at: Timestamp | null;
+  sha256: Buffer | null;
+  size_bytes: Int8;
+  state: Generated<string>;
+  storage_key: string;
+  updated_at: Generated<Timestamp>;
+  version_no: number;
+}
+
 export interface AuditIp {
   audit_id: Int8;
   created_at: Generated<Timestamp>;
@@ -128,6 +181,11 @@ export interface Enrollments {
   id: string;
   updated_at: Generated<Timestamp>;
   user_id: string;
+}
+
+export interface EvidenceLinks {
+  artifact_id: string;
+  outcome_id: string;
 }
 
 export interface Invitations {
@@ -321,6 +379,8 @@ export interface WorkbookVersions {
 
 export interface DB {
   ai_consents: AiConsents;
+  artifact_versions: ArtifactVersions;
+  artifacts: Artifacts;
   audit_ip: AuditIp;
   audit_log: AuditLog;
   cohorts: Cohorts;
@@ -330,6 +390,7 @@ export interface DB {
   email_changes: EmailChanges;
   email_outbox: EmailOutbox;
   enrollments: Enrollments;
+  evidence_links: EvidenceLinks;
   invitations: Invitations;
   mfa_recovery_codes: MfaRecoveryCodes;
   modules: Modules;

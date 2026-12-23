@@ -8,28 +8,31 @@ Test data only (OI-01). Everything runs on free plans.
 | API      | Vercel, project `rcil-studio-api` | https://rcil-studio-api.vercel.app      |
 | Database | Neon, PostgreSQL 18, Frankfurt    | in the secret `DATABASE_URL_ADMIN`      |
 | Email    | Resend                            | sends from `onboarding@resend.dev`      |
+| Files    | Neon object storage, Frankfurt    | the private bucket `uploads`            |
 | Backups  | GitHub, encrypted, kept 30 days   | the runs of the workflow that made them |
 
 Browsers only talk to the website, which passes `/api/v1` on to the API. Both run in Frankfurt.
 
 ## How a change gets there
 
-Every merge to `main` that passes CI starts `deploy-staging.yml`. It makes and tests a backup, updates the database, gives the API its secrets, deploys the API and then the website, and checks the result. Without the secrets below it deploys nothing and says so.
+Every merge to `main` that passes CI starts `deploy-staging.yml`. It makes and tests a backup, updates the database, gives the API its secrets, deploys the API and then the website, and checks the result. Without the first secrets below it deploys nothing and says so.
 
 ## Secrets in GitHub
 
 Enter these under Settings, Secrets and variables, Actions, as repository secrets.
 
-| Name                 | What it is                                                                     |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `DATABASE_URL_ADMIN` | The connection address Neon shows, with its password                           |
-| `VERCEL_TOKEN`       | A token from Vercel, Account Settings, Tokens, limited to the team             |
-| `RESEND_API_KEY`     | A key from Resend that may only send. Without it, emails wait in the queue     |
-| `BACKUP_PASSPHRASE`  | A long random text. Keep a copy elsewhere: without it, no backup can be opened |
+| Name                        | What it is                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL_ADMIN`        | The connection address Neon shows, with its password                           |
+| `VERCEL_TOKEN`              | A token from Vercel, Account Settings, Tokens, limited to the team             |
+| `RESEND_API_KEY`            | A key from Resend that may only send. Without it, emails wait in the queue     |
+| `STORAGE_ACCESS_KEY_ID`     | The access key ID of a Neon storage credential that may read and write         |
+| `STORAGE_SECRET_ACCESS_KEY` | Its secret access key. Without both, the Evidence Board takes no files         |
+| `BACKUP_PASSPHRASE`         | A long random text. Keep a copy elsewhere: without it, no backup can be opened |
 
 ## Settings in Vercel
 
-The workflow sets `DATABASE_URL`, `RESEND_API_KEY` and `ENCRYPTION_KEYS` on the API project. It makes `ENCRYPTION_KEYS` once and never replaces it. **Copy its value from Vercel into a password manager after the first deployment.** A restored database is of little use without it, because two-step sign-in secrets are encrypted with it.
+The workflow sets `DATABASE_URL`, `RESEND_API_KEY`, the two storage keys and `ENCRYPTION_KEYS` on the API project. It makes `ENCRYPTION_KEYS` once and never replaces it. **Copy its value from Vercel into a password manager after the first deployment.** A restored database is of little use without it, because two-step sign-in secrets are encrypted with it.
 
 These were entered by hand and are not secret: `APP_ORIGIN`, `TRUSTED_PROXIES`, `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_NAME` on the API project, and `API_ORIGIN` on the website project.
 
@@ -39,8 +42,17 @@ The database passwords of the API, the migrations and reporting are worked out f
 
 When there is no administrator yet, the API invites `FIRST_ADMIN_EMAIL` as it starts. Until there is an email domain, Resend delivers only to the address that owns the Resend account, so nobody else can receive an invitation or a password reset.
 
+## File storage
+
+Make the credential in Neon: open the project, choose the branch the site uses, then **Settings**, **Credentials**, **Create credential**, with `storage:read` and `storage:write`. Put its two values straight into the GitHub secrets above.
+
+Each deployment lets only our site send files from a browser. It then uploads a tiny file, checks that a larger one and one without a signed link are refused, and removes it again.
+
+`TEST_DATA_ONLY` lets the board take files without a malware scanner, and says so on the page. **It must not be set where real students work.** There, `CLAMAV_HOST` has to point to our own scanner, which needs a small server that is always on.
+
 ## Limits of this setup
 
+- Uploaded files are not in the nightly backup. They are test files. Real files need a copy with a second provider (C14).
 - The free Neon database sleeps after 5 minutes without use, so the first page after a pause is slow.
 - The API runs as short-lived copies. Limits on requests per address are counted in each copy, not across them. Account locks are in the database, so they always hold.
 - Live sessions (Phase 2) need connections that stay open. Check then whether Vercel can hold them, or move the API to a server that is always on.

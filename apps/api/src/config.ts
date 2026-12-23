@@ -42,6 +42,16 @@ const schema = z.object({
   /** Who is invited when the API starts and there is no administrator yet. */
   FIRST_ADMIN_EMAIL: optionalText.pipe(z.email().optional()),
   FIRST_ADMIN_NAME: z.string().min(1).default('Administrator'),
+  /** File storage that speaks the S3 protocol. Without it, nobody can upload evidence. */
+  STORAGE_ENDPOINT: optionalText.pipe(z.url({ protocol: /^https?$/ }).optional()),
+  STORAGE_REGION: z.string().default('auto'),
+  STORAGE_BUCKET: z.string().default('uploads'),
+  STORAGE_ACCESS_KEY_ID: optionalText,
+  STORAGE_SECRET_ACCESS_KEY: optionalText,
+  /** Our own malware scanner, as `host` or `host:port`. */
+  CLAMAV_HOST: optionalText,
+  /** Allows uploads without a scanner. Never where real people's files can come in (FR-EVD-005). */
+  TEST_DATA_ONLY: flag.default(false),
   /** The commit that is running, set when deploying. */
   RELEASE: optionalText,
   /** How many proxies sit in front of the API, so the client address can be trusted. */

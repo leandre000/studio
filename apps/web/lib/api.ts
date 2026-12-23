@@ -36,7 +36,7 @@ export const rememberCsrfToken = (token: string): void => {
 };
 
 export async function callApi<T = void>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: object,
 ): Promise<T> {

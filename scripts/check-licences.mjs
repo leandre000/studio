@@ -18,6 +18,9 @@ const allowed = new Set([
   'Unlicense',
 ]);
 
+// LGPL, used unchanged and only on the server, to open and redraw photos (docs/decisions.md).
+const exceptions = [/^libheif-js$/, /^@img\/sharp(-libvips)?-/];
+
 const output = execFileSync('pnpm', ['--recursive', 'licenses', 'list', '--prod', '--json'], {
   encoding: 'utf8',
 });
@@ -30,9 +33,17 @@ const isAllowed = (/** @type {string} */ licence) =>
     .split(' OR ')
     .some((option) => option.split(' AND ').every((part) => allowed.has(part)));
 
-const refused = Object.entries(byLicence).filter(([licence]) => !isAllowed(licence));
-for (const [licence, packages] of refused) {
-  console.error(`${licence}: ${packages.map((item) => item.name).join(', ')}`);
+const refused = Object.entries(byLicence)
+  .filter(([licence]) => !isAllowed(licence))
+  .map(([licence, packages]) => ({
+    licence,
+    names: packages
+      .map(({ name }) => name)
+      .filter((name) => !exceptions.some((exception) => exception.test(name))),
+  }))
+  .filter(({ names }) => names.length > 0);
+for (const { licence, names } of refused) {
+  console.error(`${licence}: ${names.join(', ')}`);
 }
 if (refused.length > 0) process.exit(1);
 console.log(`Licences are fine: ${Object.keys(byLicence).join(', ')}`);
