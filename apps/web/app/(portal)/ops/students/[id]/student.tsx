@@ -1,15 +1,17 @@
 'use client';
 
-import { Badge, HealthBadge, ProgressBar, StatusBadge } from '@studio/ui';
+import { Badge, HealthBadge, ProgressBar, StatusBadge, Switch, useToast } from '@studio/ui';
 import { ArrowLeft, CircleCheck, PencilLine, RotateCcw, Upload } from 'lucide-react';
+import { useState } from 'react';
 import { Avatar } from '../../../../../components/avatar.tsx';
-import { GhostLink } from '../../../../../components/form-parts.tsx';
+import { FormError, GhostLink } from '../../../../../components/form-parts.tsx';
 import { LaterLink } from '../../../../../components/later-link.tsx';
 import { MilestoneSteps } from '../../../../../components/milestone-steps.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import { countOf } from '../../../../../lib/courses.ts';
-import { useLoaded } from '../../../../../lib/hooks.ts';
+import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
 import { getStudent, whyOf, type StudentProfile } from '../../../../../lib/insight.ts';
+import { openToClassmates } from '../../../../../lib/peers.ts';
 import { momentInKigali } from '../../../../../lib/review.ts';
 
 function Outcomes({ student }: { student: StudentProfile }) {
@@ -73,6 +75,38 @@ const Workbooks = ({ workbooks }: Pick<StudentProfile, 'workbooks'>) => (
         )}
       </div>
     ))}
+  </section>
+);
+
+function Draft({ id, title, isOpenToClassmates }: StudentProfile['drafts'][number]) {
+  const toast = useToast();
+  const [isOpen, setIsOpen] = useState(isOpenToClassmates);
+  const { error, run } = useAction(async () => {
+    await openToClassmates(id, !isOpen);
+    setIsOpen(!isOpen);
+    toast({ kind: 'success', title: isOpen ? 'Closed to classmates' : 'Open to classmates' });
+  });
+  return (
+    <li className="py-1">
+      <Switch label={title} checked={isOpen} onCheckedChange={run} />
+      <FormError>{error?.message}</FormError>
+    </li>
+  );
+}
+
+/** Classmates give feedback on a draft only while the course lead allows it (FR-FDB-005). */
+const Drafts = ({ drafts }: Pick<StudentProfile, 'drafts'>) => (
+  <section className="s-card s-card--flat flex flex-col gap-2">
+    <h2 className="s-h3">Feedback from classmates</h2>
+    <p className="s-small s-muted">
+      Switch it on for a draft, and the cohort can read it and say what they think. It ends when the
+      draft is sent for review.
+    </p>
+    <ul className="divide-line divide-y">
+      {drafts.map((draft) => (
+        <Draft key={draft.id} {...draft} />
+      ))}
+    </ul>
   </section>
 );
 
@@ -145,7 +179,10 @@ export function StudentPage({ id }: { id: string }) {
         <div className="flex flex-col gap-6">
           <Outcomes student={student} />
         </div>
-        <Workbooks workbooks={student.workbooks} />
+        <div className="flex flex-col gap-6">
+          <Workbooks workbooks={student.workbooks} />
+          {student.mayOpenDrafts && <Drafts drafts={student.drafts} />}
+        </div>
         <History history={student.history} fullName={student.fullName} />
       </div>
     </div>

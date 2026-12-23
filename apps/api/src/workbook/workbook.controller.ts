@@ -23,6 +23,7 @@ const change = z.strictObject({
 });
 const restore = z.strictObject({ revision });
 
+const person = z.strictObject({ id: z.uuid(), fullName: z.string() });
 const about = z.strictObject({
   id: z.uuid(),
   title: z.string(),
@@ -31,6 +32,22 @@ const about = z.strictObject({
   wordCount: z.int(),
   activeSeconds: z.int(),
   updatedAt: z.iso.datetime(),
+});
+const assignment = z.strictObject({ reviewerId: z.uuid().nullable() });
+const assigned = z.strictObject({
+  /** The newest first. */
+  sections: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      workbookId: z.uuid(),
+      title: z.string(),
+      moduleTitle: z.string(),
+      courseCode: z.string(),
+      student: z.string(),
+      wordCount: z.int(),
+      assignedAt: z.iso.datetime(),
+    }),
+  ),
 });
 const list = z.strictObject({ workbooks: z.array(about) });
 const saved = z.strictObject({
@@ -44,9 +61,13 @@ const section = saved.extend({
   position: z.int(),
   title: z.string(),
   contentMd: z.string(),
+  /** Somebody who reads this section besides the staff of the cohort. For those who decide it. */
+  reviewer: person.nullable(),
 });
 const workbook = about.extend({
   mine: z.boolean(),
+  /** Whether you decide who else reads a section. */
+  mayAssign: z.boolean(),
   student: z.string(),
   sections: z.array(section),
 });
@@ -61,6 +82,7 @@ const versionText = version.extend({ contentMd: z.string() });
 
 export type WorkbookSummary = z.infer<typeof about>;
 export type WorkbookDetail = z.infer<typeof workbook>;
+export type AssignedSection = z.infer<typeof assigned>['sections'][number];
 export type SectionChange = z.infer<typeof change>;
 export type Saved = z.infer<typeof saved>;
 export type Version = z.infer<typeof version>;
@@ -111,6 +133,35 @@ export class WorkbookController {
   async read(@Req() request: Request): Promise<WorkbookDetail> {
     const { id } = inputOf(request, 'params', workbookId);
     return this.#workbooks.read(callerOf(request).identity, id);
+  }
+
+  @Endpoint({
+    method: 'GET',
+    path: '/api/v1/workbook-sections/assigned',
+    summary: 'Sections that you were given to read, whatever cohort they are from',
+    access: 'workbook.comment',
+    response: assigned,
+  })
+  async assigned(@Req() request: Request): Promise<z.infer<typeof assigned>> {
+    return { sections: await this.#workbooks.assigned(callerOf(request).identity) };
+  }
+
+  @Endpoint({
+    method: 'PUT',
+    path: '/api/v1/workbooks/:id/sections/:sectionId/reviewer',
+    summary: 'Give one section to somebody else of the staff, or take it back',
+    access: 'review.assign',
+    params: sectionId,
+    body: assignment,
+    errors: ['NOT_FOUND', 'FORBIDDEN'],
+  })
+  async assign(@Req() request: Request): Promise<void> {
+    await this.#workbooks.assign(
+      callerOf(request).identity,
+      inputOf(request, 'params', sectionId),
+      inputOf(request, 'body', assignment).reviewerId,
+      request.ip,
+    );
   }
 
   @Endpoint({

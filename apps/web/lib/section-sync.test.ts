@@ -14,6 +14,7 @@ function setUp({ text = 'Start', draft }: { text?: string; draft?: Partial<Draft
     title: 'Findings',
     contentMd: text,
     maturity: 'outline',
+    reviewer: null,
     revision: 1,
     wordCount: 0,
     updatedAt: '',

@@ -164,6 +164,17 @@ const workbooksOn = (trx: Transaction<DB>, ids: string[]) =>
     ])
     .execute();
 
+const draftsOn = (trx: Transaction<DB>, ids: string[]) =>
+  trx
+    .selectFrom('artifacts as a')
+    .where('a.enrollment_id', 'in', ids)
+    .where('a.deleted_at', 'is', null)
+    .where('a.status', 'in', ['draft', 'peer_reviewed'])
+    .orderBy('a.created_at', 'desc')
+    .select(['a.id', 'a.title', 'a.peer_review_enabled'])
+    .select(sql<boolean>`app_leads_enrollment(a.enrollment_id)`.as('may_open'))
+    .execute();
+
 const historyOn = (trx: Transaction<DB>, ids: string[]) =>
   trx
     .selectFrom('review_items as i')
@@ -208,6 +219,7 @@ export class StudentsService {
       const ids = rows.map(({ id }) => id);
       const outcomes = await outcomesOn(trx, sql`(SELECT unnest(${ids}::uuid[]))`).execute();
       const workbooks = await workbooksOn(trx, ids);
+      const drafts = await draftsOn(trx, ids);
       const reviews = await historyOn(trx, ids);
       const names = await staffNames(
         trx,
@@ -231,6 +243,12 @@ export class StudentsService {
           updatedAt: row.updated_at.toISOString(),
           toCheck: row.to_check,
         })),
+        drafts: drafts.map((row) => ({
+          id: row.id,
+          title: row.title,
+          isOpenToClassmates: row.peer_review_enabled,
+        })),
+        mayOpenDrafts: drafts.some(({ may_open }) => may_open),
         history: reviews
           .flatMap((row) => {
             const about = { reviewId: row.id, title: row.title, versionNo: row.version_no };

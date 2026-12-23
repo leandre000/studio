@@ -45,6 +45,10 @@ export const ARTIFACT_STATUSES = [
 ] as const;
 export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
 
+/** Not sent for review yet. Classmates may see it now, if the course lead allows that. */
+export const isDraft = (status: ArtifactStatus): boolean =>
+  status === 'draft' || status === 'peer_reviewed';
+
 export const VERSION_STATES = ['uploading', 'checking', 'rejected', 'ready'] as const;
 export type VersionState = (typeof VERSION_STATES)[number];
 

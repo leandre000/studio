@@ -83,6 +83,25 @@ export async function addEvidence(
   );
 }
 
+/** A draft with its file, for one outcome of the only course somebody has joined. */
+export async function addDraft(person: Person, title: string): Promise<void> {
+  await database.query(
+    `WITH made AS (
+       INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       SELECT gen_random_uuid(), $1, id, $2, 'draft' FROM enrollments WHERE user_id = $1
+       RETURNING id, enrollment_id),
+     files AS (
+       INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                      storage_key, state, sha256)
+       SELECT id, id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', '' FROM made)
+     INSERT INTO evidence_links
+     SELECT made.id, o.id FROM made JOIN enrollments e ON e.id = made.enrollment_id
+       JOIN modules m ON m.course_version_id = e.course_version_id
+       JOIN outcomes o ON o.module_id = m.id WHERE o.code = '1.1'`,
+    [person.id, title],
+  );
+}
+
 /** Puts what somebody has under review in the queue. */
 export async function queueEvidence(person: Person): Promise<void> {
   await database.query(

@@ -254,3 +254,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **A round of changes is closed when staff decide about the work that came back.** The documents ask for "feedback loops closed" without saying when that is.
 
 **Feedback on the student's page goes through the evidence or the workbook.** The approved screen has a box for a general note. A note is always about something here, so that the student knows what to change.
+
+**One section of a workbook goes to one more reviewer at a time.** The documents want sections assigned for review, but describe no queue for them. The reviewer gets a message, finds the section under Students, and reads and comments on it until the course lead takes it back. They see no other section.
+
+**Classmates get three questions.** The documents ask for structured feedback without saying which structure: what works, what they would change, and a question if they have one. **Provisional**, awaiting the course leads. A draft closes to classmates as soon as it is sent for review.

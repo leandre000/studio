@@ -1,68 +1,11 @@
 import type { ReviewAction } from '@studio/shared';
-import { Button, Dialog, Select, Textarea, useToast } from '@studio/ui';
+import { Button, Textarea, useToast } from '@studio/ui';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AssignDialog } from '../../../../components/assign-dialog.tsx';
 import { FormError } from '../../../../components/form-parts.tsx';
-import { countOf } from '../../../../lib/courses.ts';
-import { useAction, useLoaded } from '../../../../lib/hooks.ts';
-import {
-  assign,
-  decide,
-  firstNameOf,
-  getReviewStaff,
-  type Review,
-} from '../../../../lib/review.ts';
-
-const NOBODY = 'nobody';
-
-function AssignDialog({
-  review,
-  onAssigned,
-  onClose,
-}: {
-  review: Review;
-  onAssigned: () => void;
-  onClose: () => void;
-}) {
-  const { data } = useLoaded(getReviewStaff, '');
-  const [chosen, setChosen] = useState(review.assignee?.id ?? NOBODY);
-  const { pending, error, run } = useAction(async () => {
-    await assign(review.id, chosen === NOBODY ? null : chosen);
-    onAssigned();
-  });
-  return (
-    <Dialog
-      open
-      onOpenChange={onClose}
-      title="Who reviews this?"
-      description="They get an email. They see this piece of work, and nothing else from other cohorts."
-      actions={
-        <>
-          <Button variant="primary" loading={pending} onClick={run}>
-            Assign
-          </Button>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-        </>
-      }
-    >
-      <Select
-        label="Reviewer"
-        value={chosen}
-        onValueChange={setChosen}
-        options={[
-          { value: NOBODY, label: 'Anybody in the cohort' },
-          ...(data?.staff ?? []).map(({ id, fullName, openReviews }) => ({
-            value: id,
-            label: `${fullName}, ${countOf(openReviews, 'open review')}`,
-          })),
-        ]}
-      />
-      <FormError>{error?.message}</FormError>
-    </Dialog>
-  );
-}
+import { useAction } from '../../../../lib/hooks.ts';
+import { assign, decide, firstNameOf, type Review } from '../../../../lib/review.ts';
 
 const KEYS = new Map<string, ReviewAction>([
   ['v', 'verify'],
@@ -216,7 +159,11 @@ export function Decide({
       )}
       {isAssigning && (
         <AssignDialog
-          review={review}
+          title="Who reviews this?"
+          description="They get an email. They see this piece of work, and nothing else from other cohorts."
+          nobody="Anybody in the cohort"
+          current={review.assignee?.id}
+          onAssign={(staffId) => assign(review.id, staffId)}
           onAssigned={() => {
             setIsAssigning(false);
             toast({ kind: 'success', title: 'Assigned' });

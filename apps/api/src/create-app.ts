@@ -50,6 +50,8 @@ import { ResourcesService } from './resources/resources.service.ts';
 import { FeedbackController } from './review/feedback.controller.ts';
 import { FeedbackService } from './review/feedback.service.ts';
 import { ReviewClock } from './review/clock.ts';
+import { PeersController } from './review/peers.controller.ts';
+import { PeersService } from './review/peers.service.ts';
 import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
@@ -152,6 +154,7 @@ export async function createApp({
         ResourcesController,
         ReviewController,
         FeedbackController,
+        PeersController,
         NotificationsController,
         HomeController,
         InsightController,
@@ -171,11 +174,12 @@ export async function createApp({
         { provide: EvidenceService, useValue: evidence },
         { provide: ReviewService, useValue: new ReviewService(review) },
         { provide: FeedbackService, useValue: new FeedbackService(review) },
+        { provide: PeersService, useValue: new PeersService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },
-        { provide: WorkbookService, useValue: new WorkbookService(database) },
+        { provide: WorkbookService, useValue: new WorkbookService(review) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {
           provide: API_DOCUMENT,

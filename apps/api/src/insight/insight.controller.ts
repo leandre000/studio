@@ -68,6 +68,12 @@ const profile = student.extend({
       toCheck: count,
     }),
   ),
+  /** Evidence that was not sent for review yet, the newest first. */
+  drafts: z.array(
+    z.strictObject({ id: z.uuid(), title: z.string(), isOpenToClassmates: z.boolean() }),
+  ),
+  /** Whether you decide if classmates can read a draft. */
+  mayOpenDrafts: z.boolean(),
   /** What was sent and decided, the newest first. */
   history: z.array(
     z.strictObject({

@@ -26,6 +26,27 @@ export async function staffNames(
   return new Map(rows.map(({ id, full_name }) => [id, full_name]));
 }
 
+/** Whether somebody can be given work to review. For those who hand it out. */
+export async function isReviewStaff(trx: Transaction<DB>, id: string): Promise<boolean> {
+  const { rows } = await sql`SELECT 1 FROM review_staff() WHERE id = ${id}`.execute(trx);
+  return rows.length > 0;
+}
+
+/**
+ * Names of students: those that a member of staff looks after, and for students the classmates
+ * who read their drafts, or whose drafts they read.
+ */
+export async function studentNames(
+  trx: Transaction<DB>,
+  ids: string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await sql<{ id: string; full_name: string }>`
+    SELECT id, full_name FROM users WHERE id = ANY (${ids}::uuid[])
+    UNION SELECT id, full_name FROM peer_names() WHERE id = ANY (${ids}::uuid[])`.execute(trx);
+  return new Map(rows.map(({ id, full_name }) => [id, full_name]));
+}
+
 /** What was said about these pieces of evidence, the oldest first. */
 export async function messagesAbout(
   trx: Transaction<DB>,
@@ -54,6 +75,10 @@ export async function messagesAbout(
     trx,
     rows.map(({ author_id }) => author_id),
   );
+  const classmates = await studentNames(
+    trx,
+    rows.filter(({ kind }) => kind === 'peer_feedback').map(({ author_id }) => author_id),
+  );
   const found = new Map<string, Message[]>();
   for (const row of rows) {
     const messages = found.get(row.artifact_id) ?? [];
@@ -61,7 +86,10 @@ export async function messagesAbout(
       id: row.id,
       mine: row.author_id === userId,
       byStudent: row.author_id === row.owner_id,
-      author: names.get(row.author_id) ?? null,
+      author:
+        row.kind === 'peer_feedback'
+          ? (classmates.get(row.author_id) ?? 'A classmate')
+          : (names.get(row.author_id) ?? null),
       // The database only accepts these values.
       kind: row.kind as CommentKind,
       state: row.state as CommentState,

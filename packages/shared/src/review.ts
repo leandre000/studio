@@ -4,7 +4,7 @@ import type { ArtifactStatus } from './evidence.ts';
 export const REVIEW_ACTIONS = ['verify', 'request_revision', 'feedback'] as const;
 export type ReviewAction = (typeof REVIEW_ACTIONS)[number];
 
-export const COMMENT_KINDS = ['comment', 'revision_prompt'] as const;
+export const COMMENT_KINDS = ['comment', 'revision_prompt', 'peer_feedback'] as const;
 export type CommentKind = (typeof COMMENT_KINDS)[number];
 
 /** How far a request for a change is (FR-FDB-004). */

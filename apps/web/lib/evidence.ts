@@ -42,6 +42,7 @@ export interface Evidence {
   preview: Preview | null;
   pictureUrl: string | null;
   outcomes: { id: string; code: string; title: string }[];
+  isOpenToClassmates: boolean;
 }
 
 export interface Board {

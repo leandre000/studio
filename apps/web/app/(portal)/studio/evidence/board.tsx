@@ -21,6 +21,7 @@ import {
 import { useLoaded, useWatched } from '../../../../lib/hooks.ts';
 import { EvidenceCard } from './card.tsx';
 import { Coverage } from './coverage.tsx';
+import { PeerDrafts } from './peer-drafts.tsx';
 import { Dropzone, UploadCard, type Sending } from './dropzone.tsx';
 
 // Only needed once somebody presses something.
@@ -200,6 +201,7 @@ export function EvidenceBoard() {
       </div>
       {filter && shown.length === 0 && <p>None of your evidence has this status.</p>}
 
+      <PeerDrafts />
       {courses.length > 0 && <Coverage courses={courses} evidence={board.artifacts} />}
 
       {chosen[0] && (

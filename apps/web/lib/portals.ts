@@ -265,6 +265,7 @@ export const findSection = (href: string): Section | undefined =>
 /** The page in the menu that a page belongs to. It also decides who may open it. */
 export function sectionHrefOf(href: string): string {
   if (href.startsWith('/studio/courses/')) return '/studio/journey';
+  if (href.startsWith('/studio/evidence/')) return '/studio/evidence';
   if (/^\/ops\/(cohorts|students)\//.test(href)) return '/ops/cohorts';
   return isWorkbook(href) ? '/studio/workbook' : href;
 }

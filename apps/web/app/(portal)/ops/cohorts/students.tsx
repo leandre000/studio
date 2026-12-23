@@ -1,5 +1,6 @@
 'use client';
 
+import { can } from '@studio/shared';
 import { Badge, Button, DataTable, HealthBadge, Tabs, type Column } from '@studio/ui';
 import { PencilLine } from 'lucide-react';
 import { useState } from 'react';
@@ -8,11 +9,13 @@ import { CohortSelect } from '../../../../components/cohort-select.tsx';
 import { EmptySection } from '../../../../components/empty-section.tsx';
 import { LaterLink } from '../../../../components/later-link.tsx';
 import { MilestoneSteps } from '../../../../components/milestone-steps.tsx';
+import { usePortalSession } from '../../../../components/portal-session.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { countOf, dayInKigali } from '../../../../lib/courses.ts';
 import { useLoaded } from '../../../../lib/hooks.ts';
 import { cohortsOf, getStudents, inCohort, whyOf, type Student } from '../../../../lib/insight.ts';
 import { findSection } from '../../../../lib/portals.ts';
+import { getAssignedSections, type AssignedSection } from '../../../../lib/workbook.ts';
 
 const COLUMNS: Column<Student>[] = [
   {
@@ -73,6 +76,10 @@ const GROUPS = [
 
 const FIRST_SHOWN = 25;
 
+/** Administrators read every workbook, so nobody gives them one. */
+const NOTHING_GIVEN = (): Promise<{ sections: AssignedSection[] }> =>
+  Promise.resolve({ sections: [] });
+
 function StudentTable({ label, students }: { label: string; students: Student[] }) {
   const [showsAll, setShowsAll] = useState(false);
   const shown = showsAll ? students : students.slice(0, FIRST_SHOWN);
@@ -105,11 +112,32 @@ function StudentTable({ label, students }: { label: string; students: Student[] 
   );
 }
 
+/** Sections from any cohort that somebody was asked to read (FR-WBK-009). */
+const GivenSections = ({ sections }: { sections: AssignedSection[] }) => (
+  <section className="s-card s-card--flat flex flex-col gap-2">
+    <h2 className="s-h3">Given to you</h2>
+    <ul className="divide-line divide-y">
+      {sections.map(({ id, workbookId, title, moduleTitle, courseCode, student, wordCount }) => (
+        <li key={id}>
+          <LaterLink href={`/ops/cohorts/${workbookId}?comments=${id}`} className="staff-link">
+            {moduleTitle}: {title}
+            <span className="s-small s-muted font-normal">
+              {student}, {courseCode}, {countOf(wordCount, 'word')}
+            </span>
+          </LaterLink>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
 /** Whom somebody looks after, and who might need a talk (FR-ANL-001, FR-MIL-003). */
 export function Students() {
   const { data, error } = useLoaded(getStudents, '');
+  const mayComment = can(usePortalSession().session.roles, 'workbook.comment');
+  const { data: given } = useLoaded(mayComment ? getAssignedSections : NOTHING_GIVEN, '');
   const [cohortId, setCohortId] = useState('');
-  if (!data) {
+  if (!data || !given) {
     return (
       <div className="p-5 md:p-8">
         <Waking error={error} />
@@ -117,7 +145,17 @@ export function Students() {
     );
   }
   const section = findSection('/ops/cohorts');
-  if (data.students.length === 0) return section && <EmptySection section={section} />;
+  const sections = given.sections.length > 0 && <GivenSections sections={given.sections} />;
+  if (data.students.length === 0) {
+    return sections ? (
+      <div className="flex flex-col gap-6 px-5 py-6 md:px-7">
+        <h1 className="text-2xl leading-8 font-extrabold">Students</h1>
+        {sections}
+      </div>
+    ) : (
+      section && <EmptySection section={section} />
+    );
+  }
   const cohorts = cohortsOf(data.students);
   const students = inCohort(data.students, cohortId);
   return (
@@ -129,6 +167,7 @@ export function Students() {
         </div>
         <CohortSelect cohorts={cohorts} value={cohortId} onChange={setCohortId} />
       </header>
+      {sections}
       <Tabs
         label="How they are doing"
         tabs={GROUPS.map(({ value, label }) => {

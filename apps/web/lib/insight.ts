@@ -43,6 +43,8 @@ export interface StudentProfile extends Student {
     updatedAt: string;
     toCheck: number;
   }[];
+  drafts: { id: string; title: string; isOpenToClassmates: boolean }[];
+  mayOpenDrafts: boolean;
   history: {
     kind: 'sent' | 'verified' | 'revision_requested';
     reviewId: string;

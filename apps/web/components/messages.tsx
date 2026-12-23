@@ -1,6 +1,6 @@
 import type { CommentState } from '@studio/shared';
 import { Badge } from '@studio/ui';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, RotateCcw, Users } from 'lucide-react';
 import { momentInKigali, type Message } from '../lib/review.ts';
 import { Avatar } from './avatar.tsx';
 
@@ -23,6 +23,11 @@ export function Messages({ messages, student }: { messages: Message[]; student: 
               <p className="s-small flex flex-wrap items-center gap-x-3 gap-y-1">
                 <strong>{mine ? 'You' : name}</strong>
                 <span>{momentInKigali(createdAt)}</span>
+                {kind === 'peer_feedback' && (
+                  <Badge icon={<Users size={16} aria-hidden />}>
+                    {mine ? 'Your feedback' : 'From a classmate'}
+                  </Badge>
+                )}
                 {kind === 'revision_prompt' && (
                   <Badge
                     icon={

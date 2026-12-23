@@ -76,6 +76,8 @@ const artifact = z.strictObject({
   /** A small copy of a picture. The link works for five minutes. */
   pictureUrl: z.url().nullable(),
   outcomes: z.array(outcome),
+  /** Classmates can read it and say what they think, while it is a draft. */
+  isOpenToClassmates: z.boolean(),
   updatedAt: z.iso.datetime(),
 });
 const list = z.strictObject({

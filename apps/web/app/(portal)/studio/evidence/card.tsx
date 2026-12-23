@@ -1,6 +1,6 @@
 import type { ArtifactStatus } from '@studio/shared';
 import { Badge, Button, StatusBadge } from '@studio/ui';
-import { CircleAlert, LoaderCircle } from 'lucide-react';
+import { CircleAlert, LoaderCircle, Users } from 'lucide-react';
 import { useState } from 'react';
 import { EvidencePreview } from '../../../../components/evidence-preview.tsx';
 import { usePortalSession } from '../../../../components/portal-session.tsx';
@@ -16,6 +16,9 @@ function State({ evidence, isSending }: { evidence: Evidence; isSending: boolean
       {hasBadge(status) && <StatusBadge status={status} />}
       {verifiedVersion !== null && status !== 'verified' && (
         <span className="s-small s-muted">Version {verifiedVersion} stays verified</span>
+      )}
+      {evidence.isOpenToClassmates && (
+        <Badge icon={<Users size={16} aria-hidden />}>Classmates can read it</Badge>
       )}
       {newest.state === 'checking' && (
         <Badge icon={<LoaderCircle size={16} className="s-spinner" aria-hidden />}>

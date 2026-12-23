@@ -356,6 +356,13 @@ export interface ReviewItems {
   warned_at: Timestamp | null;
 }
 
+export interface SectionReviewers {
+  assigned_by: string;
+  created_at: Generated<Timestamp>;
+  reviewer_id: string;
+  section_id: string;
+}
+
 export interface ServicePrincipals {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -561,6 +568,7 @@ export interface DB {
   outcomes: Outcomes;
   password_resets: PasswordResets;
   review_items: ReviewItems;
+  section_reviewers: SectionReviewers;
   service_principals: ServicePrincipals;
   sessions: Sessions;
   settings: Settings;
