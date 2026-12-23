@@ -19,7 +19,7 @@ import {
   type Module,
 } from '../../../../../lib/courses.ts';
 import { useAction, useLoaded } from '../../../../../lib/hooks.ts';
-import { aboutFile, getResources, type Resource } from '../../../../../lib/resources.ts';
+import { aboutFile, getResources, placeOf, type Resource } from '../../../../../lib/resources.ts';
 import { openWorkbook } from '../../../../../lib/workbook.ts';
 
 const DAY = inKigali({ day: 'numeric' });
@@ -58,7 +58,7 @@ function ToReadAndUse({ files }: { files: Resource[] }) {
               <span className="font-bold break-words">{file.title}</span>
               <span className="s-small s-muted">{aboutFile(file)}</span>
             </span>
-            <OpenResource resource={file} />
+            <OpenResource resource={file} about={placeOf(file)} />
           </li>
         ))}
       </ul>

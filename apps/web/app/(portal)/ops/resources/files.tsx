@@ -14,6 +14,7 @@ import { useAction, useWatched } from '../../../../lib/hooks.ts';
 import {
   aboutFile,
   getResources,
+  placeOf,
   removeResource,
   sendResource,
   type Resource,
@@ -85,7 +86,7 @@ function FileRow({
       </span>
       <span className="s-small flex-[1_1_180px]">{stateOf(file, percent)}</span>
       <span className="flex flex-wrap gap-2">
-        {file.state === 'ready' && <OpenResource resource={file} />}
+        {file.state === 'ready' && <OpenResource resource={file} about={placeOf(file)} />}
         {file.canRemove && percent === undefined && (
           <Button variant="ghost" aria-label={`Remove ${file.title}`} onClick={onRemove}>
             Remove

@@ -366,3 +366,28 @@ export function CommentedText({
     />
   );
 }
+
+const CLASS_SCREEN = {
+  ...SETTINGS,
+  extensions: extensionsFor(false, false),
+  editable: false,
+  editorProps: {
+    attributes: {
+      class: 'writing',
+      role: 'textbox',
+      'aria-readonly': 'true',
+      'aria-label': 'What is being shared',
+    },
+  },
+};
+
+/** What somebody writes right now, for the class screen. Needs nobody to be signed in. */
+export function LiveText({ text, onShown }: { text: string; onShown: () => void }) {
+  const editor = useEditor({ ...CLASS_SCREEN, content: text });
+  useEffect(() => {
+    if (!editor) return;
+    editor.commands.setContent(text, { contentType: 'markdown', emitUpdate: false });
+    onShown();
+  }, [editor, text, onShown]);
+  return <EditorContent editor={editor} />;
+}

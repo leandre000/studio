@@ -95,7 +95,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The studio has a smaller file of the Inter font.** Every page needs it before its words have their final look, and the whole one is 73 KB. `packages/ui/src/styles/inter-latin-studio.woff2` (35 KB) has the letters of English, French and Kinyarwanda and the weights 400 to 800, which are all the studio uses. A text with other letters loads the whole font as well. It was cut from `inter-latin-opsz-normal.woff2` of `@fontsource-variable/inter` with `fonttools varLib.instancer <file> wght=400:800 -o small.ttf`, then `pyftsubset small.ttf --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC,U+2212 --flavor=woff2 --layout-features=kern,ccmp,tnum --name-IDs=0,1,2,13,14`. Its licence is the SIL OFL 1.1 too, and stands beside it. The speed check found this on GitHub's computers: one with Inter installed never loads the file.
 
-**The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions in Phase 2 need connections that stay open, so this has to be looked at again then. `docs/infra.md` describes the set-up.
+**The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
 
@@ -205,7 +205,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Any reviewer, course lead or administrator can add teaching files, to any module.** The documents do not limit it to their own cohorts, and a course often needs its files before a cohort has started. The person who added a file can take it away, and so can an administrator, which is written to the audit log.
 
-**A teaching file belongs to a module for now.** The columns for live sessions and staff lessons come together with those parts.
+**A teaching file belongs to a module for now.** A live session lists the files it uses. Staff lessons come together with their part.
 
 **PDF files open in the studio, everything else is saved.** That is what the documents ask for while there is no conversion. The PDF reader (pdf.js, Apache-2.0) is served from our own site and loads only when somebody opens a file. Where storage allows it, it fetches just the pages that are looked at.
 
@@ -221,7 +221,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written.
 
-**The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. The open connection comes with the Live Studio, which needs it.
+**The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. Live sessions ask in the same way, only more often.
 
 **A notification does not keep the title of the evidence.** It is read together with the evidence, so somebody who loses access to the work no longer sees anything about it.
 
@@ -258,3 +258,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **One section of a workbook goes to one more reviewer at a time.** The documents want sections assigned for review, but describe no queue for them. The reviewer gets a message, finds the section under Students, and reads and comments on it until the course lead takes it back. They see no other section.
 
 **Classmates get three questions.** The documents ask for structured feedback without saying which structure: what works, what they would change, and a question if they have one. **Provisional**, awaiting the course leads. A draft closes to classmates as soon as it is sent for review.
+
+**A live session asks again and again, instead of keeping connections open.** The documents plan an open stream for each person and the last words in the memory of one server. On Vercel, one part of the API does not see the memory of another. So the class screen asks about every second and a student's page every three seconds (six when the connection is weak), and a phone sends what somebody writes at most once a second. A test checks that new words are on the class screen within two seconds. Each lesson therefore costs many requests on the free plan, so a real class needs a look at the usage first.
+
+**What the class screen shows is kept as little as possible.** Only the last words of whoever is shown are stored, in a table that PostgreSQL does not log and backups leave out. They are deleted when the student stops, when the host shows something else, and at the end. No copy of an answer is kept with the session: the workbook has it. The documents allow one if both agree, which can come later.
+
+**A code for the class screen is typed once.** The computer then holds a long secret, only in that tab, that shows this one class screen. The code runs out after ten minutes, and both stop at the end of the session or when the host turns the screens off.
+
+**An answer to an exercise is a section of the student's own workbook.** The page says that the class sees nothing until the student shares, and not "Nothing leaves your phone" as on the approved screen, because the writing is saved online as always. How far somebody is comes from the words saved in that section and from the button "I am done".
+
+**The class screen says "Participant 7".** The first name comes with it only if the student ticked that. **Provisional**, awaiting the product owner, as in FR-LIV-004.
+
+**Not tried in a real classroom yet.** Before the first real session, test the connection of the place where it is held (OI-09). Sessions for staff only come with the Learning Space.

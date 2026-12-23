@@ -44,6 +44,9 @@ export const aboutFile = ({ kind, fileType, size }: Resource): string => {
   return [...new Set(parts.filter(Boolean)), sizeOf(size)].join(', ');
 };
 
+export const placeOf = ({ modulePosition, moduleTitle }: Resource): string =>
+  `Module ${modulePosition}, ${moduleTitle}`;
+
 export const linkToResource = async (id: string, show = false): Promise<string> => {
   const path = `/resources/${id}/download-url${show ? '?show=true' : ''}`;
   return (await callApi<{ url: string }>('GET', path)).url;

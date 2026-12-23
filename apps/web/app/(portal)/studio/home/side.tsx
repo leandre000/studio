@@ -77,6 +77,19 @@ export function Deadlines({ deadlines }: { deadlines: CurrentCourse['deadlines']
   );
 }
 
+export function LiveLink() {
+  return (
+    <GlassCard className="px-5 py-3">
+      <h2>
+        <LaterLink href="/studio/live" className="s-h3 flex min-h-12 items-center">
+          Live sessions
+        </LaterLink>
+      </h2>
+      <p className="s-small s-muted">When your class meets here, and what you missed.</p>
+    </GlassCard>
+  );
+}
+
 export function ReadyForPortfolio({ artifacts }: { artifacts: Dashboard['readyForPortfolio'] }) {
   if (artifacts.length === 0) return null;
   return (

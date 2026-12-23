@@ -1,7 +1,14 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SubmitEvent,
+} from 'react';
 import { ApiError } from './api.ts';
 import { getSession, nextPage, type Session } from './session.ts';
 
@@ -95,6 +102,66 @@ export function useWatched<T>(load: () => Promise<T>, isWaiting: (data: T) => bo
     };
   }, [waits, error, last, reload, round]);
   return { data: data ?? last, error: last === undefined ? error : undefined, reload };
+}
+
+/** On a weak connection, or while nothing answers (FR-LIV-010). */
+const SLOW_MS = 6_000;
+
+/**
+ * What the API has, asked for again and again while somebody looks. What was there stays when an
+ * answer does not come, and `isLost` says so. All three have to stay the same between renders.
+ */
+export function usePolled<T>(
+  load: (key: string) => Promise<T>,
+  key: string,
+  pace: (data: T | undefined) => number,
+) {
+  const [found, setFound] = useState<{ key: string; data?: T; error?: ApiError }>({ key });
+  const lookNow = useRef<() => void>(undefined);
+  useEffect(() => {
+    let isCurrent = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let latest = 0;
+    let last: T | undefined;
+    const look = async () => {
+      clearTimeout(timer);
+      const mine = (latest += 1);
+      const start = Date.now();
+      let wait = SLOW_MS;
+      if (document.visibilityState === 'visible') {
+        try {
+          const data = await load(key);
+          // Something was changed meanwhile, so a newer question is on its way.
+          if (!isCurrent || mine !== latest) return;
+          last = data;
+          setFound({ key, data });
+          if (Date.now() - start < SLOW_MS / 3) wait = pace(data);
+        } catch (problem) {
+          const error = asApiError(problem);
+          if (!isCurrent || mine !== latest) return;
+          setFound((before) => (before.key === key ? { ...before, error } : { key, error }));
+        }
+      } else wait = pace(last);
+      timer = setTimeout(() => void look(), wait);
+    };
+    const now = () => void look();
+    const onShow = () => {
+      if (document.visibilityState === 'visible') now();
+    };
+    lookNow.current = now;
+    now();
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [load, key, pace]);
+  const reload = useCallback(() => {
+    lookNow.current?.();
+  }, []);
+  const current = found.key === key ? found : undefined;
+  return { data: current?.data, error: current?.error, reload };
 }
 
 const isNextStep = (session: Session, here: string) => nextPage(session) === here;

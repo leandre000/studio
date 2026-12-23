@@ -1042,3 +1042,176 @@ kbd {
   right: 0;
   bottom: 2px;
 }
+
+/* Live sessions. */
+.live-bar {
+  position: fixed;
+  z-index: 30;
+  /* On a phone, above the bar at the bottom. */
+  inset: auto 12px calc(104px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  padding-left: 16px;
+  border: 2px solid var(--blue-500);
+  border-radius: 24px;
+  background: var(--raised);
+  box-shadow: 0 12px 40px rgb(10 16 32 / 0.36);
+}
+@media (min-width: 768px) {
+  .live-bar {
+    /* The guide has the corner below. */
+    inset: 24px 24px auto auto;
+    max-width: 440px;
+  }
+}
+.class-bar {
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+.class-bar rect {
+  /* A gap between the parts, however wide they are. */
+  stroke: var(--surface);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.class-bar [data-progress='done'] {
+  fill: var(--green-400);
+}
+.class-bar [data-progress='writing'] {
+  fill: var(--t2);
+}
+.class-bar [data-progress='not_started'] {
+  fill: var(--track);
+}
+.class-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.class-key::before {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+  background: var(--track);
+  content: '';
+}
+.class-key[data-progress='done']::before {
+  background: var(--green-400);
+}
+.class-key[data-progress='writing']::before {
+  background: var(--t2);
+}
+.bubble--plain::before {
+  display: none;
+}
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.answer .writing {
+  min-height: 30dvh;
+  padding: 16px;
+  border: 2px solid var(--field-line);
+  border-radius: 20px;
+}
+.being-shown {
+  position: sticky;
+  z-index: 15;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 2px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--raised);
+}
+.being-shown[data-shown] {
+  border-color: var(--blue-500);
+}
+
+/* The class screen, read from the back of a room. */
+.projection {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 4vh 5vw;
+  background: #050b18;
+  color: #f8fafc;
+  font-size: clamp(24px, 1.7vw, 40px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.projection__dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--green-400);
+}
+.projection__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3vh;
+  min-height: 0;
+}
+.projection__exercise,
+.projection__quiet,
+.projection__prompt {
+  color: #cbd5e1;
+}
+.projection__prompt {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: pre-line;
+}
+.projection__big {
+  font-size: clamp(36px, 3.4vw, 80px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.projection__text {
+  overflow: hidden;
+}
+.projection .writing {
+  max-width: 40em;
+  font-size: clamp(28px, 2.5vw, 60px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.projection .writing :is(h1, h2, h3) {
+  font-size: 1.15em;
+  line-height: 1.3;
+}
+.projection .writing :is(ul, ol) {
+  padding-left: 1.6em;
+}
+.projection .writing ::marker {
+  color: var(--link);
+}
+.projection .writing :is(code, pre) {
+  font-size: 0.9em;
+}
+.projection__slide {
+  /* As wide as the height allows for the usual shape of a slide. */
+  width: min(100%, calc((100dvh - 26vh) * 16 / 9));
+  max-height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.projection .class-bar {
+  height: 1.4em;
+}
+.projection .class-bar rect {
+  stroke: #050b18;
+}
