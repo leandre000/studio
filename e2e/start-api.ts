@@ -22,7 +22,7 @@ export default async function startApi(): Promise<() => Promise<void>> {
   });
   const https = serveHttps();
   // Vercel does not let a CommonJS package load an ES module, so the tests do not either.
-  const options = ['--no-experimental-require-module', '../apps/api/dist/main.js'];
+  const options = ['--no-experimental-require-module', 'run-like-vercel.ts'];
   const api = spawn(process.execPath, options, {
     env: { ...process.env, PORT: String(API_PORT), LOG_LEVEL: 'warn' },
     stdio: 'inherit',

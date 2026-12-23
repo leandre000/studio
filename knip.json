@@ -8,7 +8,8 @@
       "entry": ["public/theme.js"]
     },
     "e2e": {
-      "ignoreBinaries": ["openssl"]
+      "ignoreBinaries": ["openssl"],
+      "entry": ["run-like-vercel.ts"]
     }
   }
 }

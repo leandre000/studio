@@ -1,7 +1,7 @@
 'use client';
 
-import { countWords, MATURITIES, type Maturity } from '@studio/shared';
-import { Button, ProgressRing, Select } from '@studio/ui';
+import { countWords } from '@studio/shared';
+import { Button, ProgressRing } from '@studio/ui';
 import {
   Check,
   CloudOff,
@@ -39,6 +39,11 @@ const painted = () =>
 const Editor = dynamic(() => painted().then(async () => (await import('./editor.tsx')).Editor), {
   ssr: false,
 });
+const Stage = dynamic(() => painted().then(async () => (await import('./stage.tsx')).Stage), {
+  ssr: false,
+  // As tall as the menu, so that nothing moves when it arrives.
+  loading: () => <div className="h-20" />,
+});
 const Versions = dynamic(
   () => painted().then(async () => (await import('./versions.tsx')).Versions),
   { ssr: false },
@@ -46,17 +51,6 @@ const Versions = dynamic(
 const Conflict = dynamic(() => import('./conflict.tsx').then((module) => module.Conflict), {
   ssr: false,
 });
-
-const MATURITY_NAMES: Record<Maturity, string> = {
-  outline: 'Outline',
-  drafting: 'Drafting',
-  revising: 'Revising',
-  final: 'Final',
-};
-const MATURITY_OPTIONS = MATURITIES.map((value) => ({
-  value,
-  label: MATURITY_NAMES[value],
-}));
 
 const HEARTBEAT_MS = 30_000;
 /** The counter changes at most twice a second (TDB 3.6). */
@@ -323,13 +317,10 @@ function SectionDesk({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="s-h1">{section.title}</h1>
           <div className="w-40">
-            <Select
-              label="Stage"
+            <Stage
               value={state.maturity}
-              options={MATURITY_OPTIONS}
-              onValueChange={(value) => {
-                const maturity = MATURITIES.find((known) => known === value);
-                if (maturity) sync.setMaturity(maturity);
+              onChange={(value) => {
+                sync.setMaturity(value);
               }}
             />
           </div>

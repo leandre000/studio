@@ -5,6 +5,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
+  // Each page loads only the parts of these that it uses.
+  experimental: { optimizePackageImports: ['@studio/ui', 'radix-ui'] },
   // The browser only ever talks to this site, so the session cookie stays first-party (TDB 1.5).
   // eslint-disable-next-line @typescript-eslint/require-await -- Next.js asks for a promise.
   rewrites: async () => [
