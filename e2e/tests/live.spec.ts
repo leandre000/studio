@@ -38,7 +38,7 @@ async function showStudent(host: Page, fullName: string): Promise<void> {
   await host.getByRole('option', { name: fullName }).click();
 }
 
-test('[J18] [FR-LIV-002] [FR-LIV-006] a host plans a session, starts it and opens an exercise', async ({
+test('[FR-LIV-002] [FR-LIV-006] a host plans a session, starts it and opens an exercise', async ({
   page,
 }) => {
   const cohort = await addCohort();
@@ -78,7 +78,7 @@ test('[J18] [FR-LIV-002] [FR-LIV-006] a host plans a session, starts it and open
   await checkPage(page);
 });
 
-test('[J19] [FR-LIV-003] [FR-LIV-005] the class screen shows a student only while they share', async ({
+test('[J18] [FR-LIV-003] [FR-LIV-005] the class screen shows a student only while they share', async ({
   page,
   browser,
 }) => {
@@ -152,7 +152,7 @@ test('[FR-LIV-004] [FR-LIV-008] a first name shows only with a yes, and the host
   await Promise.all([hostPage.context().close(), screen.context().close()]);
 });
 
-test('[FR-LIV-012] a code opens the class screen without signing in, until the host takes it back', async ({
+test('[J19] [FR-LIV-012] a code opens the class screen without signing in, until the host takes it back', async ({
   page,
   browser,
 }) => {

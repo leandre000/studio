@@ -8,8 +8,9 @@
       "entry": ["public/theme.js", "public/sw.js"]
     },
     "e2e": {
-      "ignoreBinaries": ["openssl"],
-      "entry": ["run-like-vercel.ts"]
+      "ignoreBinaries": ["openssl", "k6"],
+      "entry": ["run-like-vercel.ts", "load/*.js"],
+      "ignoreDependencies": ["k6"]
     }
   }
 }

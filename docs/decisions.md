@@ -270,3 +270,5 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The class screen says "Participant 7".** The first name comes with it only if the student ticked that. **Provisional**, awaiting the product owner, as in FR-LIV-004.
 
 **Not tried in a real classroom yet.** Before the first real session, test the connection of the place where it is held (OI-09). Sessions for staff only come with the Learning Space.
+
+**The load tests are in `e2e/load`, and run on one computer.** `pnpm --filter @studio/e2e load classroom.js` needs k6. On 23 December 2026, on the computer it was built on: with 60 students writing and one on the class screen, new words were there after 0.74 seconds for 95 of 100 looks. With 2,000 reviews waiting and 15 reviewers, the queue answered 95 of 100 times within 0.25 seconds. That says that the program is fast enough, not that the free plans of Vercel and Neon are. The same tests have to run on the test site before the pilot, for 30 minutes.
