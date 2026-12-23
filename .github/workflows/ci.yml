@@ -70,9 +70,34 @@ jobs:
           pnpm db:types
           git diff --exit-code db/src/types.ts
 
+  seen:
+    name: Were these files tested before
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.look.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: echo "tested=$(scripts/tested-before.sh "$REPOSITORY" "$COMMIT")" | tee -a "$GITHUB_OUTPUT"
+
   # Beside the other checks, and in two halves: one after the other they take over 25 minutes.
   journeys:
     name: Journeys in ${{ matrix.browsers }}
+    needs: seen
+    # Once for each version of the files: in the pull request, and not again when it is merged.
+    if: ${{ !cancelled() && needs.seen.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
