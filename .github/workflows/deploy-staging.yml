@@ -92,7 +92,8 @@ jobs:
           APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
         run: node db/scripts/prepare-host.ts
       - name: File storage
-        if: steps.ready.outputs.storage
+        # An older version may be deployed with this newer file, and has no such script.
+        if: steps.ready.outputs.storage && hashFiles('apps/api/scripts/prepare-storage.ts') != ''
         env:
           STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
           STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}

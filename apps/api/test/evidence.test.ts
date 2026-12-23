@@ -89,6 +89,9 @@ async function upload(
     const artifact = await read(id);
     const newest = artifact.versions[0];
     if (newest?.state === 'checking') throw new Error('Still checking');
+    // What was sent is removed just after the answer is known.
+    const isLeft = [...storage.files.keys()].some((key) => key.includes('/incoming/'));
+    if (isLeft) throw new Error('The upload is still there');
     return artifact;
   });
 }

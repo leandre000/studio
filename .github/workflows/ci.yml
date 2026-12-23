@@ -64,6 +64,9 @@ jobs:
         env:
           TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
         run: pnpm e2e
+      - name: What the page looked like when a journey failed
+        if: failure()
+        run: find e2e/test-results -name error-context.md -exec cat {} + || true
       - name: Database types match the migrations
         env:
           DATABASE_URL_ADMIN: postgres://postgres:ci@localhost:5432/postgres
