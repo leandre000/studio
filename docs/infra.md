@@ -45,9 +45,9 @@ The website can also be reached through something that stands in front of it, su
 1. Add it to `OTHER_ORIGINS` on the API project, with commas between several. The API refuses changes sent from any address it does not know.
 2. Add it to `OTHER_SITES` in the deployment workflow. File storage then takes files from it, and every deployment checks that it reaches the API, keeps the security headers and does not keep answers.
 
-Links in emails open `APP_ORIGIN`.
+Links in emails open `APP_ORIGIN`. On the test site that is `https://rcil-studio.onrender.com`, and Vercel's own address is in `OTHER_ORIGINS`, because at least one connection in Rwanda does not reach `vercel.app`.
 
-`https://rcil-studio.onrender.com` is such an address, because some providers in Rwanda are reported not to reach `vercel.app`. It is a free static site at Render that only passes requests on. `render.yaml` describes it. Changes to that file are applied by hand in Render, under Blueprints.
+`https://rcil-studio.onrender.com` stands in front. It is a free static site at Render that only passes requests on. `render.yaml` describes it. Changes to that file are applied by hand in Render, under Blueprints.
 
 - Its traffic counts towards the 5 GB a month that all of the Render workspace shares. Beyond that, Render stops the workspace's services for the rest of the month, or charges if a card is linked.
 - Everyone who comes through it seems to have the same address on the internet, so they share the limit on requests per address.
