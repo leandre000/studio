@@ -12,10 +12,37 @@ const open = async () => {
   }
 };
 
+let isShown = true;
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', () => (isShown = false));
+  addEventListener('pageshow', () => (isShown = true));
+}
+
+/** Never comes for a page that was left for good. */
+const untilShown = () =>
+  new Promise<void>((resolve) => {
+    if (isShown) resolve();
+    else
+      addEventListener(
+        'pageshow',
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+  });
+
 export async function keepOnDevice(path: string, answer: unknown): Promise<void> {
   const cache = await open();
-  // An old copy would look like lost work, so rather none.
-  await cache?.put(path, Response.json(answer)).catch(() => cache.delete(path));
+  try {
+    await cache?.put(path, Response.json(answer));
+  } catch {
+    // Safari also ends up here, late, when the page was left while it wrote. The next page has
+    // then kept a copy of its own, which has to stay.
+    await untilShown();
+    // An old copy would look like lost work, so rather none.
+    await cache?.delete(path);
+  }
 }
 
 async function onDevice<T>(path: string): Promise<T | undefined> {
