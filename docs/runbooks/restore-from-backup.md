@@ -20,5 +20,6 @@ For a mistake made in the last few hours, Neon's own restore is quicker: open th
    pg_restore --dbname "$NEW" --no-owner --role studio_migrator --exit-on-error --use-list list studio.dump
    ```
 
-5. Put the new address in the GitHub secret `DATABASE_URL_ADMIN`, and run "Deploy to the test site" by hand.
-6. Sign in and check that recent work is there. Then delete `studio.dump`: it is not encrypted.
+5. Run erasures again, as in [Run erasures again after a restore](erase-after-restore.md).
+6. Put the new address in the GitHub secret `DATABASE_URL_ADMIN`, and run "Deploy to the test site" by hand.
+7. Sign in and check that recent work is there. Then delete `studio.dump`: it is not encrypted.

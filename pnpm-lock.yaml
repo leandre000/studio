@@ -376,6 +376,9 @@ importers:
       canvas-confetti:
         specifier: 1.9.4
         version: 1.9.4
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       get-nonce:
         specifier: 1.0.1
         version: 1.0.1

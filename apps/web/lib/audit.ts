@@ -77,6 +77,8 @@ const ACTION_NAMES = new Map([
   ['live.code_revoked', 'Class screens turned off'],
   ['settings.changed', 'Studio settings changed'],
   ['audit.exported', 'Audit log exported'],
+  ['data.exported', "A person's data exported"],
+  ['data.erased', 'Person erased'],
   ['ai.request', 'AI request'],
 ]);
 /** An action without words here is shown the way it is stored. */

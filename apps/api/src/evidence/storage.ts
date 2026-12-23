@@ -18,6 +18,8 @@ interface Signed {
   key: string;
   headers?: Record<string, string>;
   query?: Record<string, string>;
+  /** How long the link works. */
+  seconds?: number;
 }
 
 /** Files, in any storage that speaks the S3 protocol. Nobody reaches it without a signed link. */
@@ -46,8 +48,14 @@ export class FileStorage {
    * Saves as a file, unless it is to be shown on a page. A file goes out as plain bytes, because
    * some browsers would open a table or a text instead of saving it.
    */
-  async downloadLink(key: string, fileName: string, show = false): Promise<string> {
+  async downloadLink(
+    key: string,
+    fileName: string,
+    show = false,
+    seconds = LINK_SECONDS,
+  ): Promise<string> {
     return this.#sign({
+      seconds,
       method: 'GET',
       key,
       query: show
@@ -100,10 +108,16 @@ export class FileStorage {
     if (!ok) throw new Error(`Storage answered ${status}`);
   }
 
-  async #sign({ method, key, headers = {}, query = {} }: Signed): Promise<string> {
+  async #sign({
+    method,
+    key,
+    headers = {},
+    query = {},
+    seconds = LINK_SECONDS,
+  }: Signed): Promise<string> {
     const { endpoint, region, bucket, accessKeyId, secretAccessKey } = this.#settings;
     const url = new URL(`${endpoint}/${bucket}/${key}`);
-    url.searchParams.set('X-Amz-Expires', String(LINK_SECONDS));
+    url.searchParams.set('X-Amz-Expires', String(seconds));
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
     const signed = await new AwsV4Signer({
       method,

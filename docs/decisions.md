@@ -286,3 +286,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Five emails can be reworded.** Those the approved screen names: invitation, new password, feedback, a change, and verified. The greeting, the button and its link stay, so that nobody can send people somewhere else. Emails about somebody's account and about reviews keep their words.
 
 **A setting that is missing or makes no sense counts as its usual value.** So a mistake in the database cannot stop the queue.
+
+**Erasing takes the work away and leaves a row without a name.** _Provisional: awaiting CTO with legal counsel._ Workbooks, evidence, files, reviews of that evidence and everything about the account are deleted. Feedback that somebody gave to others stays with "Former RCIL trainee" or "Former RCIL staff" as its author, because it belongs to the work of the other person. Agreements stay with an ID and a date, as proof. So numbers in analytics go down when a student is erased. A person's own request goes through an administrator, and nobody can erase themselves.
+
+**An export is put together in the administrator's browser.** The API answers with the data and with links to the files that work for an hour. The host limits an answer to 4.5 MB, and evidence can be much larger. Earlier versions of a workbook are in it when they were kept on purpose; the automatic ones, which are deleted after 30 days, are not.

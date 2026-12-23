@@ -267,6 +267,7 @@ describe('every table', () => {
     engagement_weeks: { aline: 1 },
     achievements: { aline: 1 },
     celebrations: { aline: 1 },
+    files_to_remove: {},
     evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
     invitations: { admin: 1 },
     // Students see an exercise once it is open. What the class screen shows is read as `system`.

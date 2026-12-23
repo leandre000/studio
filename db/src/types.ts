@@ -272,6 +272,13 @@ export interface Exercises {
   word_target: number | null;
 }
 
+export interface FilesToRemove {
+  attempts: Generated<number>;
+  created_at: Generated<Timestamp>;
+  next_attempt_at: Generated<Timestamp>;
+  storage_key: string;
+}
+
 export interface Invitations {
   accepted_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -663,6 +670,7 @@ export interface DB {
   evidence_links: EvidenceLinks;
   exercise_responses: ExerciseResponses;
   exercises: Exercises;
+  files_to_remove: FilesToRemove;
   invitations: Invitations;
   live_frames: LiveFrames;
   live_participants: LiveParticipants;

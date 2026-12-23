@@ -51,6 +51,9 @@ import { NotificationsController } from './notifications/notifications.controlle
 import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
 import { OpenApiController } from './openapi.controller.ts';
+import { FileRemover } from './privacy/file-remover.ts';
+import { PrivacyController } from './privacy/privacy.controller.ts';
+import { PrivacyService } from './privacy/privacy.service.ts';
 import { ProblemFilter } from './problem.filter.ts';
 import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
@@ -124,6 +127,7 @@ export async function createApp({
     storage,
     scanner,
   });
+  const remover = new FileRemover({ database, storage, logger });
   const uploads = new Uploads({
     storage,
     scanner,
@@ -159,6 +163,7 @@ export async function createApp({
         MfaController,
         ProfileController,
         UsersController,
+        PrivacyController,
         CohortsController,
         AuditLogController,
         SettingsController,
@@ -186,6 +191,16 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
+        {
+          provide: PrivacyService,
+          useValue: new PrivacyService({
+            database,
+            storage,
+            removeFiles: () => {
+              remover.wake();
+            },
+          }),
+        },
         { provide: CohortsService, useValue: new CohortsService(database) },
         { provide: AuditLogService, useValue: new AuditLogService(database) },
         { provide: SettingsService, useValue: new SettingsService(database) },
@@ -232,7 +247,7 @@ export async function createApp({
         resolve(
           clock
             .idle()
-            .then(() => Promise.all([sender.idle(), checker.idle()]))
+            .then(() => Promise.all([sender.idle(), checker.idle(), remover.idle()]))
             .then(() => undefined),
         );
       });
@@ -276,7 +291,10 @@ export async function createApp({
     .getHttpServer()
     .once(
       'close',
-      () => void Promise.all([sender.stop(), checker.stop()]).then(() => database.close()),
+      () =>
+        void Promise.all([sender.stop(), checker.stop(), remover.stop()]).then(() =>
+          database.close(),
+        ),
     );
 
   await app.init();
@@ -288,6 +306,7 @@ export async function createApp({
   }
   sender.wake();
   checker.wake();
+  remover.wake();
   listEndpoints(app);
   return app;
 }
