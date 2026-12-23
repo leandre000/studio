@@ -89,6 +89,9 @@ async function upload(
     const artifact = await read(id);
     const newest = artifact.versions[0];
     if (newest?.state === 'checking') throw new Error('Still checking');
+    // What was sent is removed just after the answer is known.
+    const isLeft = [...storage.files.keys()].some((key) => key.includes('/incoming/'));
+    if (isLeft) throw new Error('The upload is still there');
     return artifact;
   });
 }
@@ -161,6 +164,7 @@ describe('[FR-EVD-001] uploading', () => {
     expect(file.headers.get('content-disposition')).toContain(
       "attachment; filename*=UTF-8''counts.csv",
     );
+    expect(file.headers.get('content-type')).toBe('application/octet-stream');
   });
 
   it('[NFR-CMP-004] keeps no location unless the student wants it', async () => {

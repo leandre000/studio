@@ -70,3 +70,10 @@ export const getVersion = (workbookId: string, sectionId: string, versionId: str
     'GET',
     `${pathOf(workbookId, sectionId)}/versions/${versionId}`,
   );
+
+/** Under five minutes, a pace says nothing. */
+const PACE_FROM_SECONDS = 300;
+
+/** Words an hour, once there is enough to go by. */
+export const paceOf = (words: number, activeSeconds: number): number | undefined =>
+  activeSeconds < PACE_FROM_SECONDS ? undefined : Math.round(words / (activeSeconds / 3600));

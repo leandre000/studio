@@ -1,68 +1,53 @@
 'use client';
 
-import { GuideOrb } from '@studio/ui';
-import Link from 'next/link';
 import { usePortalSession } from '../../../components/portal-session.tsx';
-import { Picture } from '../../../components/picture.tsx';
+import { Waking } from '../../../components/waking.tsx';
+import { useLoaded } from '../../../lib/hooks.ts';
+import { getDashboard } from '../../../lib/home.ts';
+import { CourseCard } from './home/course-card.tsx';
+import { CourseRow } from './home/course-row.tsx';
+import { FirstDay } from './home/first-day.tsx';
+import { Hero } from './home/hero.tsx';
+import { NextStep } from './home/next-step.tsx';
+import { OutcomePath } from './home/outcome-path.tsx';
+import { Deadlines, ReadyForPortfolio, Stars } from './home/side.tsx';
+import { WritingWeek } from './home/writing-week.tsx';
 
-const FIRST_CARDS = [
-  {
-    href: '/studio/evidence',
-    picture: 'camera',
-    title: 'Evidence Board',
-    text: 'Nothing here yet. Your first photo from the field belongs here.',
-  },
-  {
-    href: '/studio/feedback',
-    picture: 'drafts',
-    title: 'Feedback',
-    text: 'Your reviewers will write to you here once you share something.',
-  },
-  {
-    href: '/studio/portfolio',
-    picture: 'publishing',
-    title: 'Portfolio',
-    text: 'Your finished papers will live here once they are approved.',
-  },
-] as const;
+/** "Good morning" and "good afternoon", by the reader's own clock. */
+const greeting = () => (new Date().getHours() < 12 ? 'Mwaramutse' : 'Mwiriwe');
 
-/** The first day, before there is a course. Courses arrive with the workbook in Phase 1. */
 export function StudentHome() {
   const { session } = usePortalSession();
+  const { data, error } = useLoaded(getDashboard, '');
+  if (!data) {
+    return (
+      <div className="p-5 md:p-8">
+        <Waking error={error} />
+      </div>
+    );
+  }
+  const { nextAction, courses, current, readyForPortfolio } = data;
+  const { fullName } = session.user;
+  const course = courses.find(({ code }) => code === current?.code);
+  if (!current || !course) return <FirstDay fullName={fullName} />;
   return (
     <div className="flex flex-col gap-8 pb-12 md:p-4 md:pl-6">
-      <section className="bg-sky relative overflow-hidden px-5 pt-10 pb-48 md:min-h-[480px] md:rounded-[28px] md:px-9 md:pt-8">
-        <svg aria-hidden className="absolute inset-x-0 bottom-0 h-[220px] w-full">
-          <use href="/scene.svg#river" />
-        </svg>
-        <div className="relative flex flex-col gap-6">
-          <h1 className="s-display" lang="rw">
-            Murakaza neza, {session.user.fullName}
-          </h1>
-          <div className="flex max-w-[680px] items-start gap-4">
-            <span className="mt-3">
-              <GuideOrb />
-            </span>
-            <div className="bubble flex flex-1 flex-col gap-2">
-              <h2 className="text-2xl leading-8 font-bold">Six courses, one research journey</h2>
-              <p>Your first course appears here once you have joined a cohort.</p>
-            </div>
-          </div>
+      <Hero title={`${greeting()}, ${fullName.split(' ', 1)[0] ?? fullName}`}>
+        <NextStep action={nextAction} />
+      </Hero>
+      <div className="flex flex-wrap items-start gap-x-7 gap-y-8 px-5 md:px-0">
+        <div className="flex min-w-0 flex-[999_1_min(560px,100%)] flex-col gap-12">
+          <CourseCard course={course} current={current} />
+          <OutcomePath outcomes={current.outcomes} />
         </div>
-      </section>
-      <div className="grid gap-6 px-5 md:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] md:px-0">
-        {FIRST_CARDS.map(({ href, picture, title, text }) => (
-          <Link
-            key={href}
-            href={href}
-            className="s-card s-card--lifted text-text flex flex-col items-start gap-2 p-6 no-underline"
-          >
-            <Picture name={picture} />
-            <h2 className="s-h3">{title}</h2>
-            <p>{text}</p>
-          </Link>
-        ))}
+        <div className="flex min-w-0 flex-[1_1_min(340px,100%)] flex-col gap-6">
+          <WritingWeek words={current.words} />
+          <Stars outcomes={current.outcomes} title={course.title} />
+          <Deadlines deadlines={current.deadlines} />
+          <ReadyForPortfolio artifacts={readyForPortfolio} />
+        </div>
       </div>
+      <CourseRow courses={courses} />
     </div>
   );
 }

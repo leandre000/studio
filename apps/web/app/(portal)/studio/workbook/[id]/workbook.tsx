@@ -21,6 +21,7 @@ import { useLoaded } from '../../../../../lib/hooks.ts';
 import { SectionSync, type SyncState } from '../../../../../lib/section-sync.ts';
 import {
   getWorkbook,
+  paceOf,
   saveSection,
   sendHeartbeat,
   type Section,
@@ -55,8 +56,6 @@ const Conflict = dynamic(() => import('./conflict.tsx').then((module) => module.
 const HEARTBEAT_MS = 30_000;
 /** The counter changes at most twice a second (TDB 3.6). */
 const COUNT_MS = 500;
-/** A pace over less time than this says nothing. */
-const PACE_FROM_SECONDS = 300;
 
 /** The workbook, and what this device still has to send. */
 async function load(id: string) {
@@ -176,7 +175,7 @@ function WritingDesk({
   }, [syncs]);
 
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
-  const pace = Math.round(total / (activeSeconds / 3600));
+  const pace = paceOf(total, activeSeconds);
 
   return (
     <div className="flex min-h-dvh flex-col bg-(--bg-deep)">
@@ -210,7 +209,7 @@ function WritingDesk({
                 ? countOf(total, 'word')
                 : `${total.toLocaleString('en-GB')} / ${countOf(wordTarget, 'word')}`}
             </p>
-            {activeSeconds >= PACE_FROM_SECONDS && (
+            {pace !== undefined && (
               <p className="s-small s-muted">{countOf(pace, 'word')} an hour</p>
             )}
           </div>

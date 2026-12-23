@@ -52,6 +52,26 @@ export async function decideOn(person: Person, status: 'verified'): Promise<void
   );
 }
 
+/** Evidence for one outcome of the only course somebody has joined, as if it was reviewed. */
+export async function addEvidence(
+  person: Person,
+  outcomeCode: string,
+  status: 'verified' | 'under_review' | 'revision_needed',
+): Promise<void> {
+  await database.query(
+    `WITH made AS (
+       INSERT INTO artifacts (id, owner_id, enrollment_id, title, status, verified_version)
+       SELECT gen_random_uuid(), $1, id, 'Plot counts', $3,
+              CASE WHEN $3 = 'verified' THEN 1 END
+         FROM enrollments WHERE user_id = $1 RETURNING id, enrollment_id)
+     INSERT INTO evidence_links
+     SELECT made.id, o.id FROM made JOIN enrollments e ON e.id = made.enrollment_id
+       JOIN modules m ON m.course_version_id = e.course_version_id
+       JOIN outcomes o ON o.module_id = m.id WHERE o.code = $2`,
+    [person.id, outcomeCode, status],
+  );
+}
+
 /** The link in the newest email queued for an address, as nothing is really sent. */
 export async function newestLinkFor(email: string): Promise<string> {
   const { rows } = await database.query<{ id: string; payload_enc: Buffer }>(

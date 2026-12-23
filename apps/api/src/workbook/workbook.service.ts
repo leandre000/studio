@@ -2,6 +2,7 @@ import type { DB } from '@studio/db';
 import { countWords, type Maturity } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../database.ts';
+import { countTime, countWords as countWritten } from '../home/writing-week.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
@@ -218,6 +219,7 @@ export class WorkbookService {
       .executeTakeFirstOrThrow();
 
     if (after.content_md !== before.content_md) {
+      await countWritten(trx, userId, after.word_count - before.word_count);
       if (keepBoth) await keepVersion(trx, userId, before);
       const last = await trx
         .selectFrom('workbook_versions')
@@ -288,8 +290,8 @@ export class WorkbookService {
 
   /** Time between two signs of typing counts, unless they are over 5 minutes apart (FR-WBK-005). */
   async heartbeat(identity: Identity, id: string): Promise<void> {
-    const result = await this.#database.as(identity, (trx) =>
-      trx
+    await this.#database.as(identity, async (trx) => {
+      const result = await trx
         .updateTable('workbooks')
         .set({
           active_seconds: sql<number>`active_seconds + CASE
@@ -299,8 +301,9 @@ export class WorkbookService {
         })
         .where('id', '=', id)
         .where('owner_id', '=', identity.userId)
-        .executeTakeFirst(),
-    );
-    if (result.numUpdatedRows === 0n) throw new Problem('NOT_FOUND');
+        .executeTakeFirst();
+      if (result.numUpdatedRows === 0n) throw new Problem('NOT_FOUND');
+      await countTime(trx, identity.userId);
+    });
   }
 }

@@ -154,3 +154,13 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The kind, size and fingerprint of a file belong to a version, not to the evidence.** The documents put them on the evidence itself, but a replacement can be a different kind of file.
 
 **"Submit for review" comes with the review queue in Phase 2.** Until then evidence stays a draft, because nobody could answer it.
+
+**What the home page suggests follows fixed rules.** First a change a reviewer asked for, then a file that was refused, then writing that is due within a week, then the text last worked on, then an outcome without evidence. There is no AI in it.
+
+**A writing session is ten minutes, a term is four months. Provisional.** The documents count weeks with a "meaningful" session and allow one rest week per term, and define neither. A session needs ten minutes of writing, and a break of thirty minutes starts a new one. Terms start in January, May and September. The course leads should confirm both.
+
+**The weekly goal starts at 1,000 words. Provisional.** The student can choose anything from 100 to 20,000. The goal is kept with the person's settings, not with each week, because nothing looks at old goals.
+
+**Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
+
+**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse. "Tomorrow is fine" comes with the Studio Guide. Achievements, celebrations and Calm mode are the next step.

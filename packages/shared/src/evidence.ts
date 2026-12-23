@@ -65,3 +65,14 @@ export type Rejection = (typeof REJECTIONS)[number];
 /** How far an outcome is (FR-EVD-006). */
 export const COVERAGE_STATES = ['empty', 'has_evidence', 'verified'] as const;
 export type CoverageState = (typeof COVERAGE_STATES)[number];
+
+/** How far the best evidence of an outcome is, as the home page shows it. */
+export const OUTCOME_STATES = [
+  'empty',
+  'draft',
+  'under_review',
+  'peer_reviewed',
+  'revision_needed',
+  'verified',
+] as const;
+export type OutcomeState = (typeof OUTCOME_STATES)[number];

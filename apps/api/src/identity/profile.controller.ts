@@ -13,6 +13,7 @@ const profile = z.strictObject({
   theme: z.enum(THEMES).optional(),
   reduceEffects: z.boolean().optional(),
   dataSaver: z.boolean().optional(),
+  weeklyGoalWords: z.int().min(100).max(20_000).optional(),
 });
 
 /** What people may change about their own account without their password. */
@@ -32,7 +33,11 @@ export class ProfileController {
     body: profile,
   })
   async change(@Req() request: Request): Promise<void> {
-    const { fullName, theme, reduceEffects, dataSaver } = inputOf(request, 'body', profile);
+    const { fullName, theme, reduceEffects, dataSaver, weeklyGoalWords } = inputOf(
+      request,
+      'body',
+      profile,
+    );
     const { identity } = callerOf(request);
     const { userId } = identity;
     await this.#database.as(identity, async (trx) => {
@@ -53,6 +58,7 @@ export class ProfileController {
         ...(theme !== undefined && { theme }),
         ...(reduceEffects !== undefined && { reduce_effects: reduceEffects }),
         ...(dataSaver !== undefined && { data_saver: dataSaver }),
+        ...(weeklyGoalWords !== undefined && { weekly_goal_words: weeklyGoalWords }),
       };
       if (Object.keys(preferences).length === 0) return;
       await trx

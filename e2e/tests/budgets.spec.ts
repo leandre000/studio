@@ -80,6 +80,14 @@ test('the student home stays within its speed and size budgets', async () => {
   await expectWithinBudgets(HOME_SCRIPT_BYTES, expectStudentHome);
 });
 
+test('home with a course stays within its speed and size budgets', async () => {
+  await expectWithinBudgets(HOME_SCRIPT_BYTES, async (page, student) => {
+    await joinCourse(student, 'RES 202');
+    await page.goto('/studio');
+    await expect(page.getByText('1,000 words to go')).toBeVisible();
+  });
+});
+
 test('the writing page stays within its speed and size budgets', async () => {
   await expectWithinBudgets(WRITING_SCRIPT_BYTES, async (page, student) => {
     await joinCourse(student, 'RES 202');
