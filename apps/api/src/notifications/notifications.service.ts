@@ -66,22 +66,28 @@ export class NotificationsService {
       trx
         .selectFrom('notification_prefs')
         .where('user_id', '=', identity.userId)
-        .select(['feedback_email', 'reviews_email'])
+        .select(['feedback_email', 'reviews_email', 'summary_email'])
         .executeTakeFirst(),
     );
     return {
       feedbackEmail: row?.feedback_email ?? true,
       reviewsEmail: row?.reviews_email ?? true,
+      summaryEmail: row?.summary_email ?? false,
     };
   }
 
   async changePrefs(
     identity: Identity,
-    { feedbackEmail, reviewsEmail }: NotificationPrefChanges,
+    { feedbackEmail, reviewsEmail, summaryEmail }: NotificationPrefChanges,
   ): Promise<void> {
     const changes = {
       ...(feedbackEmail !== undefined && { feedback_email: feedbackEmail }),
       ...(reviewsEmail !== undefined && { reviews_email: reviewsEmail }),
+      ...(summaryEmail !== undefined && {
+        summary_email: summaryEmail,
+        // The first one comes tomorrow morning, not a minute after somebody asks for it.
+        last_summary_on: sql<Date>`(now() AT TIME ZONE 'Africa/Kigali')::date`,
+      }),
     };
     if (Object.keys(changes).length === 0) return;
     await this.#database.as(identity, (trx) =>

@@ -225,6 +225,12 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **A notification does not keep the title of the evidence.** It is read together with the evidence, so somebody who loses access to the work no longer sees anything about it.
 
-**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent. The warning that a review is almost late (FR-NTF-001) is not sent yet: it needs a job that runs by the clock.
+**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent.
+
+**No program watches the clock all day.** The API looks at the reviews at most every 15 minutes, when anybody uses the studio, and when Vercel calls it every hour from 07:00 to 20:00 in Rwanda (`apps/api/vercel.json`). It does not run at night, because each look keeps the free database awake for some minutes, and nobody would read a warning then.
+
+**A review that is due is first the business of whoever has it.** When nobody has it, the course leads of the cohort are told, then its reviewers, then the administrators. Each piece of evidence is announced once. Several at the same time are one email.
+
+**The daily summary is off until somebody turns it on (FR-NTF-003).** It comes in the morning, and only when something waits.
 
 **The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.

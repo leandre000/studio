@@ -421,6 +421,17 @@ describe('writing', () => {
     ).rejects.toThrow(denied);
   });
 
+  it('[FR-NTF-001] lets nobody but the clock see who should answer', async () => {
+    for (const name of ['aline', 'leadB', 'admin'] as const) {
+      for (const query of [
+        'SELECT * FROM claim_due_reviews(now())',
+        `SELECT * FROM claim_summaries('2030-01-01 12:00+02', now(), now())`,
+      ]) {
+        expect((await asPerson(name, (client) => client.query(query))).rowCount, query).toBe(0);
+      }
+    }
+  });
+
   it('[FR-REV-003] [FR-REV-005] lets staff decide about evidence in review, and nothing else', async () => {
     const run = (query: string) => (client: PoolClient) => client.query(query);
     const own = `id = '${people.aline.id}'`;

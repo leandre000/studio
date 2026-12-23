@@ -13,6 +13,7 @@ export interface Notification {
 export interface NotificationPrefs {
   feedbackEmail: boolean;
   reviewsEmail: boolean;
+  summaryEmail: boolean;
 }
 
 export const getNotifications = () =>

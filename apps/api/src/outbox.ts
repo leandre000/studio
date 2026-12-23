@@ -20,6 +20,9 @@ export interface EmailTemplates {
   new_feedback: { title: string; link: string };
   /** For staff. */
   review_assigned: { title: string; link: string };
+  /** `others` is how many more pieces of evidence are due as well. */
+  review_due: { title: string; others: number; link: string };
+  daily_summary: { waiting: number; due: number; late: number; link: string };
 }
 
 /**

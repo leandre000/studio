@@ -88,6 +88,28 @@ const CONTENT: { [T in keyof EmailTemplates]: (data: EmailTemplates[T]) => Conte
     paragraphs: [`“${title}” is waiting for your review.`],
     button: { label: 'Open the review', link },
   }),
+  review_due: ({ title, others, link }) => ({
+    subject: 'A student still waits for an answer',
+    paragraphs: [
+      others === 0
+        ? `“${title}” has no answer yet.`
+        : `“${title}” and ${others} more have no answer yet.`,
+      'Students should hear from us within 24 hours. A short message counts as an answer.',
+    ],
+    button: { label: others === 0 ? 'Open the review' : 'Open the queue', link },
+  }),
+  daily_summary: ({ waiting, due, late, link }) => ({
+    subject: `Reviews this morning: ${waiting}`,
+    paragraphs: [
+      waiting === 1
+        ? 'One piece of evidence waits for a decision.'
+        : `${waiting} pieces of evidence wait for a decision.`,
+      ...(late > 0 ? [`Without an answer for more than 24 hours: ${late}.`] : []),
+      ...(due > 0 ? [`Without an answer, and due soon: ${due}.`] : []),
+      'You can turn this summary off in your settings.',
+    ],
+    button: { label: 'Open the queue', link },
+  }),
 };
 
 const escape = (text: string): string =>

@@ -66,6 +66,7 @@ Each deployment lets only our site send and read files from a browser. It then u
 
 ## Limits of this setup
 
+- Vercel calls the API every hour from 07:00 to 20:00 in Rwanda, up to 15 minutes late on the free plan. The morning summaries and the warnings about late reviews wait for that call, or for somebody to use the studio.
 - Uploaded files are not in the nightly backup. They are test files. Real files need a copy with a second provider (C14).
 - The free Neon database sleeps after 5 minutes without use, so the first page after a pause is slow.
 - The API runs as short-lived copies. Limits on requests per address are counted in each copy, not across them. Account locks are in the database, so they always hold.

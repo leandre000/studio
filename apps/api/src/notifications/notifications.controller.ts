@@ -32,8 +32,10 @@ const readNow = z.strictObject({
 const prefs = z.strictObject({
   /** Decisions and messages about evidence. */
   feedbackEmail: z.boolean(),
-  /** Reviews that were given to you. */
+  /** Reviews that were given to you, and those that are due. */
   reviewsEmail: z.boolean(),
+  /** For staff: every morning, what waits for you. */
+  summaryEmail: z.boolean(),
 });
 const prefChanges = prefs.partial();
 

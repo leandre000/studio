@@ -282,7 +282,12 @@ export interface Modules {
 export interface NotificationPrefs {
   created_at: Generated<Timestamp>;
   feedback_email: Generated<boolean>;
+  /**
+   * The day in Rwanda of the last summary.
+   */
+  last_summary_on: Timestamp | null;
   reviews_email: Generated<boolean>;
+  summary_email: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   user_id: string;
 }
@@ -345,6 +350,10 @@ export interface ReviewItems {
    * The version to look at. A newer one that arrives meanwhile takes its place.
    */
   version_no: number;
+  /**
+   * When staff were told that the answer is due.
+   */
+  warned_at: Timestamp | null;
 }
 
 export interface ServicePrincipals {

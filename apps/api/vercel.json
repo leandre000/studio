@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "watch-reviews": {
+      "schedule": "0 7-20 * * *",
+      "timezone": "Africa/Kigali",
+      "path": "/healthz",
+      "requestMethod": "GET"
+    }
+  }
+}

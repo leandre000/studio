@@ -44,6 +44,7 @@ import { resourceQueue } from './resources/resource-queue.ts';
 import { ResourcesService } from './resources/resources.service.ts';
 import { FeedbackController } from './review/feedback.controller.ts';
 import { FeedbackService } from './review/feedback.service.ts';
+import { ReviewClock } from './review/clock.ts';
 import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
@@ -114,6 +115,15 @@ export async function createApp({
   });
   const evidence = new EvidenceService(database, uploads);
   const review = { database, box, evidence, appOrigin: config.APP_ORIGIN };
+  const clock = new ReviewClock({
+    database,
+    box,
+    logger,
+    appOrigin: config.APP_ORIGIN,
+    sendEmail: () => {
+      sender.wake();
+    },
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -177,7 +187,14 @@ export async function createApp({
       response.once('close', () => {
         // Only a change can queue an email.
         if (request.method !== 'GET') sender.wake();
-        resolve(Promise.all([sender.idle(), checker.idle()]).then(() => undefined));
+        // Any request will do, such as the hourly one in vercel.json.
+        clock.wakeSometimes();
+        resolve(
+          clock
+            .idle()
+            .then(() => Promise.all([sender.idle(), checker.idle()]))
+            .then(() => undefined),
+        );
       });
     });
     waitUntil(finished);

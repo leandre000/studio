@@ -27,8 +27,13 @@ const STUDENT: Choice[] = [
 const STAFF: Choice[] = [
   {
     name: 'reviewsEmail',
-    label: 'Reviews given to me, by email',
-    hint: 'You always find them in the studio.',
+    label: 'Reviews for me, by email',
+    hint: 'When one is given to you, and when a student has waited almost a day.',
+  },
+  {
+    name: 'summaryEmail',
+    label: 'A summary every morning, by email',
+    hint: 'What waits for you, on days when something does.',
   },
   {
     name: 'feedbackEmail',
