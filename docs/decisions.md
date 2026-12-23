@@ -163,4 +163,12 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
 
-**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse. "Tomorrow is fine" comes with the Studio Guide. Achievements, celebrations and Calm mode are the next step.
+**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse. "Tomorrow is fine" comes with the Studio Guide.
+
+**A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
+
+**Two achievements cannot be earned yet.** Revision Champion needs the reviews of Phase 2, and First Publication the publishing of Phase 4. They are shown as goals, with how to earn them.
+
+**Achievements are noticed when the home page is opened.** Once earned they stay, even if the text or the photos are removed later.
+
+**In Calm mode the course's word count and progress stay.** Only the weekly ring, the weeks in a row, the stars, achievements, celebrations and the ring on the writing page go away.

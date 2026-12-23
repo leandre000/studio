@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 interface ProgressProps {
   /** What is being measured, such as "Outcomes verified". */
@@ -43,12 +43,24 @@ export interface ProgressRingProps extends ProgressProps {
   /** Shown in the middle, such as "7/12". */
   children?: ReactNode;
   size?: number;
+  /** Lights up on reaching 25, 50, 75 and 100 percent while somebody watches (FR-ENG-003). */
+  flashes?: boolean;
 }
 
 const RING_WIDTH = 10;
 
-export function ProgressRing({ children, size = 96, ...props }: ProgressRingProps) {
+export function ProgressRing({
+  children,
+  size = 96,
+  flashes = false,
+  ...props
+}: ProgressRingProps) {
   const percent = percentOf(props.value, props.max ?? 100);
+  const quarter = Math.floor(percent / 25);
+  const [reached, setReached] = useState({ quarter, flash: 0 });
+  if (quarter !== reached.quarter) {
+    setReached({ quarter, flash: reached.flash + (quarter > reached.quarter ? 1 : 0) });
+  }
   const circle = {
     cx: size / 2,
     cy: size / 2,
@@ -68,6 +80,10 @@ export function ProgressRing({ children, size = 96, ...props }: ProgressRingProp
           strokeDashoffset={100 - percent}
           data-empty={percent === 0 || undefined}
         />
+        {flashes && reached.flash > 0 && (
+          // A new key starts the animation again.
+          <circle key={reached.flash} {...circle} className="s-ring__flash" />
+        )}
       </svg>
       <span className="s-ring__value">{children}</span>
     </div>

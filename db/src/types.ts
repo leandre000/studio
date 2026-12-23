@@ -26,6 +26,12 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface Achievements {
+  code: string;
+  earned_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface AiConsents {
   granted_at: Generated<Timestamp>;
   revoked_at: Timestamp | null;
@@ -100,6 +106,12 @@ export interface AuditLog {
   id: Generated<Int8>;
   target_id: string | null;
   target_type: string | null;
+}
+
+export interface Celebrations {
+  moment: string;
+  seen_at: Generated<Timestamp>;
+  user_id: string;
 }
 
 export interface Cohorts {
@@ -399,11 +411,13 @@ export interface WorkbookVersions {
 }
 
 export interface DB {
+  achievements: Achievements;
   ai_consents: AiConsents;
   artifact_versions: ArtifactVersions;
   artifacts: Artifacts;
   audit_ip: AuditIp;
   audit_log: AuditLog;
+  celebrations: Celebrations;
   cohorts: Cohorts;
   consents: Consents;
   course_versions: CourseVersions;

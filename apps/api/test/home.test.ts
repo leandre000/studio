@@ -69,10 +69,13 @@ afterAll(() => api.close());
 beforeEach(async () => {
   for (const table of [
     'evidence_links',
+    'artifact_versions',
     'artifacts',
     'workbooks',
     'enrollments',
     'engagement_weeks',
+    'achievements',
+    'celebrations',
     'user_prefs',
   ]) {
     await sql(`DELETE FROM ${table}`);
@@ -156,7 +159,7 @@ describe('the dashboard', () => {
 
 describe('[FR-ENG-001] the writing week', () => {
   it('counts the words of this week against a goal the student sets', async () => {
-    expect(await engagement()).toEqual({
+    expect(await engagement()).toMatchObject({
       words: 0,
       goalWords: 1000,
       streakWeeks: 0,
@@ -194,5 +197,77 @@ describe('[FR-ENG-001] the writing week', () => {
     for (const path of ['/me/engagement', '/me/dashboard']) {
       await call('get', path, 'reviewer').expect(403);
     }
+  });
+});
+
+describe('[FR-ENG-002] achievements', () => {
+  const earned = async () =>
+    (await engagement()).achievements.flatMap(({ code, earnedAt }) => (earnedAt ? [code] : []));
+  /** Gives each piece of evidence a file. */
+  const addFiles = (type: string) =>
+    sql(
+      `INSERT INTO artifact_versions
+         (id, artifact_id, version_no, file_name, file_type, size_bytes, storage_key, state, sha256)
+       SELECT gen_random_uuid(), id, 1, 'a', $1, 1, id, 'ready', '' FROM artifacts
+        WHERE id NOT IN (SELECT artifact_id FROM artifact_versions)`,
+      [type],
+    );
+
+  it('keeps the first 500 words, even when they are taken out again', async () => {
+    await join('RES 202');
+    await write('In the field', 'word '.repeat(499));
+    expect(await earned()).toEqual([]);
+    await write('In the field', 'word '.repeat(500));
+    expect(await earned()).toEqual(['first_500_words']);
+    await write('In the field', 'nothing');
+    expect(await earned()).toEqual(['first_500_words']);
+  });
+
+  it('counts ten photos, and a verified table', async () => {
+    await join('RES 202');
+    for (let photo = 1; photo < 10; photo += 1) await addEvidence('1.1', 'draft');
+    await addFiles('jpg');
+    await addEvidence('1.1', 'draft');
+    await addFiles('csv');
+    expect(await earned()).toEqual([]);
+    await addEvidence('1.1', 'draft');
+    await addFiles('heic');
+    expect(await earned()).toEqual(['field_photographer']);
+    await addEvidence('1.2', 'verified');
+    await addFiles('csv');
+    expect(await earned()).toEqual([
+      'first_verified_outcome',
+      'field_photographer',
+      'data_wrangler',
+    ]);
+  });
+});
+
+describe('[FR-ENG-003] what to celebrate', () => {
+  const seen = (moments: string[]) => call('post', '/me/celebrations').send({ moments });
+
+  it('names each verified outcome, milestone and course once', async () => {
+    await join('RES 101');
+    await addEvidence('1.1', 'verified');
+    const { moments } = await engagement();
+    expect(moments.map(({ kind }) => kind)).toEqual(['outcome', 'achievement']);
+    expect(moments[0]).toMatchObject({ course: 'RES 101' });
+    await seen(moments.map(({ key }) => key)).expect(204);
+    expect((await engagement()).moments).toEqual([]);
+
+    await addEvidence('', 'verified');
+    const kinds = (await engagement()).moments.map(({ kind }) => kind);
+    expect(kinds[0]).toBe('course');
+    expect(kinds).toContain('milestone');
+  });
+
+  it('only keeps moments that were reached', async () => {
+    await join('RES 101');
+    await seen(['course:RES 101']).expect(204);
+    await addEvidence('', 'verified');
+    expect((await engagement()).moments[0]?.kind).toBe('course');
+    await call('post', '/me/celebrations', 'reviewer')
+      .send({ moments: ['x'] })
+      .expect(403);
   });
 });

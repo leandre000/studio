@@ -11,6 +11,7 @@ import { callerOf } from '../request-context.ts';
 const profile = z.strictObject({
   fullName: z.string().trim().min(1, 'Type your name').max(200).optional(),
   theme: z.enum(THEMES).optional(),
+  calmMode: z.boolean().optional(),
   reduceEffects: z.boolean().optional(),
   dataSaver: z.boolean().optional(),
   weeklyGoalWords: z.int().min(100).max(20_000).optional(),
@@ -33,7 +34,7 @@ export class ProfileController {
     body: profile,
   })
   async change(@Req() request: Request): Promise<void> {
-    const { fullName, theme, reduceEffects, dataSaver, weeklyGoalWords } = inputOf(
+    const { fullName, theme, calmMode, reduceEffects, dataSaver, weeklyGoalWords } = inputOf(
       request,
       'body',
       profile,
@@ -56,6 +57,7 @@ export class ProfileController {
       }
       const preferences = {
         ...(theme !== undefined && { theme }),
+        ...(calmMode !== undefined && { calm_mode: calmMode }),
         ...(reduceEffects !== undefined && { reduce_effects: reduceEffects }),
         ...(dataSaver !== undefined && { data_saver: dataSaver }),
         ...(weeklyGoalWords !== undefined && { weekly_goal_words: weeklyGoalWords }),

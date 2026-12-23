@@ -3,6 +3,8 @@ import { Bell } from 'lucide-react';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { Button, IconButton } from './button.tsx';
 import { Dialog, DialogClose } from './dialog.tsx';
+import { Moment } from './moment.tsx';
+import { useState } from 'react';
 import { Tabs } from './tabs.tsx';
 import { ToastProvider, useToast, type ToastMessage } from './toast.tsx';
 import { Tooltip } from './tooltip.tsx';
@@ -90,6 +92,38 @@ export const Toasts: Story = {
     const [first] = within(region).getAllByRole('button', { name: 'Close message' });
     if (first) await userEvent.click(first);
     await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(2));
+  },
+};
+
+const Celebrated = () => {
+  const [isOpen, setIsOpen] = useState(true);
+  const close = () => {
+    setIsOpen(false);
+  };
+  if (!isOpen) return <p>Back to work.</p>;
+  return (
+    <Moment
+      title="Random quadrats: verified"
+      text="That’s real, checked work, Aline."
+      sign={<Bell size={96} aria-hidden />}
+      action={
+        <Button variant="primary" onClick={close}>
+          Back to Home
+        </Button>
+      }
+      onClose={close}
+    />
+  );
+};
+
+export const MomentClosesWithEscape: Story = {
+  render: () => <Celebrated />,
+  play: async ({ canvas }) => {
+    await expect(await screen.findByRole('dialog')).toHaveAccessibleName(
+      'Random quadrats: verified',
+    );
+    await userEvent.keyboard('{Escape}');
+    await expect(await canvas.findByText('Back to work.')).toBeVisible();
   },
 };
 

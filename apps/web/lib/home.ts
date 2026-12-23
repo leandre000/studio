@@ -1,4 +1,4 @@
-import type { CourseCode, Milestone, OutcomeState } from '@studio/shared';
+import type { Achievement, CourseCode, Milestone, MomentKind, OutcomeState } from '@studio/shared';
 import { callApi } from './api.ts';
 
 export type NextAction =
@@ -53,10 +53,22 @@ export interface Engagement {
   goalWords: number;
   streakWeeks: number;
   rested: boolean;
+  achievements: { code: Achievement; earnedAt: string | null }[];
+  moments: Moment[];
+}
+
+export interface Moment {
+  key: string;
+  kind: MomentKind;
+  /** A title, or the code of a milestone or an achievement. */
+  name: string;
+  course: CourseCode | null;
 }
 
 export const getDashboard = () => callApi<Dashboard>('GET', '/me/dashboard');
 export const getEngagement = () => callApi<Engagement>('GET', '/me/engagement');
+export const celebrated = (moments: Moment[]) =>
+  callApi('POST', '/me/celebrations', { moments: moments.map(({ key }) => key) });
 export const setWeeklyGoal = (weeklyGoalWords: number) =>
   callApi('PATCH', '/me', { weeklyGoalWords });
 
@@ -67,4 +79,14 @@ export const MILESTONE_NAMES: Record<Milestone, string> = {
   analysis_plan: 'Analysis plan',
   evidence_synthesis: 'Evidence synthesis',
   staff_verification: 'Staff verification',
+};
+
+export const ACHIEVEMENT_TEXTS: Record<Achievement, { name: string; how: string }> = {
+  first_500_words: { name: 'First 500 words', how: 'Write 500 words in your workbooks' },
+  first_verified_outcome: { name: 'First star', how: 'Get your first outcome verified' },
+  field_photographer: { name: 'Field Photographer', how: 'Add ten photos from the field' },
+  data_wrangler: { name: 'Data Wrangler', how: 'Get a table (CSV) verified' },
+  revision_champion: { name: 'Revision Champion', how: 'Finish five rounds of changes' },
+  course_complete: { name: 'Course Complete', how: 'Get a whole course verified' },
+  first_publication: { name: 'First Publication', how: 'Publish your first paper' },
 };

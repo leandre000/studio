@@ -9,43 +9,48 @@ const MARGIN = 24;
 const HEIGHTS = [92, 54, 72, 30, 48, 96, 118, 84, 40, 62, 112, 74] as const;
 const STAR = 'M0-13 3.4-4.7 12.4-4 5.6 1.8 7.6 10.5 0 5.9-7.6 10.5-5.6 1.8-12.4-4-3.4-4.7Z';
 
+/** One star for each outcome. The lit ones come first, whichever outcomes they stand for. */
+export function StarMap({ lit, total }: { lit: number; total: number }) {
+  const step = (WIDTH - 2 * MARGIN) / Math.max(1, total - 1);
+  const stars = Array.from({ length: total }, (_, index) => ({
+    x: MARGIN + index * step,
+    y: HEIGHTS[index % HEIGHTS.length] ?? 0,
+    isLit: index < lit,
+  }));
+  return (
+    <svg aria-hidden viewBox={`0 0 ${WIDTH} 150`} className="h-auto w-full">
+      {stars.slice(1).map(({ x, y, isLit }, index) => {
+        const from = stars[index];
+        return (
+          from && (
+            <path key={x} d={`M${from.x} ${from.y}L${x} ${y}`} data-lit={isLit || undefined} />
+          )
+        );
+      })}
+      {stars.map(({ x, y, isLit }) => (
+        <path
+          key={x}
+          d={STAR}
+          transform={`translate(${x} ${y})`}
+          className="star"
+          data-lit={isLit || undefined}
+        />
+      ))}
+    </svg>
+  );
+}
+
 /** Each verified outcome lights a star (FR-ENG-002). */
 export function Stars({ outcomes, title }: { outcomes: HomeOutcome[]; title: string }) {
   if (outcomes.length === 0) return null;
   const lit = outcomes.filter(({ state }) => state === 'verified').length;
   const left = outcomes.length - lit;
-  const step = (WIDTH - 2 * MARGIN) / Math.max(1, outcomes.length - 1);
-  const stars = outcomes.map(({ id }, index) => ({
-    id,
-    x: MARGIN + index * step,
-    y: HEIGHTS[index % HEIGHTS.length] ?? 0,
-    // The lit ones come first, whichever outcomes they stand for.
-    isLit: index < lit,
-  }));
   return (
     <section className="stars">
       <h2 className="s-h3">
         {left === 0 ? `${title} is complete` : `${countOf(lit, 'star')} lit`}
       </h2>
-      <svg aria-hidden viewBox={`0 0 ${WIDTH} 150`} className="h-auto w-full">
-        {stars.slice(1).map(({ id, x, y, isLit }, index) => {
-          const from = stars[index];
-          return (
-            from && (
-              <path key={id} d={`M${from.x} ${from.y}L${x} ${y}`} data-lit={isLit || undefined} />
-            )
-          );
-        })}
-        {stars.map(({ id, x, y, isLit }) => (
-          <path
-            key={id}
-            d={STAR}
-            transform={`translate(${x} ${y})`}
-            className="star"
-            data-lit={isLit || undefined}
-          />
-        ))}
-      </svg>
+      <StarMap lit={lit} total={outcomes.length} />
       <p className="s-small">
         {left === 0
           ? 'Every star of this course is yours.'

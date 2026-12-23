@@ -3,8 +3,7 @@ import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { countOf } from '../../../../lib/courses.ts';
-import { useLoaded } from '../../../../lib/hooks.ts';
-import { getEngagement, type CurrentCourse } from '../../../../lib/home.ts';
+import type { CurrentCourse, Engagement } from '../../../../lib/home.ts';
 import { paceOf } from '../../../../lib/workbook.ts';
 
 const GoalDialog = dynamic(async () => (await import('./goal-dialog.tsx')).GoalDialog);
@@ -18,12 +17,35 @@ const streakText = (weeks: number, rested: boolean): string => {
   return rested ? `${row} You used this term’s rest week.` : `${row} Rest when you need to.`;
 };
 
-/** The weekly ring (FR-ENG-001), and the words of the whole course (FR-STU-004). */
-export function WritingWeek({ words }: { words: CurrentCourse['words'] }) {
+const wordsText = ({ written, target, activeSeconds }: CurrentCourse['words']): string => {
+  const pace = paceOf(written, activeSeconds);
+  const words =
+    target > 0
+      ? `${written.toLocaleString('en-GB')} of ${countOf(target, 'word')} in this course`
+      : `${countOf(written, 'word')} in this course`;
+  return pace === undefined ? words : `${words}, at ${countOf(pace, 'word')} an hour`;
+};
+
+/** The words of the whole course (FR-STU-004), which stay in Calm mode. */
+export function CourseWords({ words }: { words: CurrentCourse['words'] }) {
+  return (
+    <GlassCard className="p-5">
+      <h2 className="s-h3">Your writing</h2>
+      <p className="mt-2">{wordsText(words)}</p>
+    </GlassCard>
+  );
+}
+
+/** The weekly ring and the weeks in a row (FR-ENG-001). */
+export function WritingWeek({
+  words,
+  engagement: data,
+}: {
+  words: CurrentCourse['words'];
+  engagement: Engagement | undefined;
+}) {
   const [goalSetTo, setGoalSetTo] = useState<number>();
   const [isOpen, setIsOpen] = useState(false);
-  const { data } = useLoaded(getEngagement, '');
-  const pace = paceOf(words.written, words.activeSeconds);
   const goal = goalSetTo ?? data?.goalWords ?? 0;
   const left = Math.max(0, goal - (data?.words ?? 0));
   return (
@@ -80,12 +102,7 @@ export function WritingWeek({ words }: { words: CurrentCourse['words'] }) {
           </>
         )}
       </div>
-      <p className="border-line s-small mt-4 border-t pt-4">
-        {words.target > 0
-          ? `${words.written.toLocaleString('en-GB')} of ${countOf(words.target, 'word')} in this course`
-          : `${countOf(words.written, 'word')} in this course`}
-        {pace !== undefined && `, at ${countOf(pace, 'word')} an hour`}
-      </p>
+      <p className="border-line s-small mt-4 border-t pt-4">{wordsText(words)}</p>
       {isOpen && (
         <GoalDialog
           goal={goal}

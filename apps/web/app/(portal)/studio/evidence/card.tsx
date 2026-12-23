@@ -1,5 +1,5 @@
 import type { ArtifactStatus, FileType } from '@studio/shared';
-import { Badge, StatusBadge } from '@studio/ui';
+import { Badge, Button, StatusBadge } from '@studio/ui';
 import {
   CircleAlert,
   FileArchive,
@@ -9,7 +9,8 @@ import {
   Sheet,
   type LucideIcon,
 } from 'lucide-react';
-import { createElement } from 'react';
+import { createElement, useState } from 'react';
+import { usePortalSession } from '../../../../components/portal-session.tsx';
 import { captionOf, REJECTED, type Evidence } from '../../../../lib/evidence.ts';
 
 const ICONS = new Map<FileType, LucideIcon>([
@@ -88,7 +89,10 @@ export function EvidenceCard({
   isSending: boolean;
   onOpen: () => void;
 }) {
-  const { title, status, current, next, preview } = evidence;
+  const { title, status, current, next, preview, pictureUrl } = evidence;
+  const { dataSaver } = usePortalSession().session.appearance;
+  const [isAsked, setIsAsked] = useState(false);
+  const isPhotoWaiting = dataSaver && !isAsked && preview?.kind === 'picture' && pictureUrl;
   const reason = (next ?? current).rejectedReason;
   return (
     <article
@@ -96,9 +100,24 @@ export function EvidenceCard({
       data-status={status}
       data-wide={preview?.kind === 'picture' || undefined}
     >
-      <div className="evidence-card__preview" aria-hidden>
-        <Preview evidence={evidence} />
-      </div>
+      {isPhotoWaiting ? (
+        <div className="evidence-card__preview grid place-items-center">
+          {/* Above the part of the card that opens it. */}
+          <span className="relative z-1">
+            <Button
+              onClick={() => {
+                setIsAsked(true);
+              }}
+            >
+              Show photo<span className="sr-only"> of {title}</span>
+            </Button>
+          </span>
+        </div>
+      ) : (
+        <div className="evidence-card__preview" aria-hidden>
+          <Preview evidence={evidence} />
+        </div>
+      )}
       <div className="flex flex-1 flex-col gap-2 px-5 pt-4 pb-5">
         <h2 className="s-h3">
           <button type="button" className="evidence-card__open" onClick={onOpen}>

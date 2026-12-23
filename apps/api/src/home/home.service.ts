@@ -1,10 +1,11 @@
 import type { DB } from '@studio/db';
-import { MILESTONES, type OutcomeState } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import type { CoursesService } from '../courses/courses.service.ts';
 import type { Database } from '../database.ts';
 import type { Identity } from '../request-context.ts';
+import { earnAchievements, momentsOf, seeMoments } from './achievements.ts';
 import type { Dashboard, Engagement } from './home.controller.ts';
+import { isComplete, isVerified, milestonesOf, outcomesOf, type OutcomeRow } from './outcomes.ts';
 import { streakOf } from './streak.ts';
 import { THIS_WEEK } from './writing-week.ts';
 
@@ -12,42 +13,6 @@ type CourseState = Dashboard['courses'][number]['state'];
 
 const DUE_SOON_MS = 7 * 86_400_000;
 const PORTFOLIO_LIMIT = 5;
-
-/** Every outcome of the person's courses, with how far its best evidence is. */
-const outcomesOf = (trx: Transaction<DB>, userId: string) =>
-  trx
-    .selectFrom('enrollments as e')
-    .innerJoin('course_versions as v', 'v.id', 'e.course_version_id')
-    .innerJoin('courses as c', 'c.id', 'v.course_id')
-    .innerJoin('modules as m', 'm.course_version_id', 'v.id')
-    .innerJoin('outcomes as o', 'o.module_id', 'm.id')
-    .leftJoin('evidence_links as l', 'l.outcome_id', 'o.id')
-    .leftJoin('artifacts as a', (join) =>
-      join
-        .onRef('a.id', '=', 'l.artifact_id')
-        .on('a.owner_id', '=', userId)
-        .on('a.deleted_at', 'is', null)
-        .on('a.status', 'not in', ['uploading', 'quarantined']),
-    )
-    .where('e.user_id', '=', userId)
-    .groupBy(['o.id', 'm.id', 'c.id'])
-    .orderBy('m.position')
-    .orderBy('o.code')
-    .select([
-      'c.code as course',
-      'o.id',
-      'o.code',
-      'o.title',
-      'o.required',
-      'o.milestone',
-      sql<OutcomeState>`CASE
-        WHEN bool_or(a.verified_version IS NOT NULL) THEN 'verified'
-        WHEN bool_or(a.status = 'revision_needed') THEN 'revision_needed'
-        WHEN bool_or(a.status = 'under_review') THEN 'under_review'
-        WHEN bool_or(a.status = 'peer_reviewed') THEN 'peer_reviewed'
-        WHEN count(a.id) > 0 THEN 'draft'
-        ELSE 'empty' END`.as('state'),
-    ]);
 
 /** Every module of the person's courses, with what they wrote for it. */
 const modulesOf = (trx: Transaction<DB>, userId: string) =>
@@ -99,17 +64,8 @@ const evidenceOf = (trx: Transaction<DB>, userId: string) =>
         .as('outcome_code'),
     ]);
 
-type OutcomeRow = Awaited<ReturnType<ReturnType<typeof outcomesOf>['execute']>>[number];
 type ModuleRow = Awaited<ReturnType<ReturnType<typeof modulesOf>['execute']>>[number];
 type EvidenceRow = Awaited<ReturnType<ReturnType<typeof evidenceOf>['execute']>>[number];
-
-const isVerified = ({ state }: OutcomeRow) => state === 'verified';
-
-/** A course is complete once everything it requires is verified. */
-const isComplete = (outcomes: OutcomeRow[]): boolean => {
-  const required = outcomes.filter((outcome) => outcome.required);
-  return required.length > 0 && required.every(isVerified);
-};
 
 const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);
 
@@ -187,7 +143,7 @@ export class HomeService {
       modules: await modulesOf(trx, userId).execute(),
       evidence: await evidenceOf(trx, userId).execute(),
     }));
-    const byCourse = Map.groupBy(outcomes, ({ course }) => course);
+    const byCourse: Map<string, OutcomeRow[]> = Map.groupBy(outcomes, ({ course }) => course);
     const isDone = (course: string) => isComplete(byCourse.get(course) ?? []);
     const current = currentCourse(modules, isDone);
     const now = Date.now();
@@ -229,10 +185,7 @@ export class HomeService {
   }
 
   #progress(outcomes: OutcomeRow[], modules: ModuleRow[], evidence: EvidenceRow[], now: number) {
-    const milestones = MILESTONES.map((name) => {
-      const required = outcomes.filter((one) => one.milestone === name && one.required);
-      return { name, required: required.length, verified: required.filter(isVerified).length };
-    });
+    const milestones = milestonesOf(outcomes);
     return {
       outcomes: outcomes.map(({ id, code, title, state }) => ({ id, code, title, state })),
       milestones,
@@ -254,20 +207,24 @@ export class HomeService {
   }
 
   async engagement(identity: Identity): Promise<Engagement> {
-    const { goal, weeks, thisWeek } = await this.#database.as(identity, async (trx) => ({
-      goal: await trx
-        .selectFrom('user_prefs')
-        .where('user_id', '=', identity.userId)
-        .select('weekly_goal_words')
-        .executeTakeFirst(),
-      weeks: await trx
-        .selectFrom('engagement_weeks')
-        .where('user_id', '=', identity.userId)
-        .select([sql<string>`week_start::text`.as('week'), 'words', 'sessions'])
-        .execute(),
-      thisWeek: (await sql<{ week: string }>`SELECT ${THIS_WEEK}::text AS week`.execute(trx))
-        .rows[0]?.week,
-    }));
+    const { goal, weeks, thisWeek, achievements, moments } = await this.#database.as(
+      identity,
+      async (trx) => ({
+        goal: await trx
+          .selectFrom('user_prefs')
+          .where('user_id', '=', identity.userId)
+          .select('weekly_goal_words')
+          .executeTakeFirst(),
+        weeks: await trx
+          .selectFrom('engagement_weeks')
+          .where('user_id', '=', identity.userId)
+          .select([sql<string>`week_start::text`.as('week'), 'words', 'sessions'])
+          .execute(),
+        thisWeek: (await sql<{ week: string }>`SELECT ${THIS_WEEK}::text AS week`.execute(trx))
+          .rows[0]?.week,
+        ...(await this.#rewards(trx, identity.userId)),
+      }),
+    );
     if (thisWeek === undefined) throw new Error('The database did not say which week it is');
     const { weeks: streakWeeks, rested } = streakOf(
       weeks.filter(({ sessions }) => sessions > 0).map(({ week }) => week),
@@ -278,7 +235,27 @@ export class HomeService {
       goalWords: goal?.weekly_goal_words ?? DEFAULT_GOAL_WORDS,
       streakWeeks,
       rested,
+      achievements,
+      moments,
     };
+  }
+
+  /** So that each moment is celebrated once. */
+  async celebrated(identity: Identity, keys: string[]): Promise<void> {
+    await this.#database.as(identity, async (trx) => {
+      const { moments } = await this.#rewards(trx, identity.userId);
+      await seeMoments(
+        trx,
+        identity.userId,
+        moments.map(({ key }) => key).filter((key) => keys.includes(key)),
+      );
+    });
+  }
+
+  async #rewards(trx: Transaction<DB>, userId: string) {
+    const outcomes = await outcomesOf(trx, userId).execute();
+    const achievements = await earnAchievements(trx, userId, outcomes);
+    return { achievements, moments: await momentsOf(trx, userId, outcomes, achievements) };
   }
 }
 

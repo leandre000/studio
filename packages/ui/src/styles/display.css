@@ -139,6 +139,16 @@
 .s-ring__fill[data-empty] {
   opacity: 0;
 }
+.s-ring__flash {
+  stroke: var(--gold-400);
+  opacity: 0;
+  animation: s-ring-flash var(--dur-hero) var(--ease-out);
+}
+@keyframes s-ring-flash {
+  30% {
+    opacity: 1;
+  }
+}
 .s-ring__value {
   position: relative;
   font: 800 20px/24px var(--font-mono);

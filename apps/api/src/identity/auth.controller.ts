@@ -48,6 +48,7 @@ const currentSession = z.object({
   mfaEnabled: z.boolean(),
   appearance: z.object({
     theme: z.enum(THEMES),
+    calmMode: z.boolean(),
     reduceEffects: z.boolean(),
     dataSaver: z.boolean(),
   }),
@@ -210,7 +211,7 @@ export class AuthController {
         )
         .leftJoin('user_prefs', 'user_prefs.user_id', 'users.id')
         .select(['users.id', 'email', 'full_name', 'mfa_enabled', 'accepted_at'])
-        .select(['theme', 'reduce_effects', 'data_saver'])
+        .select(['theme', 'calm_mode', 'reduce_effects', 'data_saver'])
         .where('users.id', '=', identity.userId)
         .executeTakeFirstOrThrow(),
     );
@@ -224,6 +225,7 @@ export class AuthController {
       // Nobody has a row until they change something.
       appearance: {
         theme: THEMES.find((theme) => theme === row.theme) ?? 'system',
+        calmMode: row.calm_mode ?? false,
         reduceEffects: row.reduce_effects ?? false,
         dataSaver: row.data_saver ?? false,
       },
