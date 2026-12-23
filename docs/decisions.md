@@ -272,3 +272,11 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Not tried in a real classroom yet.** Before the first real session, test the connection of the place where it is held (OI-09). Sessions for staff only come with the Learning Space.
 
 **The load tests are in `e2e/load`, and run on one computer.** `pnpm --filter @studio/e2e load classroom.js` needs k6. On 23 December 2026, on the computer it was built on: with 60 students writing and one on the class screen, new words were there after 0.74 seconds for 95 of 100 looks. With 2,000 reviews waiting and 15 reviewers, the queue answered 95 of 100 times within 0.25 seconds. That says that the program is fast enough, not that the free plans of Vercel and Neon are. The same tests have to run on the test site before the pilot, for 30 minutes.
+
+**A course lead changes the courses that students of their cohorts take.** The documents say "own" courses without saying what makes a course somebody's own. Administrators change every course. **Provisional**, awaiting the course leads.
+
+**A published version never changes, not even its deadlines.** The database refuses it. A change starts the next version, as a copy, and there is one draft for each course at a time. A teaching file belongs to a module of one version, so publishing takes the files along to the new one, and taking a file away in one leaves the other.
+
+**The names of the six courses are fixed.** The documents list them (FR-CRS-001), so the builder changes what is in them.
+
+**The rubric in the review queue is there to look at.** Reviewers can tick what they checked, but the ticks are not saved, because the documents ask for one decision and not for points.

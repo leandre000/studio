@@ -7,6 +7,8 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
+import { BuilderController } from './builder/builder.controller.ts';
+import { BuilderService } from './builder/builder.service.ts';
 import { CohortsController } from './cohorts/cohorts.controller.ts';
 import { CohortsService } from './cohorts/cohorts.service.ts';
 import type { Config } from './config.ts';
@@ -155,6 +157,7 @@ export async function createApp({
         UsersController,
         CohortsController,
         CoursesController,
+        BuilderController,
         WorkbookController,
         CommentsController,
         SourcesController,
@@ -179,6 +182,7 @@ export async function createApp({
         { provide: PeopleService, useValue: people },
         { provide: CohortsService, useValue: new CohortsService(database) },
         { provide: CoursesService, useValue: courses },
+        { provide: BuilderService, useValue: new BuilderService(database) },
         { provide: HomeService, useValue: new HomeService(database, courses) },
         { provide: StudentsService, useValue: new StudentsService(database) },
         { provide: AnalyticsService, useValue: new AnalyticsService(database) },

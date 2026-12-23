@@ -13,6 +13,7 @@ import { Endpoint } from '../endpoint.ts';
 import { inputOf } from '../endpoint.guard.ts';
 import { artifactDetail } from '../evidence/evidence.controller.ts';
 import { callerOf } from '../request-context.ts';
+import { rubricRows } from '../rubric.ts';
 import { ReviewService } from './review.service.ts';
 
 const itemId = z.strictObject({ id: z.uuid() });
@@ -76,6 +77,8 @@ const review = item.extend({
   artifact: artifactDetail,
   messages: z.array(message),
   mayAssign: z.boolean(),
+  /** What to look for, in the order of `outcomes`. */
+  criteria: z.array(z.strictObject({ description: z.string(), rubric: rubricRows })),
 });
 
 const MAX_BODY = 4_000;

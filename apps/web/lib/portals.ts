@@ -153,7 +153,7 @@ const STAFF: Portal = {
           label: 'Courses and rubrics',
           icon: Layers,
           needs: 'course.edit',
-          empty: ['The course builder is on its way', 'You will edit courses and rubrics here.'],
+          empty: ['No courses yet', 'You will edit courses and rubrics here.'],
         },
         {
           href: '/ops/resources',
@@ -267,6 +267,7 @@ export function sectionHrefOf(href: string): string {
   if (href.startsWith('/studio/courses/')) return '/studio/journey';
   if (href.startsWith('/studio/evidence/')) return '/studio/evidence';
   if (href.startsWith('/studio/live')) return '/studio';
+  if (href.startsWith('/ops/builder/')) return '/ops/builder';
   if (href.startsWith('/ops/live/')) return '/ops/live';
   if (/^\/ops\/(cohorts|students)\//.test(href)) return '/ops/cohorts';
   return isWorkbook(href) ? '/studio/workbook' : href;

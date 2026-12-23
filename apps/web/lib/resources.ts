@@ -13,6 +13,8 @@ export interface Resource {
   state: VersionState;
   rejectedReason: Rejection | null;
   courseCode: CourseCode;
+  /** Set when the module belongs to a version that new students no longer start on. */
+  earlierVersion: number | null;
   moduleId: string;
   moduleTitle: string;
   modulePosition: number;

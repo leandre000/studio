@@ -63,11 +63,14 @@ export class ResourcesService {
           'r.uploader_id',
           'r.created_at',
           'c.code',
+          'v.version_no',
+          'v.status',
           'm.id as module_id',
           'm.title as module_title',
           'm.position',
         ])
         .orderBy('c.sequence_no')
+        .orderBy('v.version_no', 'desc')
         .orderBy('m.position')
         .orderBy('r.created_at')
         .execute(),
@@ -89,6 +92,7 @@ export class ResourcesService {
         state: row.state as VersionState,
         rejectedReason: row.rejected_reason as Rejection | null,
         courseCode: row.code as CourseCode,
+        earlierVersion: row.status === 'retired' ? row.version_no : null,
         moduleId: row.module_id,
         moduleTitle: row.module_title,
         modulePosition: row.position,
@@ -113,9 +117,12 @@ export class ResourcesService {
         throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${most} MB` });
       }
       const module = await trx
-        .selectFrom('modules')
-        .where('id', '=', moduleId)
-        .select('id')
+        .selectFrom('modules as m')
+        .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
+        .where('m.id', '=', moduleId)
+        // A draft gets the files of the version before it when it is published.
+        .where('v.status', '<>', 'draft')
+        .select('m.id')
         .executeTakeFirst();
       if (!module) throw new Problem('NOT_FOUND');
       await trx

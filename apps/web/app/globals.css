@@ -998,6 +998,69 @@ kbd {
   color: var(--link);
   text-decoration: underline;
 }
+.builder {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.builder__row {
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+}
+.builder__row[data-current='true'] {
+  background: color-mix(in srgb, var(--blue-500) 18%, transparent);
+  font-weight: 700;
+}
+.builder__name {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target-min);
+  padding: 8px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+.builder__name:hover {
+  background: var(--glass);
+}
+.builder__name--outcome {
+  padding-left: 20px;
+}
+.builder__tool {
+  display: grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.builder__tool:hover {
+  background: var(--glass);
+}
+.builder__tool[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.rubric-row {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+  padding-block: 16px;
+}
+@media (min-width: 1024px) {
+  .builder {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  }
+  .rubric-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: start;
+  }
+  .rubric-row .builder__tool {
+    margin-top: 28px;
+  }
+}
 .milestone-step {
   position: relative;
   width: 24px;

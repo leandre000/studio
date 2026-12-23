@@ -51,6 +51,28 @@ SELECT ('019b0000-0000-7000-8000-0000001' || o.module || right(o.code, 1))::uuid
   ) AS o (module, code, title, milestone)
 ON CONFLICT (module_id, code) DO NOTHING;
 
+UPDATE outcomes o SET description = r.description, rubric = r.rubric::jsonb
+  FROM (VALUES
+    ('In the field', 'Random quadrats',
+     'Place quadrats without bias, and explain how each point was picked',
+     '{"rows": [
+       {"criterion": "Method can be repeated", "notYet": "Points are placed “at random” with no method",
+        "meets": "Names the method and the range used", "further": "Shows the numbers drawn"},
+       {"criterion": "Bias is avoided", "notYet": "Easy or dry spots are chosen",
+        "meets": "Points are fixed before the trip", "further": "Explains what happens when a point fails"},
+       {"criterion": "Evidence is attached", "notYet": "No photo or data",
+        "meets": "One photo or data sheet", "further": "Photo, data sheet and field note"}]}'),
+    ('Maps and data sheets', 'Plot map', 'Produce a plot map another team could follow',
+     '{"rows": [
+       {"criterion": "Scale bar and north arrow", "notYet": "One of them is missing",
+        "meets": "Both are there", "further": ""},
+       {"criterion": "Every plot labelled", "notYet": "Some plots have no label",
+        "meets": "Each plot has the label used in the data sheet", "further": ""}]}')
+  ) AS r (module, title, description, rubric)
+  JOIN modules m ON m.title = r.module
+  JOIN course_versions v ON v.id = m.course_version_id AND v.version_no = 1
+ WHERE o.module_id = m.id AND o.title = r.title AND o.rubric = '{}';
+
 INSERT INTO cohorts (id, name, starts_on) VALUES
   ('019b0000-0000-7000-8000-000000000c01', 'Demo cohort', '2027-01-11')
 ON CONFLICT (id) DO NOTHING;

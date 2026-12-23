@@ -17,11 +17,11 @@ test('[FR-STU-001] [FR-CRS-001] a student follows the journey into a course', as
   await expect(page.getByRole('link', { name: 'Journey' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Real-World Lens')).toBeVisible();
   await expect(page.getByText('4,000 words to write')).toBeVisible();
-  await expect(page.getByText('Random quadrats')).toBeVisible();
+  await expect(page.getByText('Random quadrats', { exact: true })).toBeVisible();
   await checkPage(page);
 
   await page.getByRole('heading', { name: 'In the field' }).click();
-  await expect(page.getByText('Random quadrats')).toBeHidden();
+  await expect(page.getByText('Random quadrats', { exact: true })).toBeHidden();
 
   await page.getByRole('link', { name: 'Research Methods & Applied Writing' }).click();
   await expect(page.getByText('This course opens later.')).toBeVisible();

@@ -178,6 +178,10 @@ export interface CourseVersions {
   id: string;
   prerequisites: Generated<Json>;
   published_at: Timestamp | null;
+  /**
+   * Goes up with every save, so that two people cannot undo each other's work without noticing.
+   */
+  revision: Generated<number>;
   status: string;
   updated_at: Generated<Timestamp>;
   version_no: number;
@@ -340,6 +344,10 @@ export interface MfaRecoveryCodes {
 }
 
 export interface Modules {
+  /**
+   * The module this one was copied from. Its teaching files come along when this is published.
+   */
+  based_on: string | null;
   course_version_id: string;
   created_at: Generated<Timestamp>;
   due_at: Timestamp | null;
@@ -382,6 +390,10 @@ export interface Notifications {
 export interface Outcomes {
   code: string;
   created_at: Generated<Timestamp>;
+  /**
+   * What the student will be able to do.
+   */
+  description: Generated<string>;
   id: string;
   milestone: string;
   module_id: string;

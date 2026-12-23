@@ -1,11 +1,15 @@
 import { Check, CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import type { DraftState } from '../lib/draft-saver.ts';
 import type { SectionSync, SyncState } from '../lib/section-sync.ts';
 
-function saveText({ status, onDevice, problem }: SyncState) {
-  switch (status) {
+/** A text that is only kept online has no `onDevice`. */
+function saveText(state: SyncState | DraftState) {
+  const onDevice = 'onDevice' in state && state.onDevice;
+  const problem = 'problem' in state ? state.problem : undefined;
+  switch (state.status) {
     case 'saved':
-      return { icon: Check, text: 'Saved on this device and online' };
+      return { icon: Check, text: onDevice ? 'Saved on this device and online' : 'Saved' };
     case 'saving':
       return { icon: LoaderCircle, text: 'Saving' };
     case 'offline':
@@ -19,7 +23,7 @@ function saveText({ status, onDevice, problem }: SyncState) {
   }
 }
 
-function SaveIndicator({ state }: { state: SyncState }) {
+export function SaveIndicator({ state }: { state: SyncState | DraftState }) {
   const { icon: Icon, text } = saveText(state);
   return (
     <p

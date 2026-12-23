@@ -44,6 +44,8 @@ const resource = z.strictObject({
   state: z.enum(VERSION_STATES),
   rejectedReason: z.enum(REJECTIONS).nullable(),
   courseCode: z.enum(COURSE_CODES),
+  /** Set when the module belongs to a version that new students no longer start on. */
+  earlierVersion: z.int().nullable(),
   moduleId: z.uuid(),
   moduleTitle: z.string(),
   modulePosition: z.int(),

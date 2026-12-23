@@ -15,6 +15,7 @@ import { writeAudit } from '../audit.ts';
 import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { rubricFrom } from '../rubric.ts';
 import { addMessage, messagesAbout, staffNames, type ReviewParts } from './messages.ts';
 import type {
   Batch,
@@ -214,7 +215,18 @@ export class ReviewService {
       if (!found) throw new Problem('NOT_FOUND');
       const names = await staffNames(trx, [found.assignee_id]);
       const messages = await messagesAbout(trx, identity.userId, [found.artifact_id]);
+      const criteria = await trx
+        .selectFrom('evidence_links as l')
+        .innerJoin('outcomes as o', 'o.id', 'l.outcome_id')
+        .where('l.artifact_id', '=', found.artifact_id)
+        .orderBy('o.code')
+        .select(['o.description', 'o.rubric'])
+        .execute();
       return {
+        criteria: criteria.map(({ description, rubric }) => ({
+          description,
+          rubric: rubricFrom(rubric),
+        })),
         row: found,
         item: itemFrom(found, await pausesWeekends(trx), names),
         messages: messages.get(found.artifact_id) ?? [],
@@ -226,6 +238,7 @@ export class ReviewService {
       note: row.note,
       decidedAt: row.decided_at?.toISOString() ?? null,
       messages: rest.messages,
+      criteria: rest.criteria,
       mayAssign: rest.mayAssign && row.decided_at === null,
       artifact: await this.#parts.evidence.read(identity, row.artifact_id),
     };

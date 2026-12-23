@@ -4,6 +4,7 @@ import type {
   CommentState,
   CourseCode,
   ReviewAction,
+  RubricRow,
   Standing,
 } from '@studio/shared';
 import { callApi } from './api.ts';
@@ -56,6 +57,8 @@ export interface Review extends QueueItem {
   artifact: Evidence & { mine: boolean; versions: EvidenceVersion[] };
   messages: Message[];
   mayAssign: boolean;
+  /** What to look for, in the order of `outcomes`. */
+  criteria: { description: string; rubric: RubricRow[] }[];
 }
 
 export interface Thread {
