@@ -80,6 +80,19 @@ export async function addEvidence(
   );
 }
 
+/** What somebody is told about each piece of their evidence, as if that person had written. */
+export async function tellAboutEvidence(person: Person, from: Person, body: string): Promise<void> {
+  await database.query(
+    `WITH said AS (
+       INSERT INTO comments (id, artifact_id, author_id, body)
+       SELECT gen_random_uuid(), id, $2, $3 FROM artifacts WHERE owner_id = $1
+       RETURNING artifact_id)
+     INSERT INTO notifications (id, user_id, kind, artifact_id)
+     SELECT gen_random_uuid(), $1, 'new_feedback', artifact_id FROM said`,
+    [person.id, from.id, body],
+  );
+}
+
 /** The link in the newest email queued for an address, as nothing is really sent. */
 export async function newestLinkFor(email: string): Promise<string> {
   const { rows } = await database.query<{ id: string; payload_enc: Buffer }>(
