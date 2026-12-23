@@ -3,6 +3,7 @@
 // Answers of the API are not kept here: that file keeps the few that are needed.
 const FILES = 'files';
 const OFFLINE_PAGE = '/studio/offline';
+const DIGITS = '/digits.woff2';
 const isBuilt = (path) => path.startsWith('/_next/static/');
 
 /** The fonts for our letters. Browsers do not always tell the page which ones they loaded. */
@@ -28,7 +29,7 @@ async function keep({ files, isComplete }) {
   if (!page.ok || page.redirected) return;
   const text = await page.clone().text();
   const own = text.match(/\/_next\/static\/[\w./~%()-]+\.(?:js|css|woff2)/g) ?? [];
-  const wanted = new Set([...files, ...own]);
+  const wanted = new Set([DIGITS, ...files, ...own]);
   const add = (paths) =>
     Promise.all(
       paths.map(async (path) => {
@@ -67,7 +68,7 @@ addEventListener('fetch', (event) => {
   } else if (isBuilt(pathname)) {
     // Their names change with their contents, so a kept one is never out of date.
     event.respondWith(caches.match(request).then((file) => file ?? fetch(request)));
-  } else if (/^\/(theme\.js|\w+\.svg|pictures\/.*)$/.test(pathname)) {
+  } else if (/^\/(theme\.js|digits\.woff2|\w+\.svg|pictures\/.*)$/.test(pathname)) {
     event.respondWith(
       fetch(request).catch(async () => (await caches.match(request)) ?? Response.error()),
     );

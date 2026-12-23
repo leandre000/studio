@@ -181,7 +181,7 @@ test.describe('without a connection', () => {
       const kept = await (await caches.open('files')).keys();
       return kept.filter(({ url }) => url.endsWith('.woff2')).length;
     });
-    expect(fonts).toBe(2);
+    expect(fonts).toBe(3);
 
     await context.addCookies([{ name: NO_CONNECTION, value: '1', url: APP_ORIGIN }]);
     await page.goto('/studio');

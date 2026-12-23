@@ -91,6 +91,8 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Speed and size are checked with Lighthouse inside the browser tests.** The student home needs someone signed in, which Lighthouse CI on its own does not do. Lighthouse cannot measure INP, because it does not tap anything. A second test taps and types on a slowed-down page and measures it. The tests use HTTPS with HTTP/2, as the host does. Over HTTP/1.1 the same page took 2.8 s to show its main content, over the 2.5 s budget, against 2.0 s over HTTP/2.
 
+**The numbers of JetBrains Mono are a file of their own.** Home shows only numbers in that font, and the whole font took 40 KB of a student's data. `apps/web/public/digits.woff2` holds the ten digits, space and `, . / %` (3 KB). It was cut from the font of `@fontsource-variable/jetbrains-mono` with `pyftsubset <file> --unicodes=U+20,U+25,U+2C,U+2E-39 --flavor=woff2 --layout-features= --name-IDs=0,1,2,13,14`. Its licence (SIL OFL 1.1) allows this, and the file names it. The landscape on Home is drawn after the words, for the same reason.
+
 **The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions in Phase 2 need connections that stay open, so this has to be looked at again then. `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
