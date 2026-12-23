@@ -35,23 +35,43 @@ export async function addPerson(role: Role, fullName = 'Aline Uwase'): Promise<P
   return person;
 }
 
-/** Puts a student in the demo cohort, on one of the demo courses. */
-export async function joinCourse(person: Person, code: CourseCode): Promise<void> {
+const DEMO_COHORT = 'Demo cohort';
+
+/** For tests that everybody else in the demo cohort would notice. Returns its name. */
+export async function addCohort(): Promise<string> {
+  const name = `Class ${crypto.randomUUID().slice(0, 8)}`;
+  await database.query(
+    `INSERT INTO cohorts (id, name, starts_on) VALUES (gen_random_uuid(), $1, '2027-01-11')`,
+    [name],
+  );
+  return name;
+}
+
+/** Puts a student in a cohort, on one of the demo courses. */
+export async function joinCourse(
+  person: Person,
+  code: CourseCode,
+  cohort = DEMO_COHORT,
+): Promise<void> {
   await database.query(
     `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
      SELECT gen_random_uuid(), $1, h.id, v.id
        FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id
-      WHERE h.name = 'Demo cohort' AND c.code = $2`,
-    [person.id, code],
+      WHERE h.name = $3 AND c.code = $2`,
+    [person.id, code, cohort],
   );
 }
 
-/** Gives a member of staff the demo cohort. */
-export async function joinStaff(person: Person, role: 'reviewer' | 'course_lead'): Promise<void> {
+/** Gives a member of staff a cohort. */
+export async function joinStaff(
+  person: Person,
+  role: 'reviewer' | 'course_lead',
+  cohort = DEMO_COHORT,
+): Promise<void> {
   await database.query(
     `INSERT INTO staff_cohorts (staff_id, cohort_id, role)
-     SELECT $1, id, $2 FROM cohorts WHERE name = 'Demo cohort'`,
-    [person.id, role],
+     SELECT $1, id, $2 FROM cohorts WHERE name = $3`,
+    [person.id, role, cohort],
   );
 }
 

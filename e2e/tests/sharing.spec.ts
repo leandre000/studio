@@ -1,5 +1,6 @@
 import { checkPage, expect, test } from './fixtures.ts';
 import {
+  addCohort,
   addDraft,
   addPerson,
   addWorkbook,
@@ -11,14 +12,14 @@ import {
 
 const uniqueName = (first: string) => `${first} ${crypto.randomUUID().slice(0, 8)}`;
 
-async function addStudent(): Promise<Person> {
+async function addStudent(cohort: string): Promise<Person> {
   const student = await addPerson('student', uniqueName('Diane'));
-  await joinCourse(student, 'RES 202');
+  await joinCourse(student, 'RES 202', cohort);
   return student;
 }
-async function addLead(): Promise<Person> {
+async function addLead(cohort: string): Promise<Person> {
   const lead = await addPerson('course_lead');
-  await joinStaff(lead, 'course_lead');
+  await joinStaff(lead, 'course_lead', cohort);
   return lead;
 }
 
@@ -26,10 +27,11 @@ test('[FR-WBK-009] a course lead gives one section to somebody outside the cohor
   page,
   browser,
 }) => {
-  const student = await addStudent();
+  const cohort = await addCohort();
+  const student = await addStudent(cohort);
   await addWorkbook(student, 'In the field', 'We counted ten plots.');
   const reviewer = await addPerson('reviewer', uniqueName('Solange'));
-  await openAs(page, await addLead(), '/ops/cohorts');
+  await openAs(page, await addLead(cohort), '/ops/cohorts');
   await page.getByRole('link', { name: student.fullName }).click();
   await page.getByRole('link', { name: 'In the field' }).click();
   await page.getByRole('button', { name: 'Give this section to a reviewer' }).click();
@@ -58,10 +60,11 @@ test('[J26] [FR-FDB-005] classmates give feedback on a draft that the course lea
   page,
   browser,
 }) => {
-  const student = await addStudent();
+  const cohort = await addCohort();
+  const student = await addStudent(cohort);
   const title = uniqueName('Plot map');
   await addDraft(student, title);
-  await openAs(page, await addLead(), '/ops/cohorts');
+  await openAs(page, await addLead(cohort), '/ops/cohorts');
   await page.getByRole('link', { name: student.fullName }).click();
   await page.getByRole('switch', { name: title }).click();
   await expect(page.getByText('Open to classmates')).toBeVisible();
@@ -69,7 +72,7 @@ test('[J26] [FR-FDB-005] classmates give feedback on a draft that the course lea
 
   const context = await browser.newContext();
   const classmate = await context.newPage();
-  await openAs(classmate, await addStudent(), '/studio/evidence');
+  await openAs(classmate, await addStudent(cohort), '/studio/evidence');
   await classmate.getByRole('link', { name: title }).click();
   await expect(classmate.getByText(`A draft by ${student.fullName}`)).toBeVisible();
   await classmate.getByLabel('What works').fill('The map is clear');

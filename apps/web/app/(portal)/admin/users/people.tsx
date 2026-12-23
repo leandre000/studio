@@ -93,8 +93,13 @@ export function People() {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [round, setRound] = useState(0);
-  const load = useCallback((text: string) => getPeople(text, limit), [limit]);
-  const { data, error } = useLoaded(load, search.trim(), round);
+  const load = useCallback(
+    async (text: string) => ({ round, page: await getPeople(text, limit) }),
+    [limit, round],
+  );
+  const { data: answer, error } = useLoaded(load, search.trim());
+  // After a change, nobody opens and saves what somebody was before it.
+  const data = answer?.round === round ? answer.page : undefined;
   const cohorts = useWatched(getCohorts, never);
   const [isListOpen, setIsListOpen] = useState(false);
   const [managed, setManaged] = useState<Member>();

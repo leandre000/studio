@@ -1,5 +1,6 @@
 import { checkPage, expect, test } from './fixtures.ts';
 import {
+  addCohort,
   addEvidence,
   addPerson,
   addWorkbook,
@@ -9,9 +10,9 @@ import {
   queueEvidence,
 } from './people.ts';
 
-async function addStudent() {
+async function addStudent(cohort: string) {
   const student = await addPerson('student', `Diane ${crypto.randomUUID().slice(0, 8)}`);
-  await joinCourse(student, 'RES 202');
+  await joinCourse(student, 'RES 202', cohort);
   for (const outcome of ['1.1', '1.3']) await addEvidence(student, outcome, 'verified');
   await addEvidence(student, '1.2', 'under_review');
   await queueEvidence(student);
@@ -22,10 +23,11 @@ test('[FR-MIL-002] [FR-MIL-003] [FR-ENG-003] a last verification completes a mil
   page,
   browser,
 }) => {
-  const student = await addStudent();
+  const cohort = await addCohort();
+  const student = await addStudent(cohort);
   await addWorkbook(student, 'In the field', 'We counted ten plots.');
   const lead = await addPerson('course_lead');
-  await joinStaff(lead, 'course_lead');
+  await joinStaff(lead, 'course_lead', cohort);
   await openAs(page, lead, '/ops/cohorts');
   await page.getByRole('link', { name: student.fullName }).click();
   await expect(page.getByRole('heading', { name: student.fullName })).toBeVisible();
@@ -46,9 +48,10 @@ test('[FR-MIL-002] [FR-MIL-003] [FR-ENG-003] a last verification completes a mil
 test('[FR-ANL-001] [FR-ANL-002] [FR-ANL-003] the overview and analytics show the cohort', async ({
   page,
 }) => {
-  const student = await addStudent();
+  const cohort = await addCohort();
+  const student = await addStudent(cohort);
   const reviewer = await addPerson('reviewer');
-  await joinStaff(reviewer, 'reviewer');
+  await joinStaff(reviewer, 'reviewer', cohort);
   await openAs(page, reviewer, '/ops');
   await expect(page.getByRole('heading', { name: 'Cohort health' })).toBeVisible();
   const totals = page.getByRole('region', { name: 'Totals' });
