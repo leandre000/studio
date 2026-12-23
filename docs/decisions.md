@@ -219,7 +219,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The single-letter shortcuts in the queue can be turned off.** WCAG 2.1.4 asks for this, because speech input can press letters by accident. The choice stays on the device.
 
-**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, and comments beside the text of a workbook, come later in Phase 2.
+**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written.
 
 **The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. The open connection comes with the Live Studio, which needs it.
 
