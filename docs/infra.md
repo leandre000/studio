@@ -34,7 +34,7 @@ Enter these under Settings, Secrets and variables, Actions, as repository secret
 
 The workflow sets `DATABASE_URL`, `RESEND_API_KEY`, the two storage keys and `ENCRYPTION_KEYS` on the API project. It makes `ENCRYPTION_KEYS` once and never replaces it. **Copy its value from Vercel into a password manager after the first deployment.** A restored database is of little use without it, because two-step sign-in secrets are encrypted with it.
 
-These were entered by hand and are not secret: `APP_ORIGIN`, `TRUSTED_PROXIES`, `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_NAME` on the API project, and `API_ORIGIN` on the website project.
+These were entered by hand and are not secret: `APP_ORIGIN`, `OTHER_ORIGINS`, `TRUSTED_PROXIES`, `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_NAME` on the API project, and `API_ORIGIN` on the website project.
 
 The database passwords of the API, the migrations and reporting are worked out from the administrator's password, so there is only one to keep.
 
@@ -46,6 +46,11 @@ The website can also be reached through something that stands in front of it, su
 2. Add it to `OTHER_SITES` in the deployment workflow. File storage then takes files from it, and every deployment checks that it reaches the API, keeps the security headers and does not keep answers.
 
 Links in emails open `APP_ORIGIN`.
+
+`https://rcil-studio.onrender.com` is such an address, because some providers in Rwanda are reported not to reach `vercel.app`. It is a free static site at Render that only passes requests on. `render.yaml` describes it. Changes to that file are applied by hand in Render, under Blueprints.
+
+- Its traffic counts towards the 5 GB a month that all of the Render workspace shares. Beyond that, Render stops the workspace's services for the rest of the month, or charges if a card is linked.
+- Everyone who comes through it seems to have the same address on the internet, so they share the limit on requests per address.
 
 ## The first administrator
 

@@ -18,7 +18,7 @@ env:
   RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
   SITE: https://rcil-studio.vercel.app
   # More addresses of the website, with commas between them. See docs/infra.md.
-  OTHER_SITES: ''
+  OTHER_SITES: https://rcil-studio.onrender.com
   API: https://rcil-studio-api.vercel.app
   SERVER_PROJECT: prj_cAHwjIwvGiRr7O5L1F661tW775tc
   WEB_PROJECT: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
