@@ -1,16 +1,10 @@
 import { statusAfter, type ArtifactStatus, type CourseCode } from '@studio/shared';
 import { newId } from '../ids.ts';
-import { queueEmail } from '../outbox.ts';
+import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import type { Feedback, NewComment } from './feedback.controller.ts';
-import {
-  addMessage,
-  feedbackLink,
-  messagesAbout,
-  reviewLink,
-  type ReviewParts,
-} from './messages.ts';
+import { addMessage, messagesAbout, type ReviewParts } from './messages.ts';
 
 /** The student's side of a review: sending work, and the conversation about it. */
 export class FeedbackService {
@@ -21,8 +15,7 @@ export class FeedbackService {
   }
 
   async submit(identity: Identity, artifactId: string, note: string): Promise<void> {
-    const { database, box, appOrigin } = this.#parts;
-    await database.as(identity, async (trx) => {
+    await this.#parts.database.as(identity, async (trx) => {
       const artifact = await trx
         .selectFrom('artifacts')
         .where('id', '=', artifactId)
@@ -64,10 +57,11 @@ export class FeedbackService {
         .execute();
       // It went back to the person who had it before.
       if (assignee_id !== null) {
-        await queueEmail(trx, box, {
+        await notify(trx, this.#parts, {
           userId: assignee_id,
-          template: 'review_assigned',
-          data: { title: artifact.title, link: reviewLink(appOrigin, id) },
+          kind: 'review_assigned',
+          artifact: { id: artifactId, title: artifact.title },
+          reviewItemId: id,
         });
       }
     });
@@ -86,6 +80,17 @@ export class FeedbackService {
           eb.exists(eb.selectFrom('comments as m').whereRef('m.artifact_id', '=', 'a.id')),
         )
         .select(['a.id', 'a.title', 'a.status', 'c.code'])
+        .select((eb) =>
+          eb
+            .exists(
+              eb
+                .selectFrom('notifications as n')
+                .whereRef('n.artifact_id', '=', 'a.id')
+                .where('n.user_id', '=', identity.userId)
+                .where('n.read_at', 'is', null),
+            )
+            .as('unread'),
+        )
         .execute();
       const messages = await messagesAbout(
         trx,
@@ -102,6 +107,7 @@ export class FeedbackService {
             // The database only accepts these values.
             courseCode: row.code as CourseCode,
             status: row.status as ArtifactStatus,
+            unread: Boolean(row.unread),
             messages: messages.get(row.id) ?? [],
           })),
       };
@@ -109,8 +115,7 @@ export class FeedbackService {
   }
 
   async reply(identity: Identity, { artifactId, body }: NewComment): Promise<void> {
-    const { database, box, appOrigin } = this.#parts;
-    await database.as(identity, async (trx) => {
+    await this.#parts.database.as(identity, async (trx) => {
       const artifact = await trx
         .selectFrom('artifacts')
         .where('id', '=', artifactId)
@@ -125,10 +130,10 @@ export class FeedbackService {
         kind: 'comment',
       });
       if (artifact.owner_id !== identity.userId) {
-        await queueEmail(trx, box, {
+        await notify(trx, this.#parts, {
           userId: artifact.owner_id,
-          template: 'new_feedback',
-          data: { title: artifact.title, link: feedbackLink(appOrigin, artifactId) },
+          kind: 'new_feedback',
+          artifact: { id: artifactId, title: artifact.title },
         });
         return;
       }
@@ -147,10 +152,11 @@ export class FeedbackService {
         .select('id')
         .executeTakeFirst();
       if (last && review) {
-        await queueEmail(trx, box, {
+        await notify(trx, this.#parts, {
           userId: last.author_id,
-          template: 'new_feedback',
-          data: { title: artifact.title, link: reviewLink(appOrigin, review.id) },
+          kind: 'new_feedback',
+          artifact: { id: artifactId, title: artifact.title },
+          reviewItemId: review.id,
         });
       }
     });

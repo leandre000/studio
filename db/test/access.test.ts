@@ -119,6 +119,14 @@ beforeAll(async () => {
     [people.reviewerA.id, people.aline.id],
   );
   await db.admin.query(
+    `INSERT INTO notifications (id, user_id, kind, artifact_id) VALUES ($1, $1, 'new_feedback', $1)`,
+    [people.aline.id],
+  );
+  await db.admin.query(
+    'INSERT INTO notification_prefs (user_id, feedback_email) VALUES ($1, false)',
+    [people.aline.id],
+  );
+  await db.admin.query(
     `INSERT INTO engagement_weeks (user_id, week_start) VALUES ($1, '2026-11-16')`,
     [people.aline.id],
   );
@@ -214,6 +222,9 @@ describe('every table', () => {
     invitations: { admin: 1 },
     mfa_recovery_codes: '-',
     modules: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
+    // Nobody reads what somebody else was told, or what they chose.
+    notifications: { aline: 1 },
+    notification_prefs: { aline: 1 },
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
     review_items: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
@@ -382,6 +393,26 @@ describe('writing', () => {
         await set('deleted_at = now()')(client);
       }),
     ).rejects.toThrow(/decide about/);
+  });
+
+  it('[FR-NTF-001] tells others only about evidence that the sender can see', async () => {
+    const tell = (to: Person, about: string) => (client: PoolClient) =>
+      client.query(
+        `INSERT INTO notifications (id, user_id, kind, artifact_id)
+         VALUES (gen_random_uuid(), $1, 'new_feedback', $2)`,
+        [people[to].id, about],
+      );
+    const { id: work } = people.aline;
+    expect((await asPerson('reviewerA', tell('aline', work))).rowCount).toBe(1);
+    await expect(asPerson('eric', tell('aline', work))).rejects.toThrow(denied);
+    await expect(asPerson('aline', tell('aline', work))).rejects.toThrow(denied);
+
+    const read = (client: PoolClient) => client.query('UPDATE notifications SET read_at = now()');
+    expect((await asPerson('aline', read)).rowCount).toBe(1);
+    expect((await asPerson('admin', read)).rowCount).toBe(0);
+    await expect(
+      asPerson('aline', (client) => client.query(`UPDATE notifications SET kind = 'new_feedback'`)),
+    ).rejects.toThrow(denied);
   });
 
   it('[FR-REV-003] [FR-REV-005] lets staff decide about evidence in review, and nothing else', async () => {

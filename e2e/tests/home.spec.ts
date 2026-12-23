@@ -1,13 +1,6 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import {
-  acceptPrivacy,
-  addEvidence,
-  addPerson,
-  joinCourse,
-  openSettings,
-  signIn,
-} from './people.ts';
+import { addEvidence, addPerson, joinCourse, openAs, openSettings } from './people.ts';
 
 const home = (page: Page) => page.getByRole('main');
 
@@ -18,8 +11,7 @@ test('[FR-STU-001] [FR-STU-002] [FR-STU-003] home shows the next step and how fa
   await joinCourse(person, 'RES 202');
   await addEvidence(person, '1.1', 'verified');
   await addEvidence(person, '1.2', 'under_review');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
   await page.getByRole('button', { name: 'Back to Home' }).click();
 
   await expect(page.getByRole('heading', { name: /^(Mwaramutse|Mwiriwe), Aline$/ })).toBeVisible();
@@ -41,8 +33,7 @@ test('[FR-ENG-001] [FR-STU-004] a student writes, and changes the goal for the w
 }) => {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
   await expect(page.getByText('1,000 words to go')).toBeVisible();
 
   await page.getByRole('button', { name: 'Open my workbook' }).click();
@@ -65,8 +56,7 @@ test('[J8] [FR-ENG-002] [FR-ENG-003] a verified outcome is celebrated once', asy
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
   await addEvidence(person, '1.1', 'verified');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
 
   const moment = page.getByRole('dialog', { name: /: verified$/ });
   await expect(moment.getByText('1 star lit')).toBeVisible();
@@ -96,8 +86,7 @@ test('[J16] [FR-ENG-004] Calm mode hides everything playful, and effects can be 
 }) => {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
   await expect(page.getByRole('heading', { name: 'Your achievements' })).toBeVisible();
 
   await openSettings(page);
@@ -133,8 +122,7 @@ test('[FR-ENG-006] the guide speaks up once, and is quiet until tomorrow when as
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
   await addEvidence(person, '1.1', 'revision_needed');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
   await expect(page.getByRole('heading', { name: /^One change to make/ })).toBeVisible();
 
   const guide = page.getByRole('complementary', { name: 'Studio Guide' });

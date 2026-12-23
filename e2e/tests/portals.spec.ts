@@ -67,6 +67,12 @@ test('settings keep a new name and theme', async ({ page }) => {
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('heading', { name: 'Aline Keza' })).toBeVisible();
 
+  // [FR-NTF-002] The choice is on the account.
+  const mail = page.getByRole('switch', { name: 'Feedback on my work, by email' });
+  const chosen = page.waitForResponse('**/api/v1/notification-prefs');
+  await mail.click();
+  expect((await chosen).status()).toBe(204);
+
   const root = page.locator('html');
   for (const theme of ['Dark', 'Light']) {
     const saved = page.waitForResponse('**/api/v1/me');
@@ -85,6 +91,7 @@ test('settings keep a new name and theme', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Aline Keza' })).toBeVisible();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await expect(root).toHaveAttribute('data-effects', 'reduced');
+  await expect(mail).not.toBeChecked();
 });
 
 test('[FR-AUTH-009] settings sign out other devices', async ({ page, browser }) => {

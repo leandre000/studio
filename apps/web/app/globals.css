@@ -879,3 +879,39 @@ kbd {
     background: var(--glass-strong);
   }
 }
+
+/* What is new for somebody. */
+.news-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--blue-500);
+  color: var(--text-on-bright);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.rail-link[aria-current] .news-count {
+  background: var(--ink-900);
+  color: #fff;
+}
+.news-bell {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--surface);
+}
+.news-bell .news-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+}
+.news-dot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue-500);
+}

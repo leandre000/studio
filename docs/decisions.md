@@ -93,6 +93,8 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The numbers of JetBrains Mono are a file of their own.** Home shows only numbers in that font, as in “250 of 1,000”, and the whole font took 40 KB of a student's data. `apps/web/public/digits.woff2` holds the ten digits, space, `, . / %` and the letters of “of” (3 KB). It was cut from the font of `@fontsource-variable/jetbrains-mono` with `pyftsubset <file> --unicodes=U+20,U+25,U+2C,U+2E-39,U+66,U+6F --flavor=woff2 --layout-features= --name-IDs=0,1,2,13,14`. Its licence (SIL OFL 1.1) allows this, and the file names it. The landscape on Home is drawn after the words, for the same reason.
 
+**The studio has a smaller file of the Inter font.** Every page needs it before its words have their final look, and the whole one is 73 KB. `packages/ui/src/styles/inter-latin-studio.woff2` (35 KB) has the letters of English, French and Kinyarwanda and the weights 400 to 800, which are all the studio uses. A text with other letters loads the whole font as well. It was cut from `inter-latin-opsz-normal.woff2` of `@fontsource-variable/inter` with `fonttools varLib.instancer <file> wght=400:800 -o small.ttf`, then `pyftsubset small.ttf --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC,U+2212 --flavor=woff2 --layout-features=kern,ccmp,tnum --name-IDs=0,1,2,13,14`. Its licence is the SIL OFL 1.1 too, and stands beside it. The speed check found this on GitHub's computers: one with Inter installed never loads the file.
+
 **The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions in Phase 2 need connections that stay open, so this has to be looked at again then. `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
@@ -207,6 +209,12 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The single-letter shortcuts in the queue can be turned off.** WCAG 2.1.4 asks for this, because speech input can press letters by accident. The choice stays on the device.
 
-**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, comments beside the text of a workbook, and a mark for unread feedback come later in Phase 2.
+**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, and comments beside the text of a workbook, come later in Phase 2.
+
+**The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. The open connection comes with the Live Studio, which needs it.
+
+**A notification does not keep the title of the evidence.** It is read together with the evidence, so somebody who loses access to the work no longer sees anything about it.
+
+**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent. The warning that a review is almost late (FR-NTF-001) is not sent yet: it needs a job that runs by the clock.
 
 **The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.

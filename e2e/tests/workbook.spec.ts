@@ -2,15 +2,7 @@ import type { Page } from '@playwright/test';
 import { NO_CONNECTION } from '../https.ts';
 import { APP_ORIGIN } from '../settings.ts';
 import { checkPage, expect, test } from './fixtures.ts';
-import {
-  acceptPrivacy,
-  addPerson,
-  joinCourse,
-  PASSWORD,
-  signIn,
-  signOut,
-  type Person,
-} from './people.ts';
+import { addPerson, joinCourse, openAs, signOut, type Person } from './people.ts';
 
 const SAVED = 'Saved on this device and online';
 
@@ -18,9 +10,7 @@ const SAVED = 'Saved on this device and online';
 async function startWriting(page: Page): Promise<Person> {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
-  await page.goto('/studio/courses/RES-202');
+  await openAs(page, person, '/studio/courses/RES-202');
   await page.getByRole('button', { name: 'Write: In the field' }).click();
   await expect(editorOf(page)).toBeVisible();
   return person;
@@ -111,9 +101,7 @@ test('[J5] [FR-WBK-003] two devices: the student chooses, and can go back', asyn
   const person = await startWriting(page);
   const elsewhere = await browser.newContext({ ignoreHTTPSErrors: true });
   const phone = await elsewhere.newPage();
-  await signIn(phone, person.email, PASSWORD);
-  await phone.waitForURL('**/studio');
-  await phone.goto(page.url());
+  await openAs(phone, person, page.url());
   await editorOf(phone).click();
   await phone.keyboard.type('From the phone');
   await expect(phone.getByText(SAVED)).toBeVisible();
@@ -181,7 +169,18 @@ test.describe('without a connection', () => {
       const kept = await (await caches.open('files')).keys();
       return kept.filter(({ url }) => url.endsWith('.woff2')).length;
     });
-    expect(fonts).toBe(3);
+    expect(fonts).toBe(4);
+    // The place for messages comes a little after the page. It has to be kept as well.
+    await expect(page.getByRole('region', { name: /^Notifications/ })).toBeAttached();
+    const notKept = await page.evaluate(async () => {
+      const kept = await (await caches.open('files')).keys();
+      const addresses = new Set(kept.map(({ url }) => url));
+      return performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name)
+        .filter((name) => /\/_next\/static\/.*\.(js|woff2)$/.test(name) && !addresses.has(name));
+    });
+    expect(notKept).toEqual([]);
 
     await context.addCookies([{ name: NO_CONNECTION, value: '1', url: APP_ORIGIN }]);
     await page.goto('/studio');
@@ -239,7 +238,11 @@ test('[FR-WBK-008] a student cites a source, and the references make themselves'
   const correction = page.getByRole('dialog', { name: 'Correct this source' });
   await correction.getByLabel('Year').fill('2024');
   await correction.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  // The correction has a button with this name too, and is still there while it saves.
+  await page
+    .getByRole('dialog', { name: 'Cite a source' })
+    .getByRole('button', { name: 'Close' })
+    .click();
   await expect(editor.getByText('(Uwase & Habimana, 2024)')).toBeVisible();
   await expect(page.getByText(SAVED)).toBeVisible();
 

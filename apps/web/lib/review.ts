@@ -63,6 +63,8 @@ export interface Thread {
   title: string;
   courseCode: CourseCode;
   status: ArtifactStatus;
+  /** Something was said that the student has not opened. */
+  unread: boolean;
   messages: Message[];
 }
 

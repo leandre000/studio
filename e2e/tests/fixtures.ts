@@ -18,7 +18,7 @@ const CUT_OFF_COPY = 'Cache API operation failed: Context is stopped';
 /** Every test also fails on a script error, or on anything the security policy blocks. */
 export const test = base.extend<{ quiet: undefined }>({
   quiet: [
-    async ({ page }, use) => {
+    async ({ page, browser }, use, info) => {
       page.on('console', (message) => {
         expect.soft(message.text()).not.toMatch(/Content Security Policy|hydrat/i);
       });
@@ -28,6 +28,15 @@ export const test = base.extend<{ quiet: undefined }>({
         expect.soft(whole).toBe('');
       });
       await use(undefined);
+      if (info.status === info.expectedStatus) return;
+      // Playwright shows only the first page of a test, and some have two or three people.
+      for (const [at, other] of browser
+        .contexts()
+        .flatMap((context) => context.pages())
+        .entries()) {
+        const shown = await other.locator('body').ariaSnapshot({ timeout: 2_000 });
+        console.log(`Page ${at + 1} of ${info.title}: ${new URL(other.url()).pathname}\n${shown}`);
+      }
     },
     { auto: true },
   ],

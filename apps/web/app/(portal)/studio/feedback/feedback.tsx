@@ -8,6 +8,7 @@ import { Avatar } from '../../../../components/avatar.tsx';
 import { EmptySection } from '../../../../components/empty-section.tsx';
 import { FormError, MainLink } from '../../../../components/form-parts.tsx';
 import { Messages } from '../../../../components/messages.tsx';
+import { useNews, useReadAbout } from '../../../../components/news.tsx';
 import { usePortalSession } from '../../../../components/portal-session.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { useAction, useLoaded } from '../../../../lib/hooks.ts';
@@ -28,6 +29,7 @@ function ThreadLink({
   onOpen: () => void;
 }) {
   const newest = thread.messages.at(-1);
+  const isNew = thread.unread && !isOpen;
   return (
     <li>
       <button
@@ -37,6 +39,7 @@ function ThreadLink({
         onClick={onOpen}
       >
         <Avatar name={writerOf(thread)} />
+        {isNew && <span className="sr-only">New: </span>}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-bold break-words">{writerOf(thread)}</span>
           <span className="s-small s-muted break-words">
@@ -44,12 +47,24 @@ function ThreadLink({
             {newest && `, ${momentInKigali(newest.createdAt)}`}
           </span>
         </span>
+        {isNew && <span aria-hidden className="news-dot" />}
       </button>
     </li>
   );
 }
 
-function Conversation({ thread, onReplied }: { thread: Thread; onReplied: () => void }) {
+function Conversation({
+  thread,
+  isChosen,
+  onReplied,
+}: {
+  thread: Thread;
+  isChosen: boolean;
+  onReplied: () => void;
+}) {
+  // On a wide screen the newest one is open without being chosen.
+  const isSeen = isChosen || matchMedia('(min-width: 1024px)').matches;
+  useReadAbout(thread.artifactId, isSeen && thread.unread);
   const toast = useToast();
   const { fullName } = usePortalSession().session.user;
   const [text, setText] = useState('');
@@ -111,7 +126,8 @@ function Conversation({ thread, onReplied }: { thread: Thread; onReplied: () => 
 export function FeedbackPage() {
   const [openId, setOpenId] = useState(useSearchParams().get('about'));
   const [round, setRound] = useState(0);
-  const { data, error } = useLoaded(getFeedback, '', round);
+  // A message that arrives while the page is open shows up too.
+  const { data, error } = useLoaded(getFeedback, '', round + useNews().looks);
   if (!data) {
     return (
       <div className="p-5 md:p-8">
@@ -156,6 +172,7 @@ export function FeedbackPage() {
         <Conversation
           key={shown.artifactId}
           thread={shown}
+          isChosen={chosen !== undefined}
           onReplied={() => {
             setRound(round + 1);
           }}

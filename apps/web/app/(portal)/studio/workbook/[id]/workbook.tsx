@@ -1,7 +1,7 @@
 'use client';
 
 import { countWords, type CourseCode } from '@studio/shared';
-import { Button, ProgressRing } from '@studio/ui';
+import { Button, loadToastList, ProgressRing } from '@studio/ui';
 import {
   Check,
   CloudOff,
@@ -63,6 +63,7 @@ const partsLoaded = async () => {
     import('./stage.tsx'),
     import('./versions.tsx'),
     import('./references.tsx'),
+    loadToastList(),
   ]);
 };
 

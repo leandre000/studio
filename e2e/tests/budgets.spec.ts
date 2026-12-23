@@ -27,6 +27,38 @@ const HOME_SCRIPT_BYTES = 250 * 1024;
 const WRITING_SCRIPT_BYTES = 400 * 1024;
 const INP_MS = 200;
 
+interface Request {
+  url: string;
+  protocol: string;
+  priority: string;
+  resourceType: string;
+  transferSize: number;
+  networkRequestTime: number;
+  networkEndTime: number;
+}
+
+/** What the times are made of, as a slow run on another computer cannot be repeated here. */
+function describeRun(
+  metrics: Record<string, number> | undefined,
+  computerSpeed: number | undefined,
+  requests: readonly Request[],
+): string {
+  const start = requests[0]?.networkRequestTime ?? 0;
+  const since = (time: number) => String(Math.round(time - start));
+  return [
+    `first paint ${String(metrics?.['firstContentfulPaint'])}, without slowing down: largest paint ${String(metrics?.['observedLargestContentfulPaint'])}, computer speed ${String(computerSpeed)}`,
+    ...requests.map((one) =>
+      [
+        `${since(one.networkRequestTime)}-${since(one.networkEndTime)} ms`,
+        `${String(one.transferSize)} B`,
+        one.protocol,
+        one.priority,
+        new URL(one.url).pathname,
+      ].join('  '),
+    ),
+  ].join('\n');
+}
+
 async function expectWithinBudgets(
   scriptBytes: number,
   open: (page: Page, student: Person) => Promise<void>,
@@ -67,8 +99,7 @@ async function expectWithinBudgets(
     expect.soft(value, name).toBeLessThanOrEqual(limit);
   }
 
-  const requests = audits['network-requests']?.details as
-    { items: { resourceType: string; transferSize: number }[] } | undefined;
+  const requests = audits['network-requests']?.details as { items: Request[] } | undefined;
   const scripts = requests?.items.filter((item) => item.resourceType === 'Script') ?? [];
   const bytes = scripts.reduce((sum, item) => sum + item.transferSize, 0);
   test.info().annotations.push({ type: 'script bytes', description: String(bytes) });
@@ -77,6 +108,10 @@ async function expectWithinBudgets(
       .info()
       .annotations.map((one) => `${one.type} ${one.description ?? ''}`)
       .join(', '),
+  );
+  const metrics = audits['metrics']?.details as { items: Record<string, number>[] } | undefined;
+  console.log(
+    describeRun(metrics?.items[0], result?.lhr.environment.benchmarkIndex, requests?.items ?? []),
   );
   // An empty total would mean the scripts came from the cache.
   expect(bytes).toBeGreaterThan(10 * 1024);
