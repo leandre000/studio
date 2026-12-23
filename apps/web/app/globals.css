@@ -86,6 +86,20 @@
   outline-offset: 2px;
 }
 
+/* Above everything, and out of sight until it has the focus. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 60;
+}
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+#page:focus {
+  outline: none;
+}
+
 /* The portals. A rail beside the page, or a row above it on a phone. */
 .rail-link {
   display: flex;
@@ -111,6 +125,18 @@
   background: var(--blue-500);
   color: var(--text-on-bright);
   box-shadow: 0 4px 0 var(--blue-600);
+}
+/* Colours of the person's own replace ours, so a background cannot show where somebody is. */
+@media (forced-colors: active) {
+  .rail-link,
+  .queue-row,
+  .filter-chip,
+  .s-btn {
+    &:is([aria-current], [aria-pressed='true'], [aria-checked='true']) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
 }
 
 .bubble {

@@ -79,6 +79,9 @@ export function PortalShell({ children }: { children: ReactNode }) {
     <PortalSessionContext value={context}>
       <ToastProvider>
         <NewsProvider href={newsOf(portal)}>
+          <a href={`#${PAGE_ID}`} className="s-btn s-btn--primary skip-link">
+            Skip to the page
+          </a>
           <Frame portal={portal} session={context.session}>
             {children}
           </Frame>
@@ -87,6 +90,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
     </PortalSessionContext>
   );
 }
+
+/** Where the link for people who use a keyboard leads, past the menu (WCAG 2.4.1). */
+const PAGE_ID = 'page';
+const PAGE = { id: PAGE_ID, tabIndex: -1 } as const;
 
 const PREPARE_AFTER_MS = 5000;
 const LIVE_AFTER_MS = 2500;
@@ -165,7 +172,12 @@ function StudentFrame({ portal, session, children }: FrameProps) {
       clearTimeout(later);
     };
   }, []);
-  if (isFullScreen(path)) return <main className="min-h-dvh">{children}</main>;
+  if (isFullScreen(path))
+    return (
+      <main {...PAGE} className="min-h-dvh">
+        {children}
+      </main>
+    );
   const items = IN_PHONE_BAR.map(({ href, label, icon: Icon }) => ({
     href,
     label,
@@ -187,7 +199,9 @@ function StudentFrame({ portal, session, children }: FrameProps) {
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
-      <main className="min-w-0 flex-1 pb-28 md:pb-0">{children}</main>
+      <main {...PAGE} className="min-w-0 flex-1 pb-28 md:pb-0">
+        {children}
+      </main>
       {path !== portal.home && !session.appearance.calmMode && (
         <StudioGuide userId={session.user.id} here={here} />
       )}
@@ -228,7 +242,9 @@ function StaffFrame({ portal, session, children }: FrameProps) {
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
-      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <main {...PAGE} className="flex min-w-0 flex-1 flex-col">
+        {children}
+      </main>
     </div>
   );
 }

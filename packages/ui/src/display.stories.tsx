@@ -14,6 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 const row = { display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' } as const;
 
+/** Words, an icon and a colour for each: [FR-REV-009] [NFR-USE-003]. */
 export const Statuses: Story = {
   render: () => (
     <div style={row}>
