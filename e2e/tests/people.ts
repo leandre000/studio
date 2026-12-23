@@ -248,8 +248,9 @@ export async function acceptPrivacy(page: Page): Promise<void> {
 export const expectStudentHome = (page: Page, person: Person) =>
   expect(page.getByRole('heading', { name: `Murakaza neza, ${person.fullName}` })).toBeVisible();
 
+/** An administrator sees every cohort, so what is here depends on what other tests have added. */
 export const expectStaffHome = (page: Page) =>
-  expect(page.getByRole('heading', { name: 'No cohort yet' })).toBeVisible();
+  expect(page.getByRole('heading', { name: /^(No cohort yet|Cohort health)$/ })).toBeVisible();
 
 /** The same page is behind the name in the rail and "You" on a student's phone. */
 export async function openSettings(page: Page): Promise<void> {

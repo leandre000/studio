@@ -25,11 +25,9 @@ test('[FR-WBK-009] [FR-FDB-001] staff comment beside the text of a workbook', as
   await joinStaff(reviewer, 'reviewer');
   await openAs(page, reviewer, '/ops');
   await page.getByRole('link', { name: 'Students' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: student.fullName });
-  await expect(row).toBeVisible();
-  await checkPage(page);
-
-  await row.getByRole('link', { name: /^In the field/ }).click();
+  await page.getByRole('link', { name: student.fullName }).first().click();
+  await expect(page.getByRole('heading', { name: 'Workbooks' })).toBeVisible();
+  await page.getByRole('link', { name: 'In the field' }).click();
   await expect(page.getByText('We counted ten plots')).toBeVisible();
   await selectWords(page);
   await expect(page.getByText('“ten plots”')).toBeVisible();

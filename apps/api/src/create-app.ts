@@ -34,6 +34,9 @@ import { UsersController } from './identity/users.controller.ts';
 import { HomeController } from './home/home.controller.ts';
 import { HomeService } from './home/home.service.ts';
 import { HealthController } from './health.controller.ts';
+import { AnalyticsService } from './insight/analytics.service.ts';
+import { InsightController } from './insight/insight.controller.ts';
+import { StudentsService } from './insight/students.service.ts';
 import { NotificationsController } from './notifications/notifications.controller.ts';
 import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
@@ -151,6 +154,7 @@ export async function createApp({
         FeedbackController,
         NotificationsController,
         HomeController,
+        InsightController,
         ...controllers,
       ],
       providers: [
@@ -162,6 +166,8 @@ export async function createApp({
         { provide: CohortsService, useValue: new CohortsService(database) },
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
+        { provide: StudentsService, useValue: new StudentsService(database) },
+        { provide: AnalyticsService, useValue: new AnalyticsService(database) },
         { provide: EvidenceService, useValue: evidence },
         { provide: ReviewService, useValue: new ReviewService(review) },
         { provide: FeedbackService, useValue: new FeedbackService(review) },

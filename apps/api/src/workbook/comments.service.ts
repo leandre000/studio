@@ -1,5 +1,5 @@
 import type { DB } from '@studio/db';
-import type { CommentKind, CommentState, CourseCode } from '@studio/shared';
+import type { CommentKind, CommentState } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../database.ts';
 import { newId } from '../ids.ts';
@@ -8,11 +8,7 @@ import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import { staffNames } from '../review/messages.ts';
 import type { SecretBox } from '../secret-box.ts';
-import type {
-  NewWorkbookComment,
-  StudentWorkbooks,
-  WorkbookComments,
-} from './comments.controller.ts';
+import type { NewWorkbookComment, WorkbookComments } from './comments.controller.ts';
 
 type Thread = WorkbookComments['threads'][number];
 
@@ -46,80 +42,6 @@ export class CommentsService {
 
   constructor(parts: { database: Database; box: SecretBox; appOrigin: string }) {
     this.#parts = parts;
-  }
-
-  async students(identity: Identity): Promise<StudentWorkbooks> {
-    const rows = await this.#parts.database.as(identity, (trx) =>
-      trx
-        .selectFrom('enrollments as e')
-        .innerJoin('users as u', 'u.id', 'e.user_id')
-        .innerJoin('cohorts as h', 'h.id', 'e.cohort_id')
-        .innerJoin('course_versions as v', 'v.id', 'e.course_version_id')
-        .innerJoin('courses as c', 'c.id', 'v.course_id')
-        .leftJoin('workbooks as w', 'w.enrollment_id', 'e.id')
-        .leftJoin('modules as m', 'm.id', 'w.module_id')
-        .where('h.is_sandbox', '=', false)
-        // Somebody with one review from another cohort sees that review, not the student (J25).
-        .where((eb) =>
-          eb.or([
-            eb.val(identity.roles.includes('admin')),
-            eb.exists(
-              eb
-                .selectFrom('staff_cohorts as sc')
-                .whereRef('sc.cohort_id', '=', 'e.cohort_id')
-                .where('sc.staff_id', '=', identity.userId),
-            ),
-          ]),
-        )
-        .orderBy('u.full_name')
-        .orderBy('e.id')
-        .orderBy('m.position')
-        .select(['e.id as enrollment_id', 'u.full_name', 'c.code', 'c.title as course_title'])
-        .select(['w.id', 'm.title', 'm.word_target'])
-        .select((eb) => [
-          eb
-            .selectFrom('workbook_sections as s')
-            .whereRef('s.workbook_id', '=', 'w.id')
-            .select(sql<number>`sum(s.word_count)::int`.as('words'))
-            .as('word_count'),
-          eb
-            .selectFrom('workbook_sections as s')
-            .whereRef('s.workbook_id', '=', 'w.id')
-            .select((inner) => inner.fn.max('s.updated_at').as('last'))
-            .as('updated_at'),
-          eb
-            .selectFrom('comments as t')
-            .innerJoin('workbook_sections as s', 's.id', 't.section_id')
-            .whereRef('s.workbook_id', '=', 'w.id')
-            .where('t.parent_id', 'is', null)
-            .where('t.state', '=', 'addressed')
-            .select(sql<number>`count(*)::int`.as('waiting'))
-            .as('to_check'),
-        ])
-        .execute(),
-    );
-    const students = new Map<string, StudentWorkbooks['students'][number]>();
-    for (const row of rows) {
-      const student = students.get(row.enrollment_id) ?? {
-        enrollmentId: row.enrollment_id,
-        fullName: row.full_name,
-        // The database only accepts these values.
-        courseCode: row.code as CourseCode,
-        courseTitle: row.course_title,
-        workbooks: [],
-      };
-      students.set(row.enrollment_id, student);
-      if (row.id === null || row.title === null || row.updated_at === null) continue;
-      student.workbooks.push({
-        id: row.id,
-        title: row.title,
-        wordCount: row.word_count ?? 0,
-        wordTarget: row.word_target,
-        updatedAt: row.updated_at.toISOString(),
-        toCheck: row.to_check ?? 0,
-      });
-    }
-    return { students: [...students.values()] };
   }
 
   async list(identity: Identity, workbookId: string): Promise<WorkbookComments> {

@@ -27,6 +27,7 @@ describe('[FR-AUTH-006] permission matrix', () => {
       'portfolio.show_artifact': 'student',
       'users.manage': 'admin',
       'audit.read': 'admin',
+      'analytics.read': 'reviewer course_lead admin',
       'impact.read': 'reviewer course_lead admin funder',
       'report.generate': 'course_lead admin',
       'report.release': 'admin',

@@ -1,13 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { EmptySection } from '../../../components/empty-section.tsx';
-import { findSection } from '../../../lib/portals.ts';
+import { Overview } from './overview.tsx';
 
-const section = findSection('/ops');
-
-export const metadata: Metadata = { title: section?.label ?? 'Not found' };
+export const metadata: Metadata = { title: 'Overview' };
 
 export default function Page() {
-  if (!section) notFound();
-  return <EmptySection section={section} />;
+  return <Overview />;
 }

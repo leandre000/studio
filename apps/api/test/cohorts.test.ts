@@ -92,7 +92,7 @@ describe('[FR-ADM-003] cohorts', () => {
 describe('[FR-AUTH-011] the staff of a cohort', () => {
   const students = async () =>
     (
-      (await send('get', '/students/workbooks', undefined, 'reviewer').expect(200)).body as {
+      (await send('get', '/students', undefined, 'reviewer').expect(200)).body as {
         students: object[];
       }
     ).students.length;

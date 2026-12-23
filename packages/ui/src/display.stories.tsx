@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { GraduationCap } from 'lucide-react';
 import { expect } from 'storybook/test';
-import { Badge, StatusBadge } from './badge.tsx';
+import { Badge, HealthBadge, StatusBadge } from './badge.tsx';
 import { Button } from './button.tsx';
 import { GlassCard } from './card.tsx';
 import { GuideOrb } from './guide-orb.tsx';
@@ -23,6 +23,9 @@ export const Statuses: Story = {
       <StatusBadge status="revision_needed" />
       <StatusBadge status="draft" />
       <StatusBadge status="revision_needed">One change to make</StatusBadge>
+      <HealthBadge health="on_track" />
+      <HealthBadge health="needs_conversation" />
+      <HealthBadge health="at_risk" />
       <Badge icon={<GraduationCap size={16} strokeWidth={1.75} aria-hidden />}>Staff only</Badge>
     </div>
   ),

@@ -242,3 +242,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **A list of people is invited as a whole or not at all.** One wrong line stops all of it, so nobody has to find out who was invited already. Administrators cannot be in the list.
 
 **Only administrators choose the staff of a cohort.** The documents let a course lead see the staff of their own cohorts. That comes with the cohort pages.
+
+**Milestones are worked out, not stored.** The documents keep a row for each milestone and enrollment. Here a milestone follows from the verified evidence each time it is shown, so it can never say something else than the evidence does. A student keeps the edition of a course they started with, so its outcomes do not change under them.
+
+**How a student is doing is worked out when somebody looks.** The documents have a nightly job for it. This way staff see it change the moment a student writes, and there is no job that can fail unnoticed. The rules are those of the documents and are **provisional** (OI-02).
+
+**Being behind schedule means a module past its deadline with work still to send.** The documents speak of a milestone schedule, but only modules have deadlines. Work that waits for staff does not count against the student.
+
+**Reviewers see the averages of the cohort, and of the reviewers only themselves.** Course leads and administrators see everyone.
+
+**A round of changes is closed when staff decide about the work that came back.** The documents ask for "feedback loops closed" without saying when that is.
+
+**Feedback on the student's page goes through the evidence or the workbook.** The approved screen has a box for a general note. A note is always about something here, so that the student knows what to change.

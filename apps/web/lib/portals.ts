@@ -140,7 +140,7 @@ const STAFF: Portal = {
           href: '/ops/analytics',
           label: 'Analytics',
           icon: ChartColumn,
-          needs: 'impact.read',
+          needs: 'analytics.read',
           empty: ['Nothing to measure yet', 'Response times and output will be charted here.'],
         },
       ],
@@ -265,7 +265,7 @@ export const findSection = (href: string): Section | undefined =>
 /** The page in the menu that a page belongs to. It also decides who may open it. */
 export function sectionHrefOf(href: string): string {
   if (href.startsWith('/studio/courses/')) return '/studio/journey';
-  if (href.startsWith('/ops/cohorts/')) return '/ops/cohorts';
+  if (/^\/ops\/(cohorts|students)\//.test(href)) return '/ops/cohorts';
   return isWorkbook(href) ? '/studio/workbook' : href;
 }
 

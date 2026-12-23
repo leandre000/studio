@@ -1,4 +1,4 @@
-import type { CommentState, CourseCode } from '@studio/shared';
+import type { CommentState } from '@studio/shared';
 import { callApi } from './api.ts';
 import type { Message } from './review.ts';
 
@@ -15,29 +15,11 @@ export interface TextThread extends QuotedWords {
   messages: Message[];
 }
 
-export interface StudentWorkbooks {
-  enrollmentId: string;
-  fullName: string;
-  courseCode: CourseCode;
-  courseTitle: string;
-  workbooks: {
-    id: string;
-    title: string;
-    wordCount: number;
-    wordTarget: number | null;
-    updatedAt: string;
-    toCheck: number;
-  }[];
-}
-
 /** Wide enough for the comments to stand beside the text (`.comments-beside`). */
 export const isBesideText = () => matchMedia('(min-width: 1280px)').matches;
 
 export const MOST_QUOTED = 1_000;
 const MOST_BEFORE = 60;
-
-export const getStudents = () =>
-  callApi<{ students: StudentWorkbooks[] }>('GET', '/students/workbooks');
 
 export const getComments = (workbookId: string) =>
   callApi<{ mayComment: boolean; threads: TextThread[] }>(
