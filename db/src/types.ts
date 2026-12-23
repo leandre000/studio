@@ -128,6 +128,20 @@ export interface Cohorts {
   updated_at: Generated<Timestamp>;
 }
 
+export interface Comments {
+  artifact_id: string;
+  author_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  kind: Generated<string>;
+  /**
+   * A request is addressed once the student sends the work again, and resolved once it is verified.
+   */
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Consents {
   accepted_at: Generated<Timestamp>;
   document_version: string;
@@ -271,6 +285,31 @@ export interface PasswordResets {
   token_hash: Buffer;
   used_at: Timestamp | null;
   user_id: string;
+}
+
+export interface ReviewItems {
+  artifact_id: string;
+  assignee_id: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  decision: string | null;
+  enrollment_id: string;
+  /**
+   * The first answer of any kind. It stops the clock (FR-REV-006).
+   */
+  first_response_at: Timestamp | null;
+  id: string;
+  /**
+   * What the student wants the reviewer to know.
+   */
+  note: Generated<string>;
+  submitted_at: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+  /**
+   * The version to look at. A newer one that arrives meanwhile takes its place.
+   */
+  version_no: number;
 }
 
 export interface ServicePrincipals {
@@ -461,6 +500,7 @@ export interface DB {
   audit_log: AuditLog;
   celebrations: Celebrations;
   cohorts: Cohorts;
+  comments: Comments;
   consents: Consents;
   course_versions: CourseVersions;
   courses: Courses;
@@ -474,6 +514,7 @@ export interface DB {
   modules: Modules;
   outcomes: Outcomes;
   password_resets: PasswordResets;
+  review_items: ReviewItems;
   service_principals: ServicePrincipals;
   sessions: Sessions;
   settings: Settings;

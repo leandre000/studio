@@ -43,11 +43,13 @@ export function useContinue(): () => Promise<void> {
 
 /**
  * What the API has under this key. `undefined` until it answers. `load` has to stay the
- * same function between renders.
+ * same function between renders. Another `round` reads it again, and what was there stays
+ * until the answer comes.
  */
 export function useLoaded<T>(
   load: (key: string) => Promise<T>,
   key: string,
+  round = 0,
 ): { data: T | undefined; error: ApiError | undefined } {
   const [answer, setAnswer] = useState<{ key: string; data?: T; error?: ApiError }>();
   useEffect(() => {
@@ -57,12 +59,14 @@ export function useLoaded<T>(
         if (isCurrent) setAnswer({ key, data });
       })
       .catch((problem: unknown) => {
-        if (isCurrent) setAnswer({ key, error: asApiError(problem) });
+        if (!isCurrent) return;
+        const error = asApiError(problem);
+        setAnswer((before) => (before?.key === key ? { ...before, error } : { key, error }));
       });
     return () => {
       isCurrent = false;
     };
-  }, [load, key]);
+  }, [load, key, round]);
   // An answer for the page before this one does not count.
   const current = answer?.key === key ? answer : undefined;
   return { data: current?.data, error: current?.error };

@@ -136,7 +136,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   scannerAnswers = true;
-  for (const table of ['evidence_links', 'artifact_versions', 'artifacts']) {
+  for (const table of ['review_items', 'evidence_links', 'artifact_versions', 'artifacts']) {
     await sql(`DELETE FROM ${table}`);
   }
   storage.files.clear();
@@ -282,6 +282,15 @@ describe('[FR-EVD-009] [FR-EVD-010] replacing', () => {
     expect(after).toMatchObject({ status: 'draft', verifiedVersion: 1, current: { versionNo: 2 } });
     const old = await call('get', `/artifacts/${id}/download-url?version=1`).expect(200);
     expect(await (await fetch((old.body as { url: string }).url)).text()).toBe('plot\nold');
+  });
+
+  it('[FR-REV-001] puts the newer file in front of the reviewer', async () => {
+    const { id } = await upload('counts.csv', 'plot\nold');
+    await call('post', `/artifacts/${id}/submit`).send({ note: '' }).expect(204);
+    const after = await upload('counts-2.csv', 'plot\nnew', id);
+    expect(after).toMatchObject({ status: 'under_review', current: { versionNo: 2 } });
+    const { rows } = await sql('SELECT version_no FROM review_items WHERE artifact_id = $1', [id]);
+    expect(rows).toEqual([{ version_no: 2 }]);
   });
 
   it('changes nothing when the new file is refused', async () => {

@@ -40,6 +40,10 @@ import { requestContext } from './request-context.ts';
 import { ResourcesController } from './resources/resources.controller.ts';
 import { resourceQueue } from './resources/resource-queue.ts';
 import { ResourcesService } from './resources/resources.service.ts';
+import { FeedbackController } from './review/feedback.controller.ts';
+import { FeedbackService } from './review/feedback.service.ts';
+import { ReviewController } from './review/review.controller.ts';
+import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
 import { SourcesController } from './workbook/sources.controller.ts';
@@ -104,6 +108,8 @@ export async function createApp({
       checker.wake();
     },
   });
+  const evidence = new EvidenceService(database, uploads);
+  const review = { database, box, evidence, appOrigin: config.APP_ORIGIN };
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -123,6 +129,8 @@ export async function createApp({
         SourcesController,
         EvidenceController,
         ResourcesController,
+        ReviewController,
+        FeedbackController,
         HomeController,
         ...controllers,
       ],
@@ -134,7 +142,9 @@ export async function createApp({
         { provide: PeopleService, useValue: people },
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
-        { provide: EvidenceService, useValue: new EvidenceService(database, uploads) },
+        { provide: EvidenceService, useValue: evidence },
+        { provide: ReviewService, useValue: new ReviewService(review) },
+        { provide: FeedbackService, useValue: new FeedbackService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: WorkbookService, useValue: new WorkbookService(database) },

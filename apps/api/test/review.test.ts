@@ -1,0 +1,370 @@
+import { runSeed } from '@studio/db/migrations';
+import type { Role } from '@studio/shared';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Feedback } from '../src/review/feedback.controller.ts';
+import type { Queue, Review, ReviewStaff } from '../src/review/review.controller.ts';
+import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
+
+const HOME_COHORT = '019b0000-0000-7000-8000-000000000c01';
+const OTHER_COHORT = '019b0000-0000-7000-8000-000000000c02';
+const ARTIFACT = '019b0000-0000-7000-8000-00000000a001';
+const PEOPLE = ['student', 'reviewer', 'course_lead', 'admin', 'funder'] as const;
+
+let api: TestApi;
+
+const sql = <T extends object>(text: string, values: unknown[] = []) =>
+  api.database.admin.query<T>(text, values);
+const call = (role: Role, method: 'get' | 'post' | 'patch', path: string, body?: object) => {
+  const agent = request(api.server);
+  const sent = agent[method](`/api/v1${path}`).set({
+    'x-test-role': role,
+    'x-csrf-token': TEST_CSRF,
+    origin: APP_ORIGIN,
+  });
+  return body ? sent.send(body) : sent;
+};
+const submit = (note = '') => call('student', 'post', `/artifacts/${ARTIFACT}/submit`, { note });
+const queue = async (role: Role, query = '') =>
+  (await call(role, 'get', `/review/queue${query}`).expect(200)).body as Queue;
+const itemId = async () => {
+  const [item] = (await queue('admin')).items;
+  if (!item) throw new Error('Nothing in the queue');
+  return item.id;
+};
+const read = async (role: Role, id: string) =>
+  (await call(role, 'get', `/review/items/${id}`).expect(200)).body as Review;
+const decide = (role: Role, id: string, action: string, message = '', versionNo = 1) =>
+  call(role, 'post', `/review/items/${id}/decision`, { action, message, versionNo });
+const assign = (role: Role, id: string, to: Role | null) =>
+  call(role, 'post', `/review/items/${id}/assign`, { assigneeId: to && userIdFor(to) });
+const statusOf = async () =>
+  (
+    await sql<{ status: string; verified_version: number | null }>(
+      'SELECT status, verified_version FROM artifacts WHERE id = $1',
+      [ARTIFACT],
+    )
+  ).rows[0];
+const emails = async () =>
+  (
+    await sql<{ user_id: string; template: string }>(
+      'SELECT user_id, template FROM email_outbox ORDER BY created_at, id',
+    )
+  ).rows.map(({ user_id, template }) => ({
+    to: PEOPLE.find((role) => userIdFor(role) === user_id),
+    template,
+  }));
+
+beforeAll(async () => {
+  api = await startTestApi();
+  await runSeed(api.database.migratorUrl, 'reference');
+  await runSeed(api.database.migratorUrl, 'demo');
+  for (const role of PEOPLE) {
+    await sql(`INSERT INTO users (id, email, full_name, status) VALUES ($1, $2, $3, 'active')`, [
+      userIdFor(role),
+      `${role}@example.test`,
+      `The ${role}`,
+    ]);
+    await sql('INSERT INTO user_roles (user_id, role) VALUES ($1, $2)', [userIdFor(role), role]);
+  }
+  await sql(`INSERT INTO cohorts (id, name, starts_on) VALUES ($1, 'Other', '2027-01-11')`, [
+    OTHER_COHORT,
+  ]);
+  await sql(
+    `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
+     SELECT $1, $1, $2, v.id FROM course_versions v JOIN courses c ON c.id = v.course_id
+      WHERE c.code = 'RES 202'`,
+    [userIdFor('student'), HOME_COHORT],
+  );
+});
+afterAll(() => api.close());
+
+beforeEach(async () => {
+  await sql('DELETE FROM review_items');
+  await sql('DELETE FROM comments');
+  await sql('DELETE FROM evidence_links');
+  await sql('DELETE FROM artifact_versions');
+  await sql('DELETE FROM artifacts');
+  await sql('DELETE FROM email_outbox');
+  await sql('DELETE FROM staff_cohorts');
+  await sql(`UPDATE settings SET value = 'false' WHERE key = 'sla.pause_weekends'`);
+  await sql(
+    `INSERT INTO staff_cohorts (staff_id, cohort_id, role)
+     VALUES ($1, $3, 'reviewer'), ($2, $3, 'course_lead')`,
+    [userIdFor('reviewer'), userIdFor('course_lead'), HOME_COHORT],
+  );
+  await sql(
+    `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+     VALUES ($1, $2, $2, 'Plot map', 'draft')`,
+    [ARTIFACT, userIdFor('student')],
+  );
+  await sql(
+    `INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                    storage_key, state, sha256)
+     SELECT gen_random_uuid(), $1, n, 'map.csv', 'csv', 1, 'key-' || n, 'ready', ''
+       FROM generate_series(1, 2) AS n`,
+    [ARTIFACT],
+  );
+  await sql(
+    `INSERT INTO evidence_links SELECT $1, id FROM outcomes WHERE title IN ('Plot map', 'Data sheets')`,
+    [ARTIFACT],
+  );
+});
+
+describe('sending work for review', () => {
+  it('[J7] [FR-REV-001] puts it in the queue of its cohort, once', async () => {
+    await submit('I drew the scale bar again').expect(204);
+    expect(await statusOf()).toEqual({ status: 'under_review', verified_version: null });
+    await submit().expect(409);
+
+    for (const role of ['reviewer', 'course_lead', 'admin'] as const) {
+      const { items, found, open } = await queue(role);
+      expect(found).toBe(1);
+      expect(open).toEqual({ mine: 0, all: 1 });
+      expect(items).toMatchObject([
+        {
+          title: 'Plot map',
+          status: 'under_review',
+          student: { fullName: 'The student' },
+          courseCode: 'RES 202',
+          module: { position: 2, title: 'Maps and data sheets' },
+          outcomes: [{ code: '2.1' }, { code: '2.2' }],
+          standing: 'on_time',
+          answeredAt: null,
+          assignee: null,
+        },
+      ]);
+    }
+    const review = await read('reviewer', await itemId());
+    expect(review.note).toBe('I drew the scale bar again');
+    expect(review.artifact).toMatchObject({ id: ARTIFACT, mine: false });
+    await call('student', 'get', '/review/queue').expect(403);
+    await call('funder', 'get', '/review/queue').expect(403);
+  });
+
+  it('refuses a file that has not passed its check, and what is verified', async () => {
+    await sql(`UPDATE artifacts SET status = 'quarantined'`);
+    await submit().expect(409);
+    await sql(`UPDATE artifacts SET status = 'verified', verified_version = 1`);
+    const refused = await submit().expect(409);
+    expect(refused.body).toMatchObject({ code: 'ALREADY_VERIFIED_LOCKED' });
+  });
+});
+
+describe('deciding', () => {
+  it('[J8] [FR-REV-003] [FR-NTF-001] verifies, tells the student and keeps a record', async () => {
+    await submit();
+    const id = await itemId();
+    await decide('reviewer', id, 'verify', 'Easy to follow').expect(204);
+    expect(await statusOf()).toEqual({ status: 'verified', verified_version: 1 });
+    expect((await queue('reviewer')).open).toEqual({ mine: 0, all: 0 });
+    expect((await queue('reviewer', '?state=decided')).items).toMatchObject([{ id }]);
+    expect(await emails()).toEqual([{ to: 'student', template: 'evidence_verified' }]);
+    const { rows } = await sql(
+      `SELECT actor_id, target_id FROM audit_log WHERE action = 'review.verified'`,
+    );
+    expect(rows).toEqual([{ actor_id: userIdFor('reviewer'), target_id: ARTIFACT }]);
+    await decide('admin', id, 'request_revision', 'Wait').expect(409);
+  });
+
+  it('[J7] [FR-FDB-002] [FR-FDB-003] [FR-FDB-004] asks for a change, and gets it back', async () => {
+    await submit();
+    const first = await itemId();
+    await assign('course_lead', first, 'reviewer').expect(204);
+    await decide('reviewer', first, 'request_revision').expect(400);
+    await decide('reviewer', first, 'request_revision', 'Add a north arrow').expect(204);
+    expect((await statusOf())?.status).toBe('revision_needed');
+
+    const feedback = async () =>
+      ((await call('student', 'get', '/me/feedback').expect(200)).body as Feedback).threads;
+    expect(await feedback()).toMatchObject([
+      {
+        artifactId: ARTIFACT,
+        status: 'revision_needed',
+        messages: [
+          {
+            author: 'The reviewer',
+            mine: false,
+            kind: 'revision_prompt',
+            state: 'open',
+            body: 'Add a north arrow',
+          },
+        ],
+      },
+    ]);
+    const answer = { artifactId: ARTIFACT, body: 'Top right?' };
+    await call('student', 'post', '/comments', answer).expect(204);
+    await submit('Done').expect(204);
+    const second = await itemId();
+    expect(second).not.toBe(first);
+    const review = await read('reviewer', second);
+    expect(review.assignee?.fullName).toBe('The reviewer');
+    expect(review.messages).toMatchObject([
+      { state: 'addressed', mine: true },
+      { byStudent: true, author: null, body: 'Top right?' },
+    ]);
+    await decide('reviewer', second, 'verify').expect(204);
+    expect((await feedback())[0]?.messages[0]?.state).toBe('resolved');
+    expect(await emails()).toEqual([
+      { to: 'reviewer', template: 'review_assigned' },
+      { to: 'student', template: 'revision_requested' },
+      { to: 'reviewer', template: 'new_feedback' },
+      { to: 'reviewer', template: 'review_assigned' },
+      { to: 'student', template: 'evidence_verified' },
+    ]);
+  });
+
+  it('[FR-REV-006] stops the clock with the first answer, and still waits for a decision', async () => {
+    await submit();
+    const id = await itemId();
+    await sql(`UPDATE review_items SET submitted_at = now() - interval '25 hours'`);
+    expect((await queue('reviewer')).items[0]).toMatchObject({ standing: 'late' });
+    await decide('reviewer', id, 'feedback', 'Nice lines').expect(204);
+    const [item] = (await queue('reviewer', '?state=answered')).items;
+    expect(item?.answeredAt).not.toBeNull();
+    expect((await queue('reviewer', '?state=waiting')).found).toBe(0);
+    expect((await queue('reviewer', '?standing=late')).found).toBe(0);
+    await decide('reviewer', id, 'verify').expect(204);
+    const { rows } = await sql<{ first: boolean }>(
+      'SELECT first_response_at < decided_at AS first FROM review_items',
+    );
+    expect(rows).toEqual([{ first: true }]);
+  });
+
+  it('[FR-EVD-010] keeps the version verified before when a newer one is not', async () => {
+    await sql(`UPDATE artifacts SET verified_version = 1, current_version = 2`);
+    await submit().expect(204);
+    const id = await itemId();
+    const old = await decide('reviewer', id, 'request_revision', 'Look again', 1).expect(409);
+    expect(old.body).toMatchObject({ code: 'CONFLICT_REVISION' });
+    await decide('reviewer', id, 'request_revision', 'Look again', 2).expect(204);
+    expect(await statusOf()).toEqual({ status: 'revision_needed', verified_version: 1 });
+  });
+
+  it('lets nobody decide about their own work', async () => {
+    const own = userIdFor('admin');
+    await sql(
+      `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
+       SELECT $1, $1, cohort_id, course_version_id FROM enrollments WHERE id = $2
+       ON CONFLICT DO NOTHING`,
+      [own, userIdFor('student')],
+    );
+    await sql(
+      `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       VALUES ($1, $1, $1, 'Mine', 'under_review')`,
+      [own],
+    );
+    await sql(
+      `INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type,
+                                      size_bytes, storage_key, state, sha256)
+       VALUES ($1, $1, 1, 'map.csv', 'csv', 1, 'key-mine', 'ready', '')`,
+      [own],
+    );
+    await sql('INSERT INTO evidence_links SELECT $1, id FROM outcomes LIMIT 1', [own]);
+    await sql(
+      'INSERT INTO review_items (id, enrollment_id, artifact_id, version_no) VALUES ($1, $1, $1, 1)',
+      [own],
+    );
+    await decide('admin', own, 'verify').expect(403);
+  });
+});
+
+describe('who reviews what', () => {
+  it('[J9] [FR-REV-005] the course lead hands out reviews, and a reviewer does not', async () => {
+    await submit();
+    const id = await itemId();
+    await assign('reviewer', id, 'reviewer').expect(403);
+    await assign('course_lead', id, 'student').expect(404);
+    await assign('course_lead', id, 'reviewer').expect(204);
+    const { items, open } = await queue('reviewer', '?whose=mine');
+    expect(items[0]?.assignee).toEqual({ id: userIdFor('reviewer'), fullName: 'The reviewer' });
+    expect(open.mine).toBe(1);
+    const staff = async () =>
+      ((await call('course_lead', 'get', '/review/staff').expect(200)).body as ReviewStaff).staff;
+    expect(await staff()).toEqual([
+      { id: userIdFor('course_lead'), fullName: 'The course_lead', openReviews: 0 },
+      { id: userIdFor('reviewer'), fullName: 'The reviewer', openReviews: 1 },
+    ]);
+    await assign('course_lead', id, null).expect(204);
+    expect((await queue('reviewer', '?whose=mine')).found).toBe(0);
+    await call('reviewer', 'get', '/review/staff').expect(403);
+  });
+
+  it('[J25] [FR-AUTH-011] a review from another cohort opens that item and nothing else', async () => {
+    await sql('UPDATE staff_cohorts SET cohort_id = $1 WHERE staff_id = $2', [
+      OTHER_COHORT,
+      userIdFor('reviewer'),
+    ]);
+    await submit();
+    const id = await itemId();
+    const second = '019b0000-0000-7000-8000-00000000a002';
+    await sql(
+      `INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       VALUES ($1, $2, $2, 'Diary', 'draft')`,
+      [second, userIdFor('student')],
+    );
+    expect((await queue('reviewer')).found).toBe(0);
+    await call('reviewer', 'get', `/review/items/${id}`).expect(404);
+    await decide('reviewer', id, 'verify').expect(404);
+
+    await assign('course_lead', id, 'reviewer').expect(204);
+    expect((await queue('reviewer')).found).toBe(1);
+    expect((await read('reviewer', id)).student.fullName).toBe('The student');
+    await call('reviewer', 'get', `/artifacts/${second}`).expect(404);
+
+    await assign('course_lead', id, null).expect(204);
+    await call('reviewer', 'get', `/review/items/${id}`).expect(404);
+    await call('reviewer', 'get', `/artifacts/${ARTIFACT}`).expect(404);
+  });
+});
+
+it('[FR-REV-002] [FR-REV-007] filters by student, course, module, state and time', async () => {
+  await submit();
+  const { items } = await queue('reviewer');
+  await sql(`UPDATE review_items SET submitted_at = now() - interval '20 hours'`);
+  const module = items[0]?.module.id ?? '';
+  for (const [query, found] of [
+    ['student=STUD', 1],
+    ['student=100%25', 0],
+    ['course=RES%20202', 1],
+    ['course=RES%20101', 0],
+    [`module=${module}`, 1],
+    [`module=${userIdFor('admin')}`, 0],
+    ['standing=at_risk', 1],
+    ['standing=late', 0],
+    ['state=waiting', 1],
+    ['state=decided', 0],
+    ['sort=student', 1],
+    ['sort=newest', 1],
+  ] as const) {
+    expect((await queue('reviewer', `?${query}`)).found, query).toBe(found);
+  }
+  expect((await queue('reviewer')).weekendsCount).toBe(true);
+  await sql(`UPDATE settings SET value = 'true' WHERE key = 'sla.pause_weekends'`);
+  expect((await queue('reviewer')).weekendsCount).toBe(false);
+});
+
+it('has made-up people to try it with, also after a second run', async () => {
+  for (const seed of ['demo-people', 'demo-people'] as const) {
+    await runSeed(api.database.migratorUrl, seed);
+  }
+  const { items, open } = await queue('admin');
+  expect(open.all).toBe(14);
+  expect(items.map(({ standing }) => standing)).toEqual([
+    'late',
+    'at_risk',
+    'at_risk',
+    'at_risk',
+    ...Array.from({ length: 10 }, () => 'on_time'),
+  ]);
+  const review = await read('reviewer', items[0]?.id ?? '');
+  expect(review.artifact.preview).toMatchObject({ kind: 'table', rowCount: 24 });
+  expect((await queue('admin', '?state=decided')).found).toBe(7);
+});
+
+it('leaves out practice cohorts', async () => {
+  await submit();
+  await sql('UPDATE cohorts SET is_sandbox = true WHERE id = $1', [HOME_COHORT]);
+  expect((await queue('admin')).open.all).toBe(0);
+  await sql('UPDATE cohorts SET is_sandbox = false');
+});

@@ -16,6 +16,7 @@ const DUE_SOON_MS = 3 * 24 * 60 * 60 * 1000;
 const NEAR_GOAL_WORDS = 250;
 
 const WRITE = { href: '/studio/workbook', action: 'Open my workbooks' };
+const FEEDBACK = { href: '/studio/feedback', action: 'See what to change' };
 const EVIDENCE = { href: '/studio/evidence', action: 'Open my evidence' };
 
 /** What there is to say, the most useful first. Fixed rules, no AI. */
@@ -28,7 +29,7 @@ export function nudgesFor(
   const nudges: Nudge[] = [];
   if (nextAction.kind === 'revise') {
     const text = `One change is waiting: ${nextAction.title}.`;
-    nudges.push({ id: `revise:${nextAction.title}`, text, ...EVIDENCE });
+    nudges.push({ id: `revise:${nextAction.title}`, text, ...FEEDBACK });
   }
   if (nextAction.kind === 'replace_file') {
     const text = `A file needs another try: ${nextAction.title}.`;

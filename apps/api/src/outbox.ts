@@ -14,6 +14,12 @@ export interface EmailTemplates {
   email_changed: { to: string };
   mfa_on: { at: string };
   mfa_off: { at: string };
+  /** For the student. `title` is what they called their evidence. */
+  evidence_verified: { title: string; link: string };
+  revision_requested: { title: string; link: string };
+  new_feedback: { title: string; link: string };
+  /** For staff. */
+  review_assigned: { title: string; link: string };
 }
 
 /**

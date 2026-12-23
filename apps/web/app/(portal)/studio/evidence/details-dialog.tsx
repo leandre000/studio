@@ -1,6 +1,7 @@
-import { Button, Dialog, useToast } from '@studio/ui';
+import { statusAfter } from '@studio/shared';
+import { Button, Dialog, Textarea, useToast } from '@studio/ui';
 import { useRef, useState } from 'react';
-import { FormError } from '../../../../components/form-parts.tsx';
+import { FormError, GhostLink } from '../../../../components/form-parts.tsx';
 import {
   describeEvidence,
   downloadEvidence,
@@ -13,6 +14,7 @@ import {
   type EvidenceVersion,
 } from '../../../../lib/evidence.ts';
 import { useAction, useLoaded } from '../../../../lib/hooks.ts';
+import { sendForReview } from '../../../../lib/review.ts';
 import { DetailsForm } from './details-form.tsx';
 
 const WHEN = new Intl.DateTimeFormat('en-GB', {
@@ -86,11 +88,21 @@ export function DetailsDialog({
   const toast = useToast();
   const picker = useRef<HTMLInputElement>(null);
   const [isRemoving, setIsRemoving] = useState(false);
-  const [details, setDetails] = useState<EvidenceDetails>({
+  const [isSending, setIsSending] = useState(false);
+  const [note, setNote] = useState('');
+  const [saved] = useState<EvidenceDetails>({
     title: evidence.title,
     description: evidence.description,
     capturedOn: evidence.capturedOn,
     outcomeIds: evidence.outcomes.map(({ id }) => id),
+  });
+  const [details, setDetails] = useState(saved);
+  const submit = useAction(async () => {
+    if (details !== saved) await describeEvidence(evidence.id, details);
+    await sendForReview(evidence.id, note);
+    toast({ kind: 'success', title: 'Sent to your reviewers' });
+    onChanged();
+    onClose();
   });
   const save = useAction(async () => {
     await describeEvidence(evidence.id, details);
@@ -112,6 +124,48 @@ export function DetailsDialog({
   });
   const isLocked = evidence.verifiedVersion !== null || evidence.status === 'under_review';
 
+  // A newer file that is still being checked would otherwise arrive after the review started.
+  const canSend =
+    statusAfter(evidence.status, 'submit') !== undefined &&
+    evidence.current.state === 'ready' &&
+    evidence.next?.state !== 'checking';
+
+  if (isSending) {
+    return (
+      <Dialog
+        open
+        onOpenChange={onClose}
+        title="Send for review"
+        description={`Your reviewers look at ${evidence.title}, version ${evidence.current.versionNo}. They aim to answer within a day.`}
+        actions={
+          <>
+            <Button variant="primary" loading={submit.pending} onClick={submit.run}>
+              Send it
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setIsSending(false);
+              }}
+            >
+              Not yet
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          label="A note for your reviewer (optional)"
+          hint="What should they look at? What did you change?"
+          maxLength={2000}
+          value={note}
+          onChange={({ target }) => {
+            setNote(target.value);
+          }}
+        />
+        <FormError>{submit.error?.message}</FormError>
+      </Dialog>
+    );
+  }
   if (isRemoving) {
     return (
       <Dialog
@@ -147,7 +201,21 @@ export function DetailsDialog({
       description="Change what you wrote, or put a newer file in its place."
       actions={
         <>
-          <Button variant="primary" loading={save.pending} onClick={save.run}>
+          {canSend && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setIsSending(true);
+              }}
+            >
+              Send for review
+            </Button>
+          )}
+          <Button
+            variant={canSend ? 'secondary' : 'primary'}
+            loading={save.pending}
+            onClick={save.run}
+          >
             Save changes
           </Button>
           {canReplace && (
@@ -168,6 +236,9 @@ export function DetailsDialog({
         </>
       }
     >
+      {evidence.status === 'revision_needed' && (
+        <GhostLink href={`/studio/feedback?about=${evidence.id}`}>See what to change</GhostLink>
+      )}
       <Versions evidence={evidence} />
       <DetailsForm
         course={evidence.courseCode}

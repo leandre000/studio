@@ -107,6 +107,17 @@ beforeAll(async () => {
             CASE status WHEN 'draft' THEN 'ready' ELSE 'rejected' END, '' FROM artifacts`,
   );
   await db.admin.query('INSERT INTO evidence_links SELECT id, $1 FROM artifacts', [id(201)]);
+  // Aline sent hers for review. Somebody from outside her cohort was given it.
+  await db.admin.query(
+    `INSERT INTO review_items (id, enrollment_id, artifact_id, version_no, assignee_id)
+     VALUES ($1, $1, $1, 1, $2)`,
+    [people.aline.id, people.leadB.id],
+  );
+  await db.admin.query(
+    `INSERT INTO comments (id, artifact_id, author_id, kind, body)
+     VALUES ($1, $2, $1, 'revision_prompt', 'Add a scale bar')`,
+    [people.reviewerA.id, people.aline.id],
+  );
   await db.admin.query(
     `INSERT INTO engagement_weeks (user_id, week_start) VALUES ($1, '2026-11-16')`,
     [people.aline.id],
@@ -174,11 +185,13 @@ describe('every table', () => {
   const visible: Record<string, Partial<Record<Person, number>> | '-'> = {
     ai_consents: { aline: 1 },
     // A file that did not pass its check is for its owner alone (FR-EVD-005).
-    artifact_versions: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
-    artifacts: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    artifact_versions: { aline: 2, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
+    // LeadB was given one of Aline's to review: that one, and who she is (FR-AUTH-011).
+    artifacts: { aline: 2, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
     audit_ip: { admin: 1 },
     audit_log: { admin: 1 },
     cohorts: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    comments: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
     consents: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     course_versions: {
       aline: 1,
@@ -192,17 +205,18 @@ describe('every table', () => {
     courses: { aline: 6, eric: 6, reviewerA: 6, leadB: 6, admin: 6, funder: 6, unassigned: 6 },
     email_changes: '-',
     email_outbox: {},
-    enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    enrollments: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
     // Not even an administrator sees how much somebody writes, or what they earned (FR-ENG-009).
     engagement_weeks: { aline: 1 },
     achievements: { aline: 1 },
     celebrations: { aline: 1 },
-    evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
+    evidence_links: { aline: 2, eric: 1, reviewerA: 1, leadB: 2, admin: 2 },
     invitations: { admin: 1 },
     mfa_recovery_codes: '-',
     modules: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
+    review_items: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
     schema_migrations: '-',
     sources: { aline: 1 },
     service_principals: { admin: 1 },
@@ -221,7 +235,7 @@ describe('every table', () => {
     teaching_resources: { aline: 1, eric: 1, reviewerA: 2, leadB: 1, admin: 2, unassigned: 1 },
     user_prefs: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 1, funder: 1, unassigned: 1 },
     user_roles: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
-    users: { aline: 1, eric: 1, reviewerA: 2, leadB: 2, admin: 7, funder: 1, unassigned: 1 },
+    users: { aline: 1, eric: 1, reviewerA: 2, leadB: 3, admin: 7, funder: 1, unassigned: 1 },
     workbook_sections: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
     workbook_versions: { aline: 1, eric: 1 },
     workbooks: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
@@ -351,12 +365,11 @@ describe('writing', () => {
       `status = 'verified'`,
       `status = 'peer_reviewed'`,
       'current_version = 2',
+      'verified_version = 1',
     ]) {
       await expect(asPerson('aline', set(change)), change).rejects.toThrow(/decide about/);
     }
-    for (const change of ['verified_version = 1', 'peer_review_enabled = true']) {
-      await expect(asPerson('aline', set(change)), change).rejects.toThrow(denied);
-    }
+    await expect(asPerson('aline', set('peer_review_enabled = true'))).rejects.toThrow(denied);
     await expect(
       asPerson('aline', (client) =>
         client.query(`UPDATE artifacts SET status = 'draft' WHERE id = $1`, [badFile]),
@@ -369,6 +382,50 @@ describe('writing', () => {
         await set('deleted_at = now()')(client);
       }),
     ).rejects.toThrow(/decide about/);
+  });
+
+  it('[FR-REV-003] [FR-REV-005] lets staff decide about evidence in review, and nothing else', async () => {
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    const own = `id = '${people.aline.id}'`;
+    const verify = `UPDATE artifacts SET status = 'verified', verified_version = 1 WHERE ${own}`;
+    // Only while it waits for them.
+    expect((await asPerson('reviewerA', run(verify))).rowCount).toBe(0);
+    await db.admin.query(`UPDATE artifacts SET status = 'under_review' WHERE ${own}`);
+    for (const name of names) {
+      const mayDecide = ['reviewerA', 'leadB', 'admin'].includes(name);
+      const decided = asPerson(name, run(verify));
+      if (name === 'aline') await expect(decided).rejects.toThrow(/only the check and staff/);
+      else expect((await decided).rowCount, name).toBe(mayDecide ? 1 : 0);
+    }
+    for (const change of [
+      `status = 'verified'`,
+      `status = 'revision_needed', verified_version = 1`,
+      `status = 'verified', verified_version = 1, title = 'Better'`,
+      `title = 'Better'`,
+    ]) {
+      await expect(
+        asPerson('reviewerA', run(`UPDATE artifacts SET ${change} WHERE ${own}`)),
+        change,
+      ).rejects.toThrow(/staff only decide|row-level security/);
+    }
+    const give = `UPDATE review_items SET assignee_id = '${people.unassigned.id}'`;
+    // LeadB leads another cohort, so having it to review is not enough.
+    for (const name of ['reviewerA', 'leadB'] as const) {
+      await expect(asPerson(name, run(give)), name).rejects.toThrow(/who reviews/);
+    }
+    expect((await asPerson('admin', run(give))).rowCount).toBe(1);
+    expect((await asPerson('aline', run(give))).rowCount).toBe(0);
+
+    const say = (kind: string) =>
+      `INSERT INTO comments (id, artifact_id, author_id, kind, body)
+       VALUES (gen_random_uuid(), '${people.aline.id}', app_user_id(), '${kind}', 'Hello')`;
+    await expect(asPerson('aline', run(say('revision_prompt')))).rejects.toThrow(denied);
+    await expect(asPerson('eric', run(say('comment')))).rejects.toThrow(denied);
+    expect((await asPerson('aline', run(say('comment')))).rowCount).toBe(1);
+    await expect(asPerson('aline', run(`UPDATE comments SET state = 'resolved'`))).rejects.toThrow(
+      denied,
+    );
+    await db.admin.query(`UPDATE artifacts SET status = 'draft' WHERE ${own}`);
   });
 
   it('[FR-EVD-005] leaves what is known about a file to the check', async () => {
