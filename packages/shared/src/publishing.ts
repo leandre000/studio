@@ -20,3 +20,7 @@ export const PUBLISHING_WORDS_VERSION = 'draft-1';
 
 /** The name on a paper that stays after its author was erased (FR-PUB-009). */
 export const FORMER_TRAINEE = 'Former RCIL trainee';
+
+/** Where RCIL uses the work of a student (FR-ANL-007). */
+export const ADOPTION_KINDS = ['research_brief', 'community_initiative'] as const;
+export type AdoptionKind = (typeof ADOPTION_KINDS)[number];

@@ -10,7 +10,7 @@ import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import { staffNames } from '../review/messages.ts';
 import type { MyPortfolio } from './papers.controller.ts';
-import { addConsents, paperPath, type PublishingParts } from './papers.service.ts';
+import { addConsents, adoptionsOf, paperPath, type PublishingParts } from './papers.service.ts';
 import { picturesOf, verifiedEvidence, writtenSections } from './paper.ts';
 
 const FIRST = ['amber', 'bright', 'calm', 'clear', 'early', 'gentle', 'golden', 'green', 'high'];
@@ -44,6 +44,10 @@ export class PortfolioService {
         sections: await writtenSections(trx, userId).execute(),
         evidence: await verifiedEvidence(trx, { ownerId: userId }),
         papers,
+        adoptions: await adoptionsOf(
+          trx,
+          papers.map(({ id }) => id),
+        ),
         names: await staffNames(
           trx,
           papers.map(({ approved_by }) => approved_by),
@@ -129,6 +133,7 @@ export class PortfolioService {
         path: paperPath(box, paper),
         sentAt: paper.created_at.toISOString(),
         publishedAt: paper.published_at?.toISOString() ?? null,
+        adoptions: found.adoptions.get(paper.id) ?? [],
       })),
     };
   }

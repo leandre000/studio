@@ -12,7 +12,7 @@ export interface Session {
   privacyAccepted: boolean;
   mfaEnabled: boolean;
   /** Calm mode takes away the ring, the streak, the stars and achievements (FR-ENG-004). Pulse is a choice (FR-ENG-005). */
-  appearance: Appearance & { calmMode: boolean; pulse: boolean };
+  appearance: Appearance & { calmMode: boolean; pulse: boolean; sound: boolean; haptics: boolean };
 }
 
 /** `null` when nobody is signed in. */

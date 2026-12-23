@@ -31,6 +31,7 @@ export interface Impact {
   finished: number;
   outcomesVerified: number;
   papersPublished: number;
+  papersUsed: number;
   cohorts: { name: string; trainees: number; finished: number }[];
   papers: {
     title: string;

@@ -2,6 +2,7 @@ import type { DB } from '@studio/db';
 import {
   FORMER_TRAINEE,
   PUBLISHING_WORDS_VERSION,
+  type AdoptionKind,
   type PaperStatus,
   type PaperVisibility,
 } from '@studio/shared';
@@ -23,7 +24,7 @@ import {
   type PaperContent,
   type PaperView,
 } from './paper.ts';
-import type { Publishing, StaffPapers } from './papers.controller.ts';
+import type { Adoption, Publishing, StaffPapers } from './papers.controller.ts';
 
 export interface PublishingParts {
   database: Database;
@@ -68,6 +69,30 @@ export async function viewOf(
     references: content.references,
     evidence: await stamped(trx, uploads, content.evidence),
   };
+}
+
+/** Where RCIL used each of these papers, by the ID of the paper. */
+export async function adoptionsOf(trx: Transaction<DB>, paperIds: string[]) {
+  if (paperIds.length === 0) return new Map<string, never[]>();
+  const rows = await trx
+    .selectFrom('adoptions')
+    .where('publication_id', 'in', paperIds)
+    .orderBy('adopted_on')
+    .orderBy('id')
+    .select(['id', 'publication_id', 'kind', 'title', sql<string>`adopted_on::text`.as('day')])
+    .execute();
+  return new Map(
+    [...Map.groupBy(rows, ({ publication_id }) => publication_id)].map(([paperId, all]) => [
+      paperId,
+      // The database only accepts these values.
+      all.map(({ id, kind, title, day }) => ({
+        id,
+        kind: kind as AdoptionKind,
+        title,
+        adoptedOn: day,
+      })),
+    ]),
+  );
 }
 
 export class PapersService {
@@ -135,8 +160,8 @@ export class PapersService {
   }
 
   async list(identity: Identity): Promise<StaffPapers> {
-    const rows = await this.#parts.database.as(identity, (trx) =>
-      trx
+    const { rows, adoptions } = await this.#parts.database.as(identity, async (trx) => {
+      const rows = await trx
         .selectFrom('publications as p')
         .innerJoin('users as u', 'u.id', 'p.author_id')
         .leftJoin('enrollments as e', 'e.id', 'p.enrollment_id')
@@ -159,8 +184,15 @@ export class PapersService {
         )
         .orderBy('p.created_at', 'desc')
         .limit(MOST_LISTED)
-        .execute(),
-    );
+        .execute();
+      return {
+        rows,
+        adoptions: await adoptionsOf(
+          trx,
+          rows.map(({ id }) => id),
+        ),
+      };
+    });
     return {
       papers: rows.map((row) => ({
         id: row.id,
@@ -172,6 +204,7 @@ export class PapersService {
         status: row.status as PaperStatus,
         visibility: row.visibility as PaperVisibility,
         sentAt: row.created_at.toISOString(),
+        adoptions: adoptions.get(row.id) ?? [],
       })),
     };
   }
@@ -338,6 +371,67 @@ export class PapersService {
         kind: 'paper_removed',
         title: paper.title,
         about: { paperId: id, isForStaff: false },
+      });
+    });
+  }
+
+  async adopt(
+    identity: Identity,
+    paperId: string,
+    { kind, title, adoptedOn }: Adoption,
+    address: string | undefined,
+  ): Promise<string> {
+    const id = newId();
+    await this.#parts.database.as(identity, async (trx) => {
+      const paper = await trx
+        .selectFrom('publications')
+        .where('id', '=', paperId)
+        .select(['status', 'author_id'])
+        .executeTakeFirst();
+      if (!paper) throw new Problem('NOT_FOUND');
+      if (paper.author_id === identity.userId) throw new Problem('FORBIDDEN');
+      if (paper.status !== 'approved' && paper.status !== 'published') {
+        throw new Problem('PREREQUISITE_UNMET', { detail: 'This paper is not approved' });
+      }
+      await trx
+        .insertInto('adoptions')
+        .values({
+          id,
+          publication_id: paperId,
+          kind,
+          title,
+          adopted_on: adoptedOn,
+          recorded_by: identity.userId,
+        })
+        .execute();
+      await writeAudit(trx, {
+        action: 'publication.adopted',
+        actorId: identity.userId,
+        target: { type: 'publication', id: paperId },
+        address,
+      });
+    });
+    return id;
+  }
+
+  async unadopt(
+    identity: Identity,
+    paperId: string,
+    id: string,
+    address: string | undefined,
+  ): Promise<void> {
+    await this.#parts.database.as(identity, async (trx) => {
+      const { numDeletedRows } = await trx
+        .deleteFrom('adoptions')
+        .where('id', '=', id)
+        .where('publication_id', '=', paperId)
+        .executeTakeFirst();
+      if (numDeletedRows === 0n) throw new Problem('NOT_FOUND');
+      await writeAudit(trx, {
+        action: 'publication.adoption_removed',
+        actorId: identity.userId,
+        target: { type: 'publication', id: paperId },
+        address,
       });
     });
   }

@@ -299,7 +299,13 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **An answer is judged when somebody presses "Check my answer".** On the approved screen it happens on choosing one. With a keyboard, that would send every answer on the way to the one that is meant.
 
-**Badges and live training for staff are not built.** FR-SLS-008 and FR-SLS-009 say "could".
+**A certificate for staff is made when they ask for it, and nothing is kept.** It says which lessons somebody finished and when, and no answers. Nobody else can get it or hears about it (FR-SLS-008). It says that it is not an accredited qualification, because nobody has decided that it is.
+
+**A live session for staff has no class.** Any member of staff can plan one, and all staff can join (FR-SLS-009). Its files come from the published lessons for staff. Staff have no workbook, so they work on an exercise on paper or together and press "I am done". There is no writing to share, so nobody can be shown on the class screen. The host sees who is there, and the page says so before they press.
+
+**Every screen needs a code of its own.** A session can have several (FR-LIV-011), and they all show the same. Different contents on different screens are not built.
+
+**Sounds and vibration are two switches in the settings.** Both are off (FR-ENG-008). The sounds are made in the browser, so there are no files. iPhones and iPads cannot vibrate from a website, and the switch says so there.
 
 **A paper is a copy of the work on the day it was sent in.** Changes in the workbook after that do not reach it, so what staff approved is what people read. It is kept in the database as cleaned text, and not as an HTML file in the file storage as in TDB 4.2, so that one rule decides who can read it.
 
@@ -317,7 +323,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Reports are made at once.** _Provisional, C12._ They hold a handful of totals, so the table of waiting exports in TDB 4.2 is not needed. An administrator decides which funder sees which report, and can take it back.
 
-**The funder page leaves out "findings used in RCIL field projects".** It is on the approved screen, but nothing in the studio knows that number.
+**Course leads write down when RCIL uses a paper.** They name the research brief or the community initiative (FR-ANL-007). Only an approved paper can have such a record. Its author sees it. Funders see the number of papers used, once there is one, in place of "findings used in RCIL field projects" on the approved screen. If the paper goes, so does the record.
 
 **On a phone, Feedback and Portfolio are under "You".** The round bar at the bottom has room for five.
 

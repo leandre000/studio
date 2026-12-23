@@ -11,6 +11,7 @@ import {
   takeBackPaper,
   type StaffPaper,
 } from '../../../../lib/publishing.ts';
+import { Adoptions } from './adoptions.tsx';
 
 const CHECKS = [
   'The text says what the evidence shows',
@@ -107,9 +108,11 @@ function RemoveDialog({
 /** What to look at before a paper is approved, and the decision. */
 export function Approve({
   paper,
+  onChanged,
   onDone,
 }: {
   paper: StaffPaper;
+  onChanged: () => void;
   /** With words that say what was done. */
   onDone: (done: string) => void;
 }) {
@@ -177,6 +180,9 @@ export function Approve({
               : `${firstName} still chooses who can read it. Nothing is public yet.`}
           </p>
         </>
+      )}
+      {(status === 'approved' || status === 'published') && (
+        <Adoptions paper={paper} onChanged={onChanged} />
       )}
       {status !== 'rendering' && <DownloadPdf at={`/publications/${id}`} />}
       {isAdmin && (

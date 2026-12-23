@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { Check, Star, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { countOf } from '../../../../lib/courses.ts';
+import { feelReached } from '../../../../lib/feedback.ts';
 import {
   ACHIEVEMENT_TEXTS,
   celebrated,
@@ -50,6 +51,7 @@ export function Celebration({
 }) {
   const [isOpen, setIsOpen] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(feelReached, []);
   useEffect(() => {
     // Off with Reduce effects and Data-saver, and when the device asks for less movement.
     if (!canvas.current || document.documentElement.dataset['effects'] === 'reduced') return;

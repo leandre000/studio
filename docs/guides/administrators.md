@@ -22,11 +22,13 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 - **Overview** shows how students are doing and why somebody needs a conversation. It is a reason to talk to them, not a grade.
 - **Queue** holds the work that waits for an answer, the most urgent first.
 - **Students** has a switch for **Pulse**, for you and the course leads. It lets a class share good news. Only students who say yes appear.
+- **Live** can also hold a training for staff: choose **Staff only** when you plan it. All staff find it in the **Learning Space**, and no student does.
+- **Learning Space** has a certificate for each training that somebody finished. Only that person can download it.
 - **Settings** holds the time to answer, when students count as quiet or late, file sizes, and the words of the emails. A change works at once.
 
 ## What leaves the studio
 
-- **Publications:** only a course lead or an administrator can approve a paper, and only its author can make it public. An administrator can take it down there, at once.
+- **Publications:** only a course lead or an administrator can approve a paper, and only its author can make it public. An administrator can take it down there, at once. When RCIL uses an approved paper in a research brief or a community initiative, record it beside the paper. Its author sees that, and funders see how many papers are used.
 - **Reports:** totals without names. A funder sees a report only after you release it, and you can take that back.
 
 ## Somebody asks for their data

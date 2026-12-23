@@ -1,6 +1,7 @@
 import type { ReviewAction, TrackContent, TrackLesson } from '@studio/shared';
 import { callApi } from './api.ts';
 import type { Resource } from './resources.ts';
+import { saveFile } from './save-file.ts';
 
 export interface TrackCard {
   id: string;
@@ -77,6 +78,11 @@ export const getTracks = () => callApi<{ tracks: TrackCard[] }>('GET', '/learnin
 export const getTrack = (id: string) => callApi<Track>('GET', `/learning/tracks/${id}`);
 export const completeLesson = (trackId: string, lessonId: string) =>
   callApi('POST', `/learning/tracks/${trackId}/lessons/${lessonId}/complete`);
+export async function downloadCertificate(trackId: string, title: string): Promise<void> {
+  const { pdf } = await callApi<{ pdf: string }>('GET', `/learning/tracks/${trackId}/certificate`);
+  const bytes = Uint8Array.from(atob(pdf), (letter) => letter.charCodeAt(0));
+  saveFile(`Certificate, ${title}.pdf`, new Blob([bytes], { type: 'application/pdf' }));
+}
 export const answerQuestion = (trackId: string, questionId: string, chosen: number) =>
   callApi('POST', `/learning/tracks/${trackId}/questions/${questionId}/attempt`, { chosen });
 

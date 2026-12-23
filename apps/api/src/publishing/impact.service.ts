@@ -46,6 +46,10 @@ export class ImpactService {
       const finishedIn = (some: typeof people) => countOf(some.filter(({ id }) => done.has(id)));
       const papers = await publicPapers(trx).select('visibility').execute();
       const shown = papers.filter(({ visibility }) => visibility === 'portfolio');
+      const { used } = await trx
+        .selectFrom('adoptions')
+        .select(sql<number>`count(DISTINCT publication_id)::int`.as('used'))
+        .executeTakeFirstOrThrow();
       const names = await namesOf(
         trx,
         shown.map(({ author_id }) => author_id),
@@ -63,6 +67,7 @@ export class ImpactService {
         finished: finishedIn(people),
         outcomesVerified: outcomes.filter(isVerified).length,
         papersPublished: papers.length,
+        papersUsed: used,
         cohorts: [...Map.groupBy(people, ({ cohort_id }) => cohort_id).values()].map((some) => ({
           name: some[0]?.name ?? '',
           trainees: countOf(some),

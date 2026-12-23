@@ -53,7 +53,7 @@ test('[J21] [FR-SLS-006] practice looks like the queue and sends nothing', async
   expect(sent).toEqual([]);
 });
 
-test('[J21] [FR-SLS-002] [FR-SLS-004] a course lead writes lessons and publishes them', async ({
+test('[J21] [FR-SLS-002] [FR-SLS-004] [FR-SLS-008] a course lead writes lessons, and gets a certificate', async ({
   page,
 }) => {
   const title = `Field safety ${word()}`;
@@ -90,6 +90,13 @@ test('[J21] [FR-SLS-002] [FR-SLS-004] a course lead writes lessons and publishes
   await page.getByRole('link', { name: 'Learning Space' }).last().click();
   await page.getByRole('link', { name: `Start: ${title}` }).click();
   await expect(page.getByRole('textbox')).toContainText('Say where you go.');
+
+  await page.getByRole('button', { name: 'Mark lesson complete' }).click();
+  await expect(page.getByText(/^You finished all of it/)).toBeVisible();
+  await checkPage(page);
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download your certificate' }).click();
+  expect((await file).suggestedFilename()).toBe(`Certificate, ${title}.pdf`);
 });
 
 test('[J21] [FR-SLS-001] a student finds no Learning Space', async ({ page }) => {

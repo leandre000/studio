@@ -1,13 +1,19 @@
 import type { PaperStatus } from '@studio/shared';
 import { Button, Dialog, StatusBadge, type WorkStatus } from '@studio/ui';
-import { FileCheck } from 'lucide-react';
+import { FileCheck, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { CopyLink } from '../../../../components/copy-link.tsx';
 import { DownloadPdf } from '../../../../components/download-pdf.tsx';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { LaterLink } from '../../../../components/later-link.tsx';
 import { useAction } from '../../../../lib/hooks.ts';
-import { publishPaper, takeBackPaper, wholeDay, type MyPaper } from '../../../../lib/publishing.ts';
+import {
+  ADOPTION_NAMES,
+  publishPaper,
+  takeBackPaper,
+  wholeDay,
+  type MyPaper,
+} from '../../../../lib/publishing.ts';
 
 const STATES: Partial<Record<PaperStatus, { look: WorkStatus; label: string }>> = {
   rendering: { look: 'under_review', label: 'Being prepared' },
@@ -94,7 +100,7 @@ export function PaperRow({
   onChanged: () => void;
 }) {
   const [isLeaving, setIsLeaving] = useState(false);
-  const { id, title, status, path, changeRequest } = paper;
+  const { id, title, status, path, changeRequest, adoptions } = paper;
   const state = STATES[status];
   return (
     <li className="s-card flex flex-col gap-5 p-6">
@@ -109,6 +115,15 @@ export function PaperRow({
           <h3 className="s-h3 max-w-full break-words">{title}</h3>
           {state && <StatusBadge status={state.look}>{state.label}</StatusBadge>}
           <p className="s-muted">{lineOf(paper)}</p>
+          {adoptions.map((adoption) => (
+            <p key={adoption.id} className="flex items-start gap-2 font-semibold">
+              <Sprout size={20} strokeWidth={1.75} aria-hidden className="text-link shrink-0" />
+              <span className="min-w-0 break-words">
+                RCIL uses your work: {adoption.title} ({ADOPTION_NAMES[adoption.kind].toLowerCase()}
+                )
+              </span>
+            </p>
+          ))}
           {status === 'returned' && changeRequest && (
             <blockquote className="w-full rounded-2xl bg-(--disc) p-4 break-words whitespace-pre-wrap">
               {changeRequest}

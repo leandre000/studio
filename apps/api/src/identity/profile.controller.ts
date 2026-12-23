@@ -16,6 +16,9 @@ const profile = z.strictObject({
   dataSaver: z.boolean().optional(),
   /** Pulse shows a student's verified outcomes to their cohort only after this. */
   pulse: z.boolean().optional(),
+  /** Both are off until somebody asks for them (FR-ENG-008). */
+  sound: z.boolean().optional(),
+  haptics: z.boolean().optional(),
   weeklyGoalWords: z.int().min(100).max(20_000).optional(),
 });
 
@@ -36,11 +39,9 @@ export class ProfileController {
     body: profile,
   })
   async change(@Req() request: Request): Promise<void> {
-    const { fullName, theme, calmMode, reduceEffects, dataSaver, pulse, weeklyGoalWords } = inputOf(
-      request,
-      'body',
-      profile,
-    );
+    const change = inputOf(request, 'body', profile);
+    const { fullName, theme, calmMode, reduceEffects, dataSaver, pulse, weeklyGoalWords } = change;
+    const { sound, haptics } = change;
     const { identity } = callerOf(request);
     const { userId } = identity;
     await this.#database.as(identity, async (trx) => {
@@ -63,6 +64,8 @@ export class ProfileController {
         ...(reduceEffects !== undefined && { reduce_effects: reduceEffects }),
         ...(dataSaver !== undefined && { data_saver: dataSaver }),
         ...(pulse !== undefined && { pulse_opt_in: pulse }),
+        ...(sound !== undefined && { sound }),
+        ...(haptics !== undefined && { haptics }),
         ...(weeklyGoalWords !== undefined && { weekly_goal_words: weeklyGoalWords }),
       };
       if (Object.keys(preferences).length === 0) return;

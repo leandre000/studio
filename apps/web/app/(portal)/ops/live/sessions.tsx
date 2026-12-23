@@ -10,6 +10,7 @@ import { LaterLink } from '../../../../components/later-link.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { useLoaded } from '../../../../lib/hooks.ts';
 import {
+  audienceOf,
   getLiveSessions,
   MODE_NAMES,
   whenInKigali,
@@ -22,8 +23,8 @@ const FACTS: Column<LiveSession>[] = [
   {
     key: 'title',
     header: 'Session',
-    render: ({ id, title }) => (
-      <LaterLink href={`/ops/live/${id}`} className="staff-link">
+    render: ({ id, title, canRun }) => (
+      <LaterLink href={canRun ? `/ops/live/${id}` : `/ops/learn/live/${id}`} className="staff-link">
         {title}
       </LaterLink>
     ),
@@ -33,7 +34,7 @@ const FACTS: Column<LiveSession>[] = [
     header: 'When',
     render: ({ startedAt, startsAt }) => whenInKigali(startedAt ?? startsAt),
   },
-  { key: 'cohort', header: 'Cohort', render: ({ cohortName }) => cohortName },
+  { key: 'for', header: 'For', render: audienceOf },
   { key: 'host', header: 'Host', render: ({ hostName }) => hostName },
 ];
 const COMING: Column<LiveSession>[] = [
@@ -74,22 +75,29 @@ export function LiveSessions() {
           Schedule a session
         </Button>
       </header>
-      {having('live').map(({ id, title, cohortName, hostName }) => (
-        <section
-          key={id}
-          data-theme="dark"
-          className="text-text flex flex-wrap items-center gap-5 rounded-[20px] bg-(--bg-deep) p-6"
-        >
-          <Radio size={28} strokeWidth={1.75} aria-hidden className="text-(--link)" />
-          <div className="flex-[1_1_240px]">
-            <h2 className="s-h3">{title} is live</h2>
-            <p className="s-muted">
-              {cohortName}, with {hostName}
-            </p>
-          </div>
-          <MainLink href={`/ops/live/${id}`}>Open the host console</MainLink>
-        </section>
-      ))}
+      {having('live').map((session) => {
+        const { id, title, hostName, canRun } = session;
+        return (
+          <section
+            key={id}
+            data-theme="dark"
+            className="text-text flex flex-wrap items-center gap-5 rounded-[20px] bg-(--bg-deep) p-6"
+          >
+            <Radio size={28} strokeWidth={1.75} aria-hidden className="text-(--link)" />
+            <div className="flex-[1_1_240px]">
+              <h2 className="s-h3">{title} is live</h2>
+              <p className="s-muted">
+                {audienceOf(session)}, with {hostName}
+              </p>
+            </div>
+            {canRun ? (
+              <MainLink href={`/ops/live/${id}`}>Open the host console</MainLink>
+            ) : (
+              <MainLink href={`/ops/learn/live/${id}`}>Join</MainLink>
+            )}
+          </section>
+        );
+      })}
       <section className="flex flex-col gap-3">
         <h2 className="s-h3">Coming up</h2>
         <DataTable

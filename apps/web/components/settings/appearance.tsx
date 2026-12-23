@@ -4,6 +4,7 @@ import type { Theme } from '@studio/shared';
 import { Button, GlassCard, Switch, useToast } from '@studio/ui';
 import { Moon, Sun } from 'lucide-react';
 import { ApiError, callApi } from '../../lib/api.ts';
+import { canVibrate } from '../../lib/feedback.ts';
 import { PULSE_HINT } from '../../lib/pulse.ts';
 import type { Session } from '../../lib/session.ts';
 import { usePortalSession } from '../portal-session.tsx';
@@ -78,6 +79,26 @@ export function Appearance() {
           checked={appearance.dataSaver}
           onCheckedChange={(dataSaver) => {
             change({ dataSaver });
+          }}
+        />
+      </div>
+      <div className="border-line border-t py-2">
+        <Switch
+          label="Sounds"
+          hint="A soft tone when you press a button or reach something."
+          checked={appearance.sound}
+          onCheckedChange={(sound) => {
+            change({ sound });
+          }}
+        />
+      </div>
+      <div className="border-line border-t py-2">
+        <Switch
+          label="Vibration"
+          hint={`A small tap when you press a button.${canVibrate() ? '' : ' This device cannot do it. Your others may.'}`}
+          checked={appearance.haptics}
+          onCheckedChange={(haptics) => {
+            change({ haptics });
           }}
         />
       </div>

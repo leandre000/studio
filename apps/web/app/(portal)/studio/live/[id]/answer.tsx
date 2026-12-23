@@ -30,13 +30,12 @@ const Conflict = dynamic(async () => (await import('../../workbook/[id]/conflict
 interface AnswerPlace {
   workbookId: string;
   sectionId: string;
-  done: boolean;
 }
 
 interface Props {
   sessionId: string;
   course: CourseCode;
-  exercise: Exercise;
+  exercise: Exercise & { done: boolean };
   answer: AnswerPlace;
   /** Null once nothing of this may leave for the class any more. */
   me: LiveView['me'];
@@ -174,17 +173,17 @@ function WritingAnswer({
       {isOpen && (
         <div>
           <Button
-            aria-pressed={answer.done}
+            aria-pressed={exercise.done}
             loading={pending}
             icon={<CircleCheck size={20} strokeWidth={1.75} aria-hidden />}
             onClick={() => {
               run(async () => {
                 await sync.flush();
-                await setDone(exercise.id, !answer.done);
+                await setDone(exercise.id, !exercise.done);
               });
             }}
           >
-            {answer.done ? 'Done. Tap to go on writing' : 'I am done'}
+            {exercise.done ? 'Done. Tap to go on writing' : 'I am done'}
           </Button>
         </div>
       )}

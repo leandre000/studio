@@ -48,7 +48,7 @@ If your course lead has opened **Pulse**, you can turn it on under **You**. Your
 
 ## Make it comfortable
 
-Tap **You** for a light or dark look, less movement, a Calm mode without stars and goals, and a Data-saver that loads photos only when you tap them.
+Tap **You** for a light or dark look, less movement, a Calm mode without stars and goals, soft sounds or vibration, and a Data-saver that loads photos only when you tap them.
 
 ## When something is wrong
 

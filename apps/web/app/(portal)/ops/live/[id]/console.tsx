@@ -17,6 +17,7 @@ import {
   isOver,
   MODE_NAMES,
   setMode,
+  STAFF_ONLY,
   startSession,
   whenInKigali,
   type LiveConsole,
@@ -32,9 +33,10 @@ const pace = (data: LiveConsole | undefined) => (data?.session.status === 'live'
 
 function EndDialog({
   id,
+  isForStaff,
   onClose,
   onEnded,
-}: Record<'onClose' | 'onEnded', () => void> & { id: string }) {
+}: Record<'onClose' | 'onEnded', () => void> & { id: string; isForStaff: boolean }) {
   const { pending, error, run } = useAction(async () => {
     await endSession(id);
     onEnded();
@@ -44,7 +46,7 @@ function EndDialog({
       open
       onOpenChange={onClose}
       title="End this session?"
-      description="Every class screen goes off and all sharing stops. What students wrote stays in their workbooks."
+      description={`Every class screen goes off${isForStaff ? '.' : ' and all sharing stops. What students wrote stays in their workbooks.'}`}
       actions={
         <>
           <Button variant="primary" loading={pending} onClick={run}>
@@ -99,9 +101,14 @@ function stateOf({ session, participants, expected }: LiveConsole): string {
   if (status === 'scheduled') return `Planned for ${whenInKigali(startsAt)}`;
   if (status === 'cancelled') return 'Cancelled';
   if (status === 'ended') {
-    return `Held on ${whenInKigali(startedAt ?? startsAt)}, ${participants.length} of ${countOf(expected, 'student')} joined`;
+    const joined =
+      expected === null
+        ? `${countOf(participants.length, 'colleague')} joined`
+        : `${participants.length} of ${countOf(expected, 'student')} joined`;
+    return `Held on ${whenInKigali(startedAt ?? startsAt)}, ${joined}`;
   }
-  return `Live, ${countOf(participants.filter(({ here }) => here).length, 'student')} here`;
+  const here = participants.filter((one) => one.here).length;
+  return `Live, ${expected === null ? countOf(here, 'colleague') : countOf(here, 'student')} here`;
 }
 
 export function HostConsole({ id }: { id: string }) {
@@ -128,7 +135,9 @@ export function HostConsole({ id }: { id: string }) {
             {stateOf(data)}
           </p>
           <p className="s-small s-muted">
-            {session.cohortName}, {session.courseCode}, {session.moduleTitle}
+            {session.classOf
+              ? `${session.classOf.cohortName}, ${session.classOf.courseCode}, ${session.classOf.moduleTitle}`
+              : STAFF_ONLY}
           </p>
         </div>
         {isOpen && (
@@ -204,6 +213,7 @@ export function HostConsole({ id }: { id: string }) {
       {open === 'end' && (
         <EndDialog
           id={id}
+          isForStaff={session.classOf === null}
           onClose={close}
           onEnded={() => {
             close();

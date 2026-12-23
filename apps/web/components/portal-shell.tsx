@@ -64,6 +64,22 @@ export function PortalShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (appearance) showAppearance(appearance);
   }, [appearance]);
+  const { sound = false, haptics = false } = appearance ?? {};
+  useEffect(() => {
+    // Most people have neither, and then nothing is loaded.
+    if (!sound && !haptics) return;
+    let stop: (() => void) | undefined;
+    let isOver = false;
+    import('../lib/feedback.ts')
+      .then(({ giveFeedback }) => {
+        if (!isOver) stop = giveFeedback({ sound, haptics });
+      })
+      .catch(() => undefined);
+    return () => {
+      isOver = true;
+      stop?.();
+    };
+  }, [sound, haptics]);
   const context = useMemo(() => session && { session, update }, [session, update]);
 
   if (!context) {

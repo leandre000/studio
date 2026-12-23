@@ -217,6 +217,11 @@ beforeAll(async () => {
      VALUES ($1, $1, $1, 'Wetlands', '{}', 'pending_approval')`,
     [people.aline.id],
   );
+  await db.admin.query(
+    `INSERT INTO adoptions (id, publication_id, kind, title, adopted_on, recorded_by)
+     VALUES ($1, $1, 'research_brief', 'Brief 4', '2027-03-02', $1)`,
+    [people.aline.id],
+  );
   await db.admin.query('INSERT INTO portfolios (id, student_id, slug) VALUES ($1, $1, $2)', [
     people.aline.id,
     'green-river-1',
@@ -333,6 +338,7 @@ describe('every table', () => {
     password_resets: '-',
     // A reviewer has no part in papers, and LeadB leads another cohort (FR-PUB-003).
     publications: { aline: 1, admin: 1 },
+    adoptions: { aline: 1, admin: 1 },
     portfolios: { aline: 1, admin: 1 },
     portfolio_items: { aline: 1, admin: 1 },
     // A funder sees what was released to them, and nothing else (FR-PUB-008).

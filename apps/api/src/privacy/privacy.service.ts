@@ -4,7 +4,7 @@ import { writeAudit } from '../audit.ts';
 import type { Database } from '../database.ts';
 import type { FileStorage } from '../evidence/storage.ts';
 import { Problem } from '../problem.ts';
-import { contentOf } from '../publishing/papers.service.ts';
+import { adoptionsOf, contentOf } from '../publishing/papers.service.ts';
 import type { Identity } from '../request-context.ts';
 import type { PersonExport } from './privacy.controller.ts';
 
@@ -104,7 +104,7 @@ async function publishedBy(trx: Transaction<DB>, userId: string) {
     .selectFrom('publications')
     .where('author_id', '=', userId)
     .orderBy('created_at')
-    .select(['title', 'status', 'visibility', 'content', 'created_at', 'published_at'])
+    .select(['id', 'title', 'status', 'visibility', 'content', 'created_at', 'published_at'])
     .select(['change_request', 'keep_anonymised_copy'])
     .execute();
   const shown = await trx
@@ -114,6 +114,10 @@ async function publishedBy(trx: Transaction<DB>, userId: string) {
     .where('p.student_id', '=', userId)
     .select(['a.title', 'i.consent_at'])
     .execute();
+  const adoptions = await adoptionsOf(
+    trx,
+    papers.map(({ id }) => id),
+  );
   return {
     papers: papers.map((paper) => {
       const { parts, references } = contentOf(paper);
@@ -127,6 +131,11 @@ async function publishedBy(trx: Transaction<DB>, userId: string) {
         publishedAt: paper.published_at,
         parts,
         references,
+        usedByRcil: (adoptions.get(paper.id) ?? []).map(({ kind, title, adoptedOn }) => ({
+          kind,
+          title,
+          on: adoptedOn,
+        })),
       };
     }),
     onPortfolio: shown.map(({ title, consent_at }) => ({ title, agreedAt: consent_at })),

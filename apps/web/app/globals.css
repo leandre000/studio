@@ -862,6 +862,10 @@
   background: color-mix(in srgb, var(--blue-500) 18%, transparent);
   box-shadow: inset 4px 0 0 var(--blue-500);
 }
+/* The colour of the badge on top of the colour of the row would be too close to its words. */
+.queue-row[aria-current] .s-badge {
+  background: var(--bg-deep);
+}
 .queue-row [data-standing='late'] {
   color: var(--st-revision);
 }

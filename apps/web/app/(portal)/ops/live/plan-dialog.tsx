@@ -9,17 +9,22 @@ import {
   getLiveChoices,
   MODE_NAMES,
   planSession,
+  STAFF_ONLY,
   toField,
   type LiveConsole,
 } from '../../../../lib/live.ts';
 import { aboutFile, getResources } from '../../../../lib/resources.ts';
 
 const HOUR_MS = 3_600_000;
+const STAFF = 'staff';
 const nextHour = () => new Date(Math.ceil(Date.now() / HOUR_MS) * HOUR_MS);
 
 const loadChoices = async () => {
-  const [{ cohorts }, { resources }] = await Promise.all([getLiveChoices(), getResources()]);
-  return { cohorts, files: resources.filter(({ state }) => state === 'ready') };
+  const [{ cohorts, staffFiles }, { resources }] = await Promise.all([
+    getLiveChoices(),
+    getResources(),
+  ]);
+  return { cohorts, staffFiles, files: resources.filter(({ state }) => state === 'ready') };
 };
 
 /** Plans a session, or changes one that is not over. */
@@ -44,12 +49,17 @@ export function PlanDialog({
   const [files, setFiles] = useState(() => new Set(existing?.files.map(({ id }) => id)));
 
   // Most people have one cohort, and then there is nothing to choose.
-  const cohort =
-    data?.cohorts.find(({ id }) => id === chosenCohort) ??
-    (data?.cohorts.length === 1 ? data.cohorts[0] : undefined);
+  const [only, ...others] = data?.cohorts ?? [];
+  const audience = chosenCohort ?? (only && others.length === 0 ? only.id : '');
+  const cohort = data?.cohorts.find(({ id }) => id === audience);
+  const isForStaff = session ? session.classOf === null : audience === STAFF;
   const courseCode =
-    session?.courseCode ?? cohort?.modules.find(({ id }) => id === moduleId)?.courseCode;
-  const possibleFiles = data?.files.filter((file) => file.courseCode === courseCode) ?? [];
+    session?.classOf?.courseCode ?? cohort?.modules.find(({ id }) => id === moduleId)?.courseCode;
+  const possibleFiles = isForStaff
+    ? (data?.staffFiles ?? []).map(({ id, title: name, track }) => ({ id, name, about: track }))
+    : (data?.files ?? [])
+        .filter((file) => file.courseCode === courseCode)
+        .map((file) => ({ id: file.id, name: file.title, about: aboutFile(file) }));
   const canMove = !session || session.status === 'scheduled';
 
   const { pending, error, run } = useAction(async () => {
@@ -65,8 +75,7 @@ export function PlanDialog({
     }
     const { id } = await planSession({
       title,
-      cohortId: cohort?.id ?? '',
-      moduleId,
+      for: isForStaff ? null : { cohortId: cohort?.id ?? '', moduleId },
       startsAt: startsAt ? fromField(startsAt) : '',
       mode,
       resourceIds,
@@ -81,8 +90,12 @@ export function PlanDialog({
       title={session ? 'Change this session' : 'Schedule a session'}
       description={
         session
-          ? `${session.cohortName}, ${session.moduleTitle}`
-          : 'The students of the cohort see it, and can join once you start it.'
+          ? session.classOf
+            ? `${session.classOf.cohortName}, ${session.classOf.moduleTitle}`
+            : STAFF_ONLY
+          : isForStaff
+            ? 'All staff see it, and can join once you start it. No student does.'
+            : 'The students of the cohort see it, and can join once you start it.'
       }
       actions={
         <>
@@ -108,36 +121,41 @@ export function PlanDialog({
       {!session && (
         <>
           <Select
-            label="Cohort"
-            value={cohort?.id ?? ''}
-            error={error?.field('cohortId')}
+            label="Who it is for"
+            value={audience}
+            error={error?.field('for.cohortId')}
             {...(data?.cohorts.length === 0 && {
-              disabledReason: 'None of your cohorts has students yet',
+              hint: 'None of your cohorts has students yet',
             })}
-            options={(data?.cohorts ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+            options={[
+              ...(data?.cohorts ?? []).map(({ id, name }) => ({ value: id, label: name })),
+              { value: STAFF, label: STAFF_ONLY },
+            ]}
             onValueChange={(id) => {
               setCohort(id);
               setModule('');
               setFiles(new Set());
             }}
           />
-          <Select
-            label="Module"
-            value={moduleId}
-            error={error?.field('moduleId')}
-            {...(!cohort && { disabledReason: 'Choose a cohort first' })}
-            options={(cohort?.modules ?? []).map((module) => ({
-              value: module.id,
-              label: `${module.courseCode}, ${module.position}. ${module.title}`,
-            }))}
-            onValueChange={(id) => {
-              setModule(id);
-              setFiles(new Set());
-            }}
-          />
+          {!isForStaff && (
+            <Select
+              label="Module"
+              value={moduleId}
+              error={error?.field('for.moduleId')}
+              {...(!cohort && { disabledReason: 'Choose a cohort first' })}
+              options={(cohort?.modules ?? []).map((module) => ({
+                value: module.id,
+                label: `${module.courseCode}, ${module.position}. ${module.title}`,
+              }))}
+              onValueChange={(id) => {
+                setModule(id);
+                setFiles(new Set());
+              }}
+            />
+          )}
           <Select
             label="Opens as"
-            hint="Learning: everybody writes. Presentation: everybody follows your slides. You can switch at any time."
+            hint={`Learning: ${isForStaff ? 'everybody works on an exercise' : 'everybody writes'}. Presentation: everybody follows your slides. You can switch at any time.`}
             value={mode}
             options={Object.entries(MODE_NAMES).map(([value, label]) => ({ value, label }))}
             onValueChange={(value) => {
@@ -158,17 +176,21 @@ export function PlanDialog({
           }}
         />
       )}
-      {courseCode && (
+      {(courseCode ?? isForStaff) && (
         <fieldset className="flex flex-col gap-1">
           <legend className="pb-1 font-bold">Files for this session</legend>
           {data && possibleFiles.length === 0 && (
-            <p className="s-hint">This course has no teaching files yet.</p>
+            <p className="s-hint">
+              {isForStaff
+                ? 'The lessons for staff have no files yet.'
+                : 'This course has no teaching files yet.'}
+            </p>
           )}
           {possibleFiles.map((file) => (
             <Checkbox
               key={file.id}
-              label={file.title}
-              hint={aboutFile(file)}
+              label={file.name}
+              hint={file.about}
               checked={files.has(file.id)}
               onCheckedChange={(isChosen) => {
                 const next = new Set(files);

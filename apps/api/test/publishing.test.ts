@@ -339,6 +339,32 @@ describe('a paper', () => {
     expect((await mine()).path).toBeNull();
   });
 
+  it('[FR-ANL-007] is counted once RCIL uses it, as course leads write down', async () => {
+    const at = `/publications/${paperId}/adoptions`;
+    const brief = { kind: 'research_brief', title: 'Wetland brief 4', adoptedOn: '2027-03-02' };
+    const record = async (change: object = {}) =>
+      (
+        (await call('course_lead', 'post', at)
+          .send({ ...brief, ...change })
+          .expect(201)) as Answer
+      ).body as { id: string };
+    const { id: wrong } = await record({ title: 'A mistake' });
+    await record();
+    await record({ kind: 'community_initiative', title: 'Bird walks in Huye' });
+    await call('reviewer', 'post', at).send(brief).expect(403);
+    await call('student', 'post', at).send(brief).expect(403);
+    await call('course_lead', 'post', `/publications/${MAP}/adoptions`).send(brief).expect(404);
+    await call('student', 'delete', `${at}/${wrong}`).expect(403);
+    await call('course_lead', 'delete', `${at}/${wrong}`).expect(204);
+    await call('course_lead', 'delete', `${at}/${wrong}`).expect(404);
+    const [paper] = (await mine()).papers;
+    expect(paper?.adoptions).toMatchObject([
+      brief,
+      { kind: 'community_initiative', title: 'Bird walks in Huye' },
+    ]);
+    expect((await forStaff('course_lead'))[0]?.adoptions).toEqual(paper?.adoptions);
+  });
+
   it('[J13] [FR-PUB-008] lets funders see totals and published work, and no draft', async () => {
     const { body, text } = (await call('funder', 'get', '/impact').expect(200)) as Answer;
     expect(body as Impact).toMatchObject({
@@ -347,6 +373,7 @@ describe('a paper', () => {
       finished: 1,
       outcomesVerified: 4,
       papersPublished: 1,
+      papersUsed: 1,
       cohorts: [{ name: 'Demo cohort', trainees: 1, finished: 1 }],
       papers: [{ title: 'Birds of the lake', author: 'Aline Uwase', path: `/p/${token}` }],
       portfolios: [],
@@ -385,6 +412,8 @@ describe('a paper', () => {
       'publication.published',
       'portfolio.link_created',
       'portfolio.link_revoked',
+      'publication.adopted',
+      'publication.adoption_removed',
       'publication.unpublished',
       'publication.revoked',
     ]);

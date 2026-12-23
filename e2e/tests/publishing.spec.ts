@@ -119,6 +119,36 @@ test('[J28] [J13] a portfolio page shows what its owner chose, also to a funder'
   await checkPage(stranger);
 });
 
+test('[FR-ANL-007] RCIL uses a paper, and its author and funders see that', async ({
+  page,
+  browser,
+}) => {
+  const staffPage = await anotherPage(browser);
+  const title = await promote(page, staffPage, await addClass());
+  await staffPage.getByRole('button', { name: title }).click();
+  await staffPage.getByRole('button', { name: 'Record a use' }).click();
+  const dialog = staffPage.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Record it' }).click();
+  await expect(dialog.getByText('Say which one').first()).toBeVisible();
+  await dialog.getByRole('combobox', { name: 'Used in' }).click();
+  await staffPage.getByRole('option', { name: 'Community initiative' }).click();
+  await dialog.getByRole('textbox', { name: 'Its name' }).fill('Bird walks in Huye');
+  await checkPage(staffPage);
+  await dialog.getByRole('button', { name: 'Record it' }).click();
+  await expect(staffPage.getByText(/^Community initiative, since/)).toBeVisible();
+  await checkPage(staffPage);
+
+  await page.reload();
+  await expect(page.getByText('RCIL uses your work: Bird walks in Huye')).toBeVisible();
+  await checkPage(page);
+  const funder = await anotherPage(browser);
+  await openAs(funder, await addPerson('funder'), '/impact');
+  await expect(funder.getByText(/used in RCIL briefs and community work/)).toBeVisible();
+  await checkPage(funder);
+  await staffPage.getByRole('button', { name: 'Take back: Bird walks in Huye' }).click();
+  await expect(staffPage.getByText(/^Not yet\. Record it when/)).toBeVisible();
+});
+
 test('[FR-PUB-003] a paper comes back with a request for a change', async ({ page, browser }) => {
   // Without the pages that fly together, and the button that glows for twelve seconds.
   await page.emulateMedia({ reducedMotion: 'reduce' });

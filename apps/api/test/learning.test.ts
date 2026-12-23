@@ -136,7 +136,7 @@ describe('the Learning Space (J21)', () => {
     expect(lessons[0]?.questions[0]?.answer).toEqual({ chosen: 1, correct: true, explanation });
   });
 
-  it('tells course leads and administrators who finished, and nothing else [FR-SLS-003]', async () => {
+  it('tells course leads and administrators who finished, and nothing else [FR-SLS-003][FR-SLS-008]', async () => {
     const optional = await publish('admin', {
       title: 'Optional',
       mandatory: false,
@@ -170,6 +170,15 @@ describe('the Learning Space (J21)', () => {
       [1, 1],
     ]);
     expect((await tracks('course_lead')).map(({ done }) => done)).toEqual([0, 0]);
+    // The person alone gets a certificate, for lessons that are done, optional ones too.
+    const certificate = (role: Role, track: string) =>
+      call(role, 'get', `/learning/tracks/${track}/certificate`);
+    for (const track of [trackId, optional]) {
+      const { pdf } = (await certificate('reviewer', track).expect(200)).body as { pdf: string };
+      expect(Buffer.from(pdf, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+      expect((await certificate('course_lead', track).expect(409)).text).toContain('Finish every');
+    }
+    await certificate('student', trackId).expect(404);
     expect(
       (await sql(`SELECT 1 FROM audit_log WHERE action = 'learning.completion_viewed'`)).rowCount,
     ).toBe(3);

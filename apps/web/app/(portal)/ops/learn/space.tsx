@@ -10,6 +10,7 @@ import { Scene } from '../../../../components/scene.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { useLoaded } from '../../../../lib/hooks.ts';
 import { getTracks, type TrackCard } from '../../../../lib/learning.ts';
+import { LiveTraining } from './training.tsx';
 
 const PICTURES = ['copy', 'drafts'] as const;
 
@@ -86,6 +87,7 @@ export function LearningSpace() {
         <Lock size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0 text-(--link)" />
         Staff only. Your answers and your progress in optional lessons are visible to you alone.
       </p>
+      <LiveTraining />
       {data.tracks.length === 0 && (
         <div className="s-card s-card--flat flex flex-col gap-1 p-6">
           <h2 className="s-h3">No lessons yet</h2>

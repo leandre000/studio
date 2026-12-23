@@ -95,6 +95,44 @@ test('settings keep a new name and theme', async ({ page }) => {
   await expect(mail).not.toBeChecked();
 });
 
+test('[FR-ENG-008] sounds and vibration are off until somebody asks for them', async ({ page }) => {
+  await page.addInitScript(() => {
+    const given = { taps: 0, tones: 0 };
+    Object.assign(window, { given });
+    Object.defineProperty(navigator, 'vibrate', {
+      value: () => {
+        given.taps += 1;
+        return true;
+      },
+    });
+    const start: unknown = Reflect.get(OscillatorNode.prototype, 'start');
+    OscillatorNode.prototype.start = function (...when) {
+      given.tones += 1;
+      if (typeof start === 'function') Reflect.apply(start, this, when);
+    };
+  });
+  const given = () =>
+    page.evaluate(() => (window as unknown as { given: { taps: number; tones: number } }).given);
+  await openAs(page, await addPerson('student'), '/studio/settings');
+  const press = () => page.getByRole('button', { name: 'Dark' }).click();
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Vibration' })).not.toBeChecked();
+  await press();
+  expect(await given()).toEqual({ taps: 0, tones: 0 });
+  await page.getByRole('switch', { name: 'Vibration' }).click();
+  await expect(async () => {
+    await press();
+    expect((await given()).taps).toBeGreaterThan(0);
+  }).toPass();
+  expect((await given()).tones).toBe(0);
+  await page.getByRole('switch', { name: 'Sounds' }).click();
+  await expect(async () => {
+    await press();
+    expect((await given()).tones).toBeGreaterThan(0);
+  }).toPass();
+  await checkPage(page);
+});
+
 test('[FR-AUTH-009] settings sign out other devices', async ({ page, browser }) => {
   const person = await addPerson('student');
   const other = await browser.newPage();

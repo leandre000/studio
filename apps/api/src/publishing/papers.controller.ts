@@ -1,5 +1,5 @@
 import { Controller, Inject, Req } from '@nestjs/common';
-import { COURSE_CODES, PAPER_STATUSES, PAPER_VISIBILITIES } from '@studio/shared';
+import { ADOPTION_KINDS, COURSE_CODES, PAPER_STATUSES, PAPER_VISIBILITIES } from '@studio/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Endpoint } from '../endpoint.ts';
@@ -16,6 +16,15 @@ const count = z.int().min(0);
 const outcome = z.strictObject({ code: z.string(), title: z.string() });
 const course = z.strictObject({ code: z.string(), title: z.string() });
 const isoTime = z.iso.datetime();
+
+const adoption = z.strictObject({
+  kind: z.enum(ADOPTION_KINDS),
+  /** The name of the brief or the initiative. */
+  title: z.string().trim().min(1, 'Say which one').max(200),
+  adoptedOn: z.iso.date('Choose a day'),
+});
+const recorded = adoption.extend({ id: z.uuid() });
+const oneAdoption = byId.extend({ adoptionId: z.uuid() });
 
 const choice = z.strictObject({
   enrollmentId: z.uuid(),
@@ -94,6 +103,8 @@ const portfolio = z.strictObject({
       path: z.string().nullable(),
       sentAt: isoTime,
       publishedAt: isoTime.nullable(),
+      /** Where RCIL used it (FR-ANL-007). */
+      adoptions: z.array(recorded),
     }),
   ),
 });
@@ -109,6 +120,7 @@ const forStaff = z.strictObject({
       status: z.enum(PAPER_STATUSES),
       visibility: z.enum(PAPER_VISIBILITIES),
       sentAt: isoTime,
+      adoptions: z.array(recorded),
     }),
   ),
 });
@@ -123,6 +135,7 @@ const publishing = z.strictObject({
 
 export type MyPortfolio = z.infer<typeof portfolio>;
 export type StaffPapers = z.infer<typeof forStaff>;
+export type Adoption = z.infer<typeof adoption>;
 export type Publishing = z.infer<typeof publishing>;
 
 @Controller()
@@ -324,5 +337,35 @@ export class PapersController {
   async revoke(@Req() request: Request): Promise<void> {
     const { id } = inputOf(request, 'params', byId);
     await this.#papers.revoke(callerOf(request).identity, id, request.ip);
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/publications/:id/adoptions',
+    summary: 'Record that RCIL used this paper in a research brief or a community initiative',
+    access: 'publication.approve',
+    params: byId,
+    body: adoption,
+    response: byId,
+    status: 201,
+    errors: ['NOT_FOUND', 'PREREQUISITE_UNMET', 'FORBIDDEN'],
+  })
+  async adopt(@Req() request: Request): Promise<{ id: string }> {
+    const { id } = inputOf(request, 'params', byId);
+    const body = inputOf(request, 'body', adoption);
+    return { id: await this.#papers.adopt(callerOf(request).identity, id, body, request.ip) };
+  }
+
+  @Endpoint({
+    method: 'DELETE',
+    path: '/api/v1/publications/:id/adoptions/:adoptionId',
+    summary: 'Take back a record that was wrong',
+    access: 'publication.approve',
+    params: oneAdoption,
+    errors: ['NOT_FOUND'],
+  })
+  async unadopt(@Req() request: Request): Promise<void> {
+    const { id, adoptionId } = inputOf(request, 'params', oneAdoption);
+    await this.#papers.unadopt(callerOf(request).identity, id, adoptionId, request.ip);
   }
 }

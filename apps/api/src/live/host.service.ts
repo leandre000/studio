@@ -52,12 +52,36 @@ export function expectLive({ enabled }: LiveParts): void {
 const sessions = (trx: Transaction<DB>) =>
   trx
     .selectFrom('live_sessions as s')
-    .innerJoin('modules as m', 'm.id', 's.module_id')
-    .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
-    .innerJoin('courses as c', 'c.id', 'v.course_id')
-    .innerJoin('cohorts as h', 'h.id', 's.cohort_id')
+    .leftJoin('modules as m', 'm.id', 's.module_id')
+    .leftJoin('course_versions as v', 'v.id', 'm.course_version_id')
+    .leftJoin('courses as c', 'c.id', 'v.course_id')
+    .leftJoin('cohorts as h', 'h.id', 's.cohort_id')
+    // A class that this person cannot see is no session of theirs.
+    .where((eb) => eb.or([eb('s.cohort_id', 'is', null), eb('h.id', 'is not', null)]))
+    .where((eb) => eb.or([eb('s.cohort_id', 'is', null), eb('c.id', 'is not', null)]))
     .selectAll('s')
-    .select(['m.title as module_title', 'h.name as cohort_name', 'c.code']);
+    .select(['m.title as module_title', 'h.name as cohort_name', 'c.code'])
+    .select(sql<boolean>`app_runs_live(s.cohort_id, s.host_id)`.as('can_run'));
+
+/** Files of the lessons that staff can read now. */
+const staffFilesOf = (trx: Transaction<DB>) =>
+  trx
+    .selectFrom('teaching_resources as r')
+    .innerJoin('learning_versions as v', 'v.track_id', 'r.track_id')
+    .where('v.status', '=', 'published')
+    .where('r.state', '=', 'ready')
+    .where('r.deleted_at', 'is', null);
+
+const studentsOf = (
+  trx: Transaction<DB>,
+  { module_id, cohort_id }: Pick<SessionRow, 'module_id' | 'cohort_id'>,
+) =>
+  trx
+    .selectFrom('enrollments as e')
+    .innerJoin('modules as m', 'm.course_version_id', 'e.course_version_id')
+    .where('m.id', '=', module_id)
+    .where('e.cohort_id', '=', cohort_id)
+    .select((eb) => eb.cast<number>(eb.fn.countAll(), 'integer').as('students'));
 
 export type SessionRow = Awaited<ReturnType<ReturnType<typeof sessions>['execute']>>[number];
 
@@ -79,11 +103,16 @@ export async function sessionsFor(
     row,
     id: row.id,
     title: row.title,
-    // The database only accepts these values.
-    courseCode: row.code as CourseCode,
-    moduleTitle: row.module_title,
-    cohortName: row.cohort_name,
+    classOf: row.cohort_id
+      ? {
+          // The database only accepts these values.
+          courseCode: row.code as CourseCode,
+          moduleTitle: row.module_title ?? '',
+          cohortName: row.cohort_name ?? '',
+        }
+      : null,
     hostName: names.get(row.host_id) ?? 'Former staff',
+    canRun: row.can_run,
     mode: row.mode as LiveMode,
     status: row.status as LiveStatus,
     startsAt: row.starts_at.toISOString(),
@@ -174,17 +203,30 @@ export class HostService {
   }
 
   async choices(identity: Identity): Promise<LiveChoices> {
-    const rows = await this.#as(identity, (trx) =>
-      lookedAfter(trx, identity)
+    const { rows, staffFiles } = await this.#as(identity, async (trx) => {
+      const rows = await lookedAfter(trx, identity)
         .innerJoin('modules as m', 'm.course_version_id', 'v.id')
         .groupBy(['h.id', 'm.id', 'c.id'])
         .orderBy('h.name')
         .orderBy('c.sequence_no')
         .orderBy('m.position')
         .select(['h.id as cohort_id', 'h.name', 'm.id', 'm.title', 'm.position', 'c.code'])
-        .execute(),
-    );
+        .execute();
+      const staffFiles = await staffFilesOf(trx)
+        .select(['r.id', 'r.title', 'r.file_type'])
+        .select(sql<string>`v.content ->> 'title'`.as('track'))
+        .orderBy('track')
+        .orderBy('r.created_at')
+        .execute();
+      return { rows, staffFiles };
+    });
     return {
+      staffFiles: staffFiles.map(({ id, title, file_type, track }) => ({
+        id,
+        title,
+        fileType: file_type as FileType,
+        track,
+      })),
       cohorts: [...Map.groupBy(rows, ({ cohort_id }) => cohort_id)].map(([id, modules]) => ({
         id,
         name: modules[0]?.name ?? '',
@@ -200,28 +242,31 @@ export class HostService {
 
   async create(identity: Identity, session: NewSession): Promise<string> {
     return this.#as(identity, async (trx) => {
-      const place = await lookedAfter(trx, identity)
-        .innerJoin('modules as m', 'm.course_version_id', 'v.id')
-        .where('h.id', '=', session.cohortId)
-        .where('m.id', '=', session.moduleId)
-        .select('m.id')
-        .limit(1)
-        .executeTakeFirst();
-      if (!place) throw new Problem('NOT_FOUND');
+      const place = session.for;
+      if (place) {
+        const found = await lookedAfter(trx, identity)
+          .innerJoin('modules as m', 'm.course_version_id', 'v.id')
+          .where('h.id', '=', place.cohortId)
+          .where('m.id', '=', place.moduleId)
+          .select('m.id')
+          .limit(1)
+          .executeTakeFirst();
+        if (!found) throw new Problem('NOT_FOUND');
+      }
       const id = newId();
       await trx
         .insertInto('live_sessions')
         .values({
           id,
-          cohort_id: session.cohortId,
-          module_id: session.moduleId,
+          cohort_id: place?.cohortId ?? null,
+          module_id: place?.moduleId ?? null,
           host_id: identity.userId,
           title: session.title,
           mode: session.mode,
           starts_at: session.startsAt,
         })
         .execute();
-      await this.#setFiles(trx, { id, moduleId: session.moduleId }, session.resourceIds);
+      await this.#setFiles(trx, { id, moduleId: place?.moduleId ?? null }, session.resourceIds);
       return id;
     });
   }
@@ -289,6 +334,9 @@ export class HostService {
     await this.#as(identity, async (trx) => {
       const before = await this.#session(trx, id, ['live']);
       const spotlight = choice.show === 'spotlight' ? choice.userId : null;
+      if (spotlight !== null && before.cohort_id === null) {
+        throw new Problem('SHARE_NOT_CONSENTED', { detail: 'Staff have nothing to share here' });
+      }
       if (spotlight !== null) {
         const participant = await trx
           .selectFrom('live_participants')
@@ -449,6 +497,7 @@ export class HostService {
         ),
       );
       const current = progress.get(currentExercise(exercises)?.id ?? '');
+      const isForStaff = row.cohort_id === null;
       const participants = await trx
         .selectFrom('live_participants as p')
         .leftJoin('users as u', 'u.id', 'p.user_id')
@@ -461,13 +510,13 @@ export class HostService {
             AND p.seen_at > now() - make_interval(secs => ${HERE_SECONDS})`.as('here'),
         ])
         .execute();
-      const { expected } = await trx
-        .selectFrom('enrollments as e')
-        .innerJoin('modules as m', 'm.course_version_id', 'e.course_version_id')
-        .where('m.id', '=', row.module_id)
-        .where('e.cohort_id', '=', row.cohort_id)
-        .select((eb) => eb.cast<number>(eb.fn.countAll(), 'integer').as('expected'))
-        .executeTakeFirstOrThrow();
+      const staff = isForStaff
+        ? await staffNames(
+            trx,
+            participants.map(({ user_id }) => user_id),
+          )
+        : undefined;
+      const expected = isForStaff ? undefined : await studentsOf(trx, row).executeTakeFirst();
       const codes = await trx
         .selectFrom('projection_tokens')
         .where('session_id', '=', id)
@@ -489,11 +538,14 @@ export class HostService {
           ...one,
           counts: countProgress(progress.get(one.id)?.values() ?? []),
         })),
-        expected,
+        expected: expected?.students ?? null,
         participants: participants.map((one) => ({
           userId: one.user_id,
-          // Somebody who has moved to a cohort of others.
-          fullName: one.full_name ?? 'Former student',
+          fullName:
+            staff?.get(one.user_id) ??
+            one.full_name ??
+            // Somebody who has moved to a cohort of others.
+            (isForStaff ? 'Former staff' : 'Former student'),
           number: one.number,
           joinedAt: one.joined_at.toISOString(),
           here: row.status === 'live' && one.here,
@@ -538,25 +590,27 @@ export class HostService {
     await trx.updateTable('live_sessions').set(change).where('id', '=', id).execute();
   }
 
-  /** Files of any module of the same course. */
+  /** Files of any module of the same course, or of any lessons for staff. */
   async #setFiles(
     trx: Transaction<DB>,
-    session: { id: string; moduleId: string },
+    session: { id: string; moduleId: string | null },
     resourceIds: string[],
   ): Promise<void> {
     const wanted = [...new Set(resourceIds)];
     await trx.deleteFrom('live_session_resources').where('session_id', '=', session.id).execute();
     if (wanted.length === 0) return;
-    const found = await trx
-      .selectFrom('teaching_resources as r')
-      .innerJoin('modules as m', 'm.id', 'r.module_id')
-      .innerJoin('modules as here', 'here.course_version_id', 'm.course_version_id')
-      .where('here.id', '=', session.moduleId)
-      .where('r.id', 'in', wanted)
-      .where('r.state', '=', 'ready')
-      .where('r.deleted_at', 'is', null)
-      .select('r.id')
-      .execute();
+    const found = session.moduleId
+      ? await trx
+          .selectFrom('teaching_resources as r')
+          .innerJoin('modules as m', 'm.id', 'r.module_id')
+          .innerJoin('modules as here', 'here.course_version_id', 'm.course_version_id')
+          .where('here.id', '=', session.moduleId)
+          .where('r.id', 'in', wanted)
+          .where('r.state', '=', 'ready')
+          .where('r.deleted_at', 'is', null)
+          .select('r.id')
+          .execute()
+      : await staffFilesOf(trx).where('r.id', 'in', wanted).select('r.id').execute();
     if (found.length !== wanted.length) throw new Problem('NOT_FOUND');
     await trx
       .insertInto('live_session_resources')

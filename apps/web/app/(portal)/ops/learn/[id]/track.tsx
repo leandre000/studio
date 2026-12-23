@@ -6,6 +6,7 @@ import { LaterLink } from '../../../../../components/later-link.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
 import { useLoaded } from '../../../../../lib/hooks.ts';
 import { completeLesson, getTrack, type Track } from '../../../../../lib/learning.ts';
+import { Certificate } from './certificate.tsx';
 import { LessonView } from './lesson.tsx';
 
 function LessonList({
@@ -82,9 +83,12 @@ export function TrackPage({ id }: { id: string }) {
         </LaterLink>
       </header>
       {first === -1 && (
-        <p className="rounded-2xl bg-(--disc) p-4" role="status">
-          You finished all of it. The lessons stay here, for whenever you want to look again.
-        </p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-(--disc) p-4">
+          <p className="flex-[1_1_280px]" role="status">
+            You finished all of it. The lessons stay here, for whenever you want to look again.
+          </p>
+          <Certificate id={id} title={track.title} />
+        </div>
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)] lg:gap-8">
         <LessonList lessons={lessons} openId={lesson?.id} onOpen={open} />

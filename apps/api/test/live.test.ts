@@ -92,8 +92,7 @@ describe('[FR-LIV-002] planning a session', () => {
     const module = cohort?.modules.find(({ title }) => title === 'In the field');
     const plan = {
       title: 'Describe your plots',
-      cohortId: cohort?.id,
-      moduleId: module?.id,
+      for: { cohortId: cohort?.id, moduleId: module?.id },
       startsAt: new Date().toISOString(),
       mode: 'learning',
       resourceIds: [SLIDES],
@@ -108,7 +107,13 @@ describe('[FR-LIV-002] planning a session', () => {
   it('shows it to the students of the cohort and to nobody else', async () => {
     const { sessions } = await read<LiveList>('student', '/sessions');
     expect(sessions).toMatchObject([
-      { id: session, status: 'scheduled', hostName: 'The reviewer', moduleTitle: 'In the field' },
+      {
+        id: session,
+        status: 'scheduled',
+        hostName: 'The reviewer',
+        classOf: { moduleTitle: 'In the field' },
+        canRun: false,
+      },
     ]);
     expect((await read<LiveList>('course_lead', '/sessions')).sessions).toEqual([]);
     await call('course_lead', 'get', `/sessions/${session}/console`).expect(404);
@@ -282,10 +287,128 @@ describe('[J19] [FR-LIV-012] a code for the class screen', () => {
     await screen(token).expect(404);
   });
 
+  it('[FR-LIV-011] opens several screens, which all show the same', async () => {
+    const hall = await openScreen();
+    const annex = await openScreen();
+    expect(hall.token).not.toBe(annex.token);
+    await show({ show: 'summary' }).expect(204);
+    for (const { token } of [hall, annex]) {
+      expect((await onScreen(token)).show).toBe('summary');
+    }
+    const { codes } = await consoleOf();
+    await call('reviewer', 'delete', `/projection-tokens/${codes.at(-1)?.id ?? ''}`).expect(204);
+    await screen(annex.token).expect(404);
+    await screen(hall.token).expect(200);
+    await show({ show: 'blank' }).expect(204);
+  });
+
   it('is of no use after ten minutes', async () => {
     const { id, code } = (await host('/projection-token').expect(201)).body as ScreenCode;
     await sql('UPDATE projection_tokens SET code_expires_at = now() WHERE id = $1', [id]);
     await call(null, 'post', '/projection', { code }).expect(404);
+  });
+});
+
+describe('[FR-SLS-009] a session for staff', () => {
+  const FILE = '019b0000-0000-7000-8000-000000000502';
+  const plan = {
+    title: 'Reviewing together',
+    for: null,
+    startsAt: new Date().toISOString(),
+    mode: 'presentation',
+  };
+  let training: string;
+  let task: string;
+  const by = (role: Role, method: 'get' | 'post' | 'put' | 'patch', path: string, body?: object) =>
+    call(role, method, `/sessions/${training}${path}`, body);
+
+  beforeAll(async () => {
+    await sql(
+      `WITH track AS (
+         INSERT INTO learning_tracks (id, created_by) VALUES (gen_random_uuid(), $2) RETURNING id
+       ), version AS (
+         INSERT INTO learning_versions (id, track_id, version_no, status, content, published_at)
+         SELECT gen_random_uuid(), id, 1, 'published', '{"title": "Reviewing well", "lessons": []}', now()
+           FROM track
+       )
+       INSERT INTO teaching_resources
+         (id, uploader_id, track_id, title, kind, file_name, file_type, size_bytes, storage_key,
+          state, sha256)
+       SELECT $1, $2, id, 'Good feedback', 'slides', 'g.pdf', 'pdf', 1, 'g', 'ready', '' FROM track`,
+      [FILE, userIdFor('admin')],
+    );
+  });
+
+  it('is planned by any member of staff, with files of the lessons for staff', async () => {
+    const { staffFiles } = await read<LiveChoices>('reviewer', '/choices');
+    expect(staffFiles).toMatchObject([
+      { id: FILE, title: 'Good feedback', track: 'Reviewing well' },
+    ]);
+    await call('reviewer', 'post', '/sessions', { ...plan, resourceIds: [SLIDES] }).expect(404);
+    await call('student', 'post', '/sessions', { ...plan, resourceIds: [] }).expect(403);
+    const made = await call('reviewer', 'post', '/sessions', {
+      ...plan,
+      resourceIds: [FILE],
+    }).expect(201);
+    training = (made.body as { id: string }).id;
+    const newTask = { title: 'Say it kindly', prompt: 'Try it on paper.', resourceId: null };
+    const added = await by('reviewer', 'post', '/exercises', {
+      ...newTask,
+      wordTarget: null,
+      minutes: null,
+    }).expect(201);
+    task = (added.body as { id: string }).id;
+    await by('reviewer', 'post', '/start').expect(204);
+  });
+
+  it('is open to all staff and does not exist for students', async () => {
+    const seen = await read<LiveList>('course_lead', '/sessions');
+    expect(seen.sessions).toMatchObject([{ id: training, classOf: null, canRun: false }]);
+    expect((await read<LiveList>('student', '/sessions')).sessions.map(({ id }) => id)).toEqual([
+      session,
+    ]);
+    await by('student', 'get', '').expect(404);
+    await by('student', 'post', '/join').expect(404);
+    await by('course_lead', 'get', '/console').expect(404);
+    await by('course_lead', 'post', '/end').expect(404);
+    await by('course_lead', 'post', '/join').expect(204);
+  });
+
+  it('asks staff for no writing, only whether they are done', async () => {
+    await call('reviewer', 'patch', `/exercises/${task}`, { open: true }).expect(204);
+    await call('student', 'put', `/exercises/${task}/done`, { done: true }).expect(404);
+    await call('course_lead', 'post', `/exercises/${task}/answer`).expect(403);
+    await call('course_lead', 'put', `/exercises/${task}/done`, { done: true }).expect(204);
+    await call('course_lead', 'put', `/exercises/${task}/done`, { done: true }).expect(204);
+    const view = await read<LiveView>('course_lead', `/sessions/${training}`);
+    expect(view.exercise).toMatchObject({ done: true, answer: null });
+    expect(await read<LiveConsole>('reviewer', `/sessions/${training}/console`)).toMatchObject({
+      session: { classOf: null, canRun: true },
+      expected: null,
+      participants: [{ fullName: 'The course_lead', progress: 'done' }],
+      exercises: [{ counts: { done: 1 } }],
+    });
+  });
+
+  it('shows slides and totals on the class screen, and never a person', async () => {
+    const lead = userIdFor('course_lead');
+    await by('course_lead', 'post', '/share', { showName: true }).expect(204);
+    await by('reviewer', 'post', '/screen', { show: 'spotlight', userId: lead }).expect(403);
+    await by('reviewer', 'post', '/screen', {
+      show: 'slides',
+      resourceId: FILE,
+      page: 1,
+    }).expect(204);
+    expect(await read<Projection>('reviewer', `/sessions/${training}/projection`)).toMatchObject({
+      show: 'slides',
+      slides: { id: FILE },
+    });
+    await by('reviewer', 'post', '/end').expect(204);
+    await sql('DELETE FROM exercise_responses WHERE exercise_id = $1', [task]);
+    await sql('DELETE FROM exercises WHERE id = $1', [task]);
+    await sql('DELETE FROM live_participants WHERE session_id = $1', [training]);
+    await sql('DELETE FROM live_session_resources WHERE session_id = $1', [training]);
+    await sql('DELETE FROM live_sessions WHERE id = $1', [training]);
   });
 });
 

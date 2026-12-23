@@ -1,4 +1,4 @@
-import type { CourseCode, PaperStatus, PaperVisibility } from '@studio/shared';
+import type { AdoptionKind, CourseCode, PaperStatus, PaperVisibility } from '@studio/shared';
 import { callApi } from './api.ts';
 import { inKigali } from './courses.ts';
 
@@ -49,6 +49,14 @@ export interface PortfolioCourse {
     isShown: boolean;
   }[];
 }
+/** Where RCIL used a paper. */
+export interface Adoption {
+  id: string;
+  kind: AdoptionKind;
+  /** The name of the brief or the initiative. */
+  title: string;
+  adoptedOn: string;
+}
 export interface MyPaper {
   id: string;
   enrollmentId: string;
@@ -61,6 +69,7 @@ export interface MyPaper {
   path: string | null;
   sentAt: string;
   publishedAt: string | null;
+  adoptions: Adoption[];
 }
 export interface MyPortfolio {
   path: string | null;
@@ -82,6 +91,7 @@ export interface StaffPaper {
   status: PaperStatus;
   visibility: PaperVisibility;
   sentAt: string;
+  adoptions: Adoption[];
 }
 
 export const getPortfolio = () => callApi<MyPortfolio>('GET', '/me/portfolio');
@@ -105,7 +115,16 @@ export const readPaper = (id: string) => callApi<PaperView>('GET', `/publication
 export const approvePaper = (id: string) => callApi('POST', `/publications/${id}/approve`);
 export const returnPaper = (id: string, message: string) =>
   callApi('POST', `/publications/${id}/return`, { message });
+export const recordAdoption = (paperId: string, adoption: Omit<Adoption, 'id'>) =>
+  callApi('POST', `/publications/${paperId}/adoptions`, adoption);
+export const removeAdoption = (paperId: string, id: string) =>
+  callApi('DELETE', `/publications/${paperId}/adoptions/${id}`);
 export const takeBackPaper = (id: string) => callApi('POST', `/publications/${id}/revoke`);
+
+export const ADOPTION_NAMES: Record<AdoptionKind, string> = {
+  research_brief: 'Research brief',
+  community_initiative: 'Community initiative',
+};
 
 /** Such as "Supports Outcomes 1.1, 1.3". */
 export const supports = (outcomes: Outcome[]): string =>

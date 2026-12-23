@@ -43,5 +43,4 @@ The 28 items of the technical design (Appendix B), with their state on **23 Dece
 ## Not built, on purpose
 
 - Team Chat (ADR-009), and everything that uses AI.
-- What the requirements call "could": badges and live training for staff.
 - Deleting data after a period, because the periods are not approved (OI-03). The shortest one is counted in years.

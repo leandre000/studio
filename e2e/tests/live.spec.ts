@@ -199,6 +199,75 @@ test('[J19] [FR-LIV-012] a code opens the class screen without signing in, until
   await screen.context().close();
 });
 
+test('[FR-SLS-009] staff train together, and no student hears of it', async ({ page, browser }) => {
+  const cohort = await addCohort();
+  const title = `Kind feedback ${crypto.randomUUID().slice(0, 8)}`;
+  await openAs(page, await addHost(cohort), '/ops/live');
+  await page.getByRole('button', { name: 'Schedule a session' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Title').fill(title);
+  await dialog.getByRole('combobox', { name: 'Who it is for' }).click();
+  await page.getByRole('option', { name: 'Staff only' }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Module' })).toHaveCount(0);
+  await checkPage(page);
+  await dialog.getByRole('button', { name: 'Schedule it' }).click();
+  await expect(page.getByText('All staff can join once you start.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add an exercise' }).click();
+  await dialog.getByLabel('Title').fill('Say it kindly');
+  await dialog.getByLabel('What to do').fill('Write one comment that helps.');
+  await dialog.getByRole('button', { name: 'Add the exercise' }).click();
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'Open exercise: Say it kindly' }).click();
+
+  const colleague = await newDevice(browser);
+  await openAs(colleague, await addPerson('course_lead', 'Jean Habimana'), '/ops/learn');
+  await colleague.getByRole('link', { name: `Join: ${title}` }).click();
+  await colleague.getByRole('button', { name: 'I am done' }).click();
+  await expect(colleague.getByRole('button', { name: /^Done/ })).toBeVisible();
+  await checkPage(colleague);
+  await expect(page.getByText('Live, 1 colleague here')).toBeVisible();
+  await expect(page.getByText('Jean Habimana')).toBeVisible();
+  await page.getByRole('button', { name: 'Show how far the class is' }).click();
+  await checkPage(page);
+
+  const student = await newDevice(browser);
+  await openAs(student, await addStudent(cohort), '/studio/live');
+  await expect(student.getByText(/^No class is live now/)).toBeVisible();
+  await expect(student.getByText(title)).toHaveCount(0);
+  await page.getByRole('button', { name: 'End session' }).click();
+  await dialog.getByRole('button', { name: 'End the session' }).click();
+  await expect(page.getByText(/^Held on .+, 1 colleague joined$/)).toBeVisible();
+  await Promise.all([colleague, student].map((one) => one.context().close()));
+});
+
+test('[FR-LIV-011] two rooms follow one session, each with a code of its own', async ({
+  page,
+  browser,
+}) => {
+  const cohort = await addCohort();
+  const host = await addHost(cohort);
+  const id = await addLiveSession(host, cohort, EXERCISE);
+  await openAs(page, host, `/ops/live/${id}`);
+  await page.getByRole('button', { name: 'Show how far the class is' }).click();
+  const screens = [];
+  for (const connected of ['1 screen connected', '2 screens connected']) {
+    await page.getByRole('button', { name: 'Get a code' }).click();
+    const code = await page.getByText(/^[A-Z\d]{4}-[A-Z\d]{4}$/).textContent();
+    const screen = await newDevice(browser);
+    await screen.goto('/live');
+    await screen.getByLabel('Code').fill(code ?? '');
+    await screen.getByRole('button', { name: 'Open the screen' }).click();
+    await expect(screen.getByText(EXERCISE.title)).toBeVisible();
+    await expect(page.getByText(connected)).toBeVisible();
+    screens.push(screen);
+  }
+  await page.getByRole('button', { name: 'Blank the screen' }).click();
+  for (const screen of screens) {
+    await expect(screen.getByText(EXERCISE.title)).toBeHidden();
+    await screen.context().close();
+  }
+});
+
 test('[FR-LIV-001] [FR-LIV-007] students follow the slides of the host, or browse on their own', async ({
   page,
   browser,

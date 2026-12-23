@@ -8,5 +8,5 @@ interface Props {
 }
 
 export default async function Page({ params }: Props) {
-  return <Classroom id={(await params).id} />;
+  return <Classroom id={(await params).id} home="/studio/live" />;
 }

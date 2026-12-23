@@ -524,12 +524,13 @@ describe('your own account', () => {
       mfaEnabled: false,
       appearance: { theme: 'system', calmMode: false, reduceEffects: false, dataSaver: false },
     });
-    expect((await change(browser, { theme: 'light' })).status).toBe(204);
+    expect(await session(browser)).toMatchObject({ appearance: { sound: false, haptics: false } });
+    expect((await change(browser, { theme: 'light', haptics: true })).status).toBe(204);
     expect((await change(browser, { fullName: ' Keza ', dataSaver: true })).status).toBe(204);
     expect((await change(browser, {})).status).toBe(204);
     expect(await session(browser)).toMatchObject({
       user: { id, fullName: 'Keza' },
-      appearance: { theme: 'light', calmMode: false, reduceEffects: false, dataSaver: true },
+      appearance: { theme: 'light', calmMode: false, dataSaver: true, haptics: true, sound: false },
     });
     expect(await actionsAbout(id)).toEqual(['auth.sign_in', 'user.changed_own_name']);
   });

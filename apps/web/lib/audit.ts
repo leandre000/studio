@@ -90,6 +90,8 @@ const ACTION_NAMES = new Map([
   ['publication.published', 'Paper published'],
   ['publication.unpublished', 'Paper no longer shared'],
   ['publication.revoked', 'Paper taken back'],
+  ['publication.adopted', 'Paper used by RCIL'],
+  ['publication.adoption_removed', 'Use of a paper taken back'],
   ['portfolio.link_created', 'Portfolio link made'],
   ['portfolio.link_revoked', 'Portfolio page closed'],
   ['report.created', 'Report made'],

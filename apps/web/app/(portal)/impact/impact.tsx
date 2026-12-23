@@ -36,8 +36,16 @@ export function ImpactPage() {
   const { run } = useChange(() => undefined);
   if (!data) return <Waking error={error} />;
   const { impact, reports } = data;
-  const { trainees, finished, outcomesVerified, papersPublished, cohorts, papers, portfolios } =
-    impact;
+  const {
+    trainees,
+    finished,
+    outcomesVerified,
+    papersPublished,
+    papersUsed,
+    cohorts,
+    papers,
+    portfolios,
+  } = impact;
   return (
     <>
       <header className="bg-sky relative overflow-hidden px-5 pt-12 pb-[210px] md:px-12">
@@ -45,7 +53,10 @@ export function ImpactPage() {
         <h1 className="s-display relative max-w-[760px]">{headline(impact)}</h1>
       </header>
       <div className="flex max-w-[1180px] flex-col gap-14 px-5 py-10 md:px-12">
-        <ul className="grid gap-8 sm:grid-cols-3" aria-label="Totals">
+        <ul
+          className={`grid gap-8 ${papersUsed > 0 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}
+          aria-label="Totals"
+        >
           <Total value={outcomesVerified.toLocaleString('en-GB')}>
             {outcomesVerified === 1 ? 'outcome' : 'outcomes'} verified by RCIL staff
           </Total>
@@ -55,6 +66,11 @@ export function ImpactPage() {
           <Total value={`${percent(finished, trainees)}%`}>
             of trainees finished at least one course
           </Total>
+          {papersUsed > 0 && (
+            <Total value={papersUsed.toLocaleString('en-GB')}>
+              {papersUsed === 1 ? 'paper' : 'papers'} used in RCIL briefs and community work
+            </Total>
+          )}
         </ul>
         <div className="flex flex-wrap gap-x-16 gap-y-12">
           <section aria-labelledby="work" className="min-w-0 flex-[1_1_min(420px,100%)]">

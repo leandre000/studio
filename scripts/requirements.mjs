@@ -10,11 +10,6 @@ import { readFile, writeFile } from 'node:fs/promises';
 const WITHOUT_TEST = {
   'FR-AUTH-010': 'Not in this release (OI-05)',
   'FR-WBK-011': 'Not in this release (OI-04)',
-  'FR-ENG-008': 'Not built. Optional',
-  'FR-ANL-007': 'Not built. Optional',
-  'FR-LIV-011': 'Not built. Optional',
-  'FR-SLS-008': 'Not built. Optional',
-  'FR-SLS-009': 'Not built. Optional',
   'FR-AIR-007': 'A rule for people: change request in TDB Appendix D',
   'NFR-PERF-002': 'Load tests, docs/performance.md',
   'NFR-PERF-005': 'Load tests, docs/performance.md',

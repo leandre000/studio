@@ -50,6 +50,8 @@ const impact = z.strictObject({
   finished: count,
   outcomesVerified: count,
   papersPublished: count,
+  /** Papers that RCIL used in a research brief or a community initiative (FR-ANL-007). */
+  papersUsed: count,
   cohorts: z.array(z.strictObject({ name: z.string(), trainees: count, finished: count })),
   /** Only what its author agreed to show to everyone who sees their portfolio. */
   papers: z.array(

@@ -32,6 +32,19 @@ export interface Achievements {
   user_id: string;
 }
 
+export interface Adoptions {
+  adopted_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  id: string;
+  kind: string;
+  publication_id: string;
+  recorded_by: string;
+  /**
+   * The name of the brief or the initiative.
+   */
+  title: string;
+}
+
 export interface AiConsents {
   granted_at: Generated<Timestamp>;
   revoked_at: Timestamp | null;
@@ -124,6 +137,9 @@ export interface Cohorts {
    */
   lead_id: string | null;
   name: string;
+  /**
+   * The course lead lets students of this cohort use Pulse.
+   */
   pulse_open: Generated<boolean>;
   starts_on: Timestamp;
   updated_at: Generated<Timestamp>;
@@ -260,7 +276,10 @@ export interface ExerciseResponses {
   created_at: Generated<Timestamp>;
   done_at: Timestamp | null;
   exercise_id: string;
-  section_id: string;
+  /**
+   * The answer. Empty in a session for staff, who only say that they are done.
+   */
+  section_id: string | null;
   user_id: string;
 }
 
@@ -355,13 +374,16 @@ export interface LiveSessionResources {
 }
 
 export interface LiveSessions {
-  cohort_id: string;
+  /**
+   * Empty when the session is for staff.
+   */
+  cohort_id: string | null;
   created_at: Generated<Timestamp>;
   ended_at: Timestamp | null;
   host_id: string;
   id: string;
   mode: Generated<string>;
-  module_id: string;
+  module_id: string | null;
   /**
    * What the class screen shows now.
    */
@@ -692,6 +714,9 @@ export interface UserPrefs {
   data_saver: Generated<boolean>;
   haptics: Generated<boolean>;
   pulse_opt_in: Generated<boolean>;
+  /**
+   * When they last said yes. What was verified before that day is not shown to others.
+   */
   pulse_since: Timestamp | null;
   reduce_effects: Generated<boolean>;
   sound: Generated<boolean>;
@@ -785,6 +810,7 @@ export interface WorkbookVersions {
 
 export interface DB {
   achievements: Achievements;
+  adoptions: Adoptions;
   ai_consents: AiConsents;
   artifact_versions: ArtifactVersions;
   artifacts: Artifacts;

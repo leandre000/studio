@@ -7,6 +7,7 @@ DELETE /api/v1/live/projection-tokens/{id}: reviewer, course_lead, admin
 DELETE /api/v1/live/sessions/{id}/share: student, reviewer, course_lead, admin
 DELETE /api/v1/me/portfolio/items/{artifactId}: student
 DELETE /api/v1/me/portfolio/link: student
+DELETE /api/v1/publications/{id}/adoptions/{adoptionId}: course_lead, admin
 DELETE /api/v1/reports/{id}/releases/{funderId}: admin
 DELETE /api/v1/resources/{id}: reviewer, course_lead, admin
 DELETE /api/v1/sources/{id}: student
@@ -28,6 +29,7 @@ GET /api/v1/courses: student, reviewer, course_lead, admin, funder
 GET /api/v1/impact: reviewer, course_lead, admin, funder
 GET /api/v1/learning/authoring: course_lead, admin
 GET /api/v1/learning/completion: course_lead, admin
+GET /api/v1/learning/tracks/{id}/certificate: reviewer, course_lead, admin
 GET /api/v1/learning/tracks/{id}: reviewer, course_lead, admin
 GET /api/v1/learning/tracks: reviewer, course_lead, admin
 GET /api/v1/learning/versions/{id}: course_lead, admin
@@ -132,6 +134,7 @@ POST /api/v1/me/portfolio/link: student
 POST /api/v1/notifications/read: student, reviewer, course_lead, admin, funder
 POST /api/v1/peer-drafts/{id}/feedback: student
 POST /api/v1/publications/preview: student
+POST /api/v1/publications/{id}/adoptions: course_lead, admin
 POST /api/v1/publications/{id}/approve: course_lead, admin
 POST /api/v1/publications/{id}/return: course_lead, admin
 POST /api/v1/publications/{id}/revoke: student, reviewer, course_lead, admin, funder
@@ -160,7 +163,7 @@ PUT /api/v1/cohorts/{id}/students/{userId}: admin
 PUT /api/v1/cohorts/{id}: admin
 PUT /api/v1/course-versions/{id}: course_lead, admin
 PUT /api/v1/learning/versions/{id}: course_lead, admin
-PUT /api/v1/live/exercises/{id}/done: student
+PUT /api/v1/live/exercises/{id}/done: student, reviewer, course_lead, admin
 PUT /api/v1/live/sessions/{id}/state: student, reviewer, course_lead, admin
 PUT /api/v1/me/portfolio/items/{artifactId}: student
 PUT /api/v1/me/pulse/cheers: student

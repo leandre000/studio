@@ -19,11 +19,13 @@ const isNoNumber = (text: string) => Number.isNaN(numberIn(text) ?? 0);
 
 function AddDialog({
   sessionId,
+  isForStaff,
   files,
   onClose,
   onAdded,
 }: {
   sessionId: string;
+  isForStaff: boolean;
   files: LiveFile[];
   onClose: () => void;
   onAdded: () => void;
@@ -54,7 +56,11 @@ function AddDialog({
       open
       onOpenChange={onClose}
       title="Add an exercise"
-      description="Students see it once you open it. Their answers go into their own workbooks."
+      description={
+        isForStaff
+          ? 'Your colleagues see it once you open it. They work on paper or together, and say when they are done.'
+          : 'Students see it once you open it. Their answers go into their own workbooks.'
+      }
       actions={
         <>
           <Button variant="primary" loading={pending} onClick={run}>
@@ -210,6 +216,7 @@ export function Exercises({ data, onChanged }: { data: LiveConsole; onChanged: (
       {isAdding && (
         <AddDialog
           sessionId={session.id}
+          isForStaff={session.classOf === null}
           files={files}
           onClose={close}
           onAdded={() => {

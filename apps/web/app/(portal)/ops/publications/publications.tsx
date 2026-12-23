@@ -134,6 +134,9 @@ export function Publications() {
               <Approve
                 key={open.id}
                 paper={open}
+                onChanged={() => {
+                  setRound((before) => before + 1);
+                }}
                 onDone={(done) => {
                   toast({ kind: 'success', title: done });
                   show(undefined);
