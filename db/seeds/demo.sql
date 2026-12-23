@@ -76,3 +76,235 @@ UPDATE outcomes o SET description = r.description, rubric = r.rubric::jsonb
 INSERT INTO cohorts (id, name, starts_on) VALUES
   ('019b0000-0000-7000-8000-000000000c01', 'Demo cohort', '2027-01-11')
 ON CONFLICT (id) DO NOTHING;
+
+-- Three starter tracks for staff (SRS OI-08). The course leads replace the words with their own.
+INSERT INTO learning_tracks (id) VALUES
+  ('019b0000-0000-7000-8000-0000000b0001'),
+  ('019b0000-0000-7000-8000-0000000b0002'),
+  ('019b0000-0000-7000-8000-0000000b0003')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO learning_versions (id, track_id, version_no, status, published_at, mandatory, content)
+VALUES
+  ('019b0000-0000-7000-8000-0000000c0001', '019b0000-0000-7000-8000-0000000b0001', 1, 'published', now(), true, '{
+ "title": "Protecting student data",
+ "summary": "What we keep, who may open it, and what to do when something goes wrong.",
+ "skills": [
+  "data protection"
+ ],
+ "mandatory": true,
+ "lessons": [
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0001",
+   "title": "What counts as personal",
+   "minutes": 4,
+   "body": "Anything that points to one person is personal: a name, an email address, a photo with a face, a place where somebody lives.\n\nA student''s writing and feedback are personal too, because they say how that student is doing.\n\n- **Keep it in the studio.** Do not copy names or work into your own files or chats.\n- **Say less.** In a message about a problem, name the piece of work and not the person.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0002",
+     "question": "Which of these is personal?",
+     "options": [
+      "The number of plots in a transect",
+      "A photo of a farmer beside a plot",
+      "The title of a course"
+     ],
+     "correct": 1,
+     "explanation": "A face points to one person, so the farmer has a say in it, just like a student has."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0003",
+   "title": "Who may open a workbook",
+   "minutes": 3,
+   "body": "You can open the work of students in your own cohorts, and single pieces that somebody assigned to you. Administrators can open everything.\n\nThe studio enforces this. If you see *We could not find that*, it is usually not a fault: the work belongs to another cohort.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0004",
+     "question": "A colleague from another cohort asks to see a workbook. What do you do?",
+     "options": [
+      "Send them a screenshot",
+      "Ask the course lead to assign the section to them",
+      "Lend them your account"
+     ],
+     "correct": 1,
+     "explanation": "An assignment gives them exactly that section, and the audit log shows it. Nobody should ever use your account."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0005",
+   "title": "Photos and locations",
+   "minutes": 4,
+   "body": "Photos can carry the place where they were taken. The studio removes it when a photo is uploaded, unless the student chooses to keep it.\n\nLook at the picture itself as well. A house, a school sign or a number plate can give a place away.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0006",
+     "question": "A photo shows a school sign behind the plot. What helps most?",
+     "options": [
+      "Ask the student for a photo without the sign",
+      "Verify it, the location is removed anyway",
+      "Delete the student''s evidence"
+     ],
+     "correct": 0,
+     "explanation": "The studio removes the hidden location, but it cannot see what is in the picture. You can."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0007",
+   "title": "When a file goes astray",
+   "minutes": 3,
+   "body": "You sent a data sheet to the wrong person. It happens. What matters is the next ten minutes: tell the data lead, say which file it was, and do not try to fix it quietly.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0008",
+     "question": "A student''s consent form went to the whole cohort. What comes first?",
+     "options": [
+      "Ask everyone to delete it",
+      "Tell the data lead now",
+      "Wait to see if anyone notices"
+     ],
+     "correct": 1,
+     "explanation": "The data lead can recall the file and knows who must be told. Asking people to delete it comes next."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0009",
+   "title": "Asking for an export",
+   "minutes": 3,
+   "body": "A student may ask what the studio holds about them, or ask to be erased. An administrator does both, from **People**.\n\nPass the request on the same day. Do not collect the files yourself, because you would miss some of them.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0010",
+     "question": "A student writes: “Please delete everything about me.” What do you do?",
+     "options": [
+      "Remove their evidence one by one",
+      "Explain that this is not possible",
+      "Tell an administrator today"
+     ],
+     "correct": 2,
+     "explanation": "Only an administrator can erase somebody, and only then is nothing forgotten."
+    }
+   ]
+  }
+ ]
+}'),
+  ('019b0000-0000-7000-8000-0000000c0002', '019b0000-0000-7000-8000-0000000b0002', 1, 'published', now(), false, '{
+ "title": "Giving feedback that helps",
+ "summary": "One clear next step, in words a tired student can use.",
+ "skills": [
+  "giving feedback"
+ ],
+ "mandatory": false,
+ "lessons": [
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0011",
+   "title": "Start with what works",
+   "minutes": 3,
+   "body": "Name one thing that is good, and say why. “Good job” teaches nothing. “The scale bar makes this easy to check” tells the student what to do again.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0012",
+     "question": "Which one helps most?",
+     "options": [
+      "Well done!",
+      "Nice map, 8 out of 10",
+      "The labels match the data sheet, so I could follow every plot"
+     ],
+     "correct": 2,
+     "explanation": "It says what is good, and why it matters."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0013",
+   "title": "One next step",
+   "minutes": 4,
+   "body": "A tired student can do one thing tonight, not nine. Choose the change that matters most, and leave the rest for later.\n\nWrite it as something to do: “Add the date to each row”, and not “The table is incomplete”.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0014",
+     "question": "A data sheet has five problems. What do you write?",
+     "options": [
+      "All five, so that nothing is missed",
+      "The one that blocks the analysis, as something to do",
+      "Nothing, and verify it"
+     ],
+     "correct": 1,
+     "explanation": "The other four can wait for the next round, and some will be solved on the way."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0015",
+   "title": "Point to the place",
+   "minutes": 2,
+   "body": "Choose the words in the workbook that you mean, and comment there. The student sees your comment beside those words and does not have to search.",
+   "files": [],
+   "questions": []
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0016",
+   "title": "When it is not there yet",
+   "minutes": 4,
+   "body": "Asking for a change is not a punishment. Say what is missing, what it is for, and that you look forward to the next version.\n\nLeave out *just*, *simply* and *obviously*. They make a hard thing sound easy.",
+   "files": [],
+   "questions": []
+  }
+ ]
+}'),
+  ('019b0000-0000-7000-8000-0000000c0003', '019b0000-0000-7000-8000-0000000b0003', 1, 'published', now(), false, '{
+ "title": "Using the review queue",
+ "summary": "Shortcuts, assigning work, and staying inside the time.",
+ "skills": [
+  "using the review queue"
+ ],
+ "mandatory": false,
+ "lessons": [
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0017",
+   "title": "Reading the queue",
+   "minutes": 3,
+   "body": "Work waits oldest first. The time on the right is how long is left for a first answer. Orange means that it is almost over.\n\n**Mine** shows what is assigned to you. **All** shows everything you may review.",
+   "files": [],
+   "questions": [
+    {
+     "id": "019b0000-0000-7000-8000-0000000a0018",
+     "question": "What stops the clock?",
+     "options": [
+      "Opening the work",
+      "Your first answer, such as feedback",
+      "Assigning it to somebody"
+     ],
+     "correct": 1,
+     "explanation": "A decision or feedback counts. Looking at it does not help the student yet."
+    }
+   ]
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0019",
+   "title": "Deciding quickly and well",
+   "minutes": 4,
+   "body": "On a computer, press **J** and **K** to move through the list, **V** to verify, **R** to ask for a change, and **F** for feedback alone.\n\nThe rubric shows what to look for. The ticks are for you, and nobody else sees them.",
+   "files": [],
+   "questions": []
+  },
+  {
+   "id": "019b0000-0000-7000-8000-0000000a0020",
+   "title": "Try it on made-up work",
+   "minutes": 10,
+   "body": "Open the practice queue from the Learning Space. It works like the real one, and nothing you do there reaches a student. Get something wrong on purpose, and see what happens.",
+   "files": [],
+   "questions": []
+  }
+ ]
+}')
+ON CONFLICT (track_id, version_no) DO NOTHING;

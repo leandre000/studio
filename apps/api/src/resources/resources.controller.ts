@@ -15,18 +15,25 @@ import { callerOf } from '../request-context.ts';
 import { ResourcesService } from './resources.service.ts';
 
 const resourceId = z.strictObject({ id: z.uuid() });
-const newResource = z.strictObject({
-  title: z.string().trim().min(1, 'Give it a title').max(200),
-  kind: z.enum(RESOURCE_KINDS),
-  moduleId: z.uuid('Choose a module'),
-  file: z.strictObject({
-    name: z.string().trim().min(1).max(200),
-    size: z
-      .int()
-      .positive('This file is empty')
-      .max(MAX_RESOURCE_MB * 1024 * 1024, `Files can be up to ${MAX_RESOURCE_MB} MB`),
-  }),
-});
+const newResource = z
+  .strictObject({
+    title: z.string().trim().min(1, 'Give it a title').max(200),
+    kind: z.enum(RESOURCE_KINDS),
+    moduleId: z.uuid('Choose a module').optional(),
+    /** Instead of a module: a track for staff. */
+    trackId: z.uuid().optional(),
+    file: z.strictObject({
+      name: z.string().trim().min(1).max(200),
+      size: z
+        .int()
+        .positive('This file is empty')
+        .max(MAX_RESOURCE_MB * 1024 * 1024, `Files can be up to ${MAX_RESOURCE_MB} MB`),
+    }),
+  })
+  .refine(({ moduleId, trackId }) => (moduleId === undefined) !== (trackId === undefined), {
+    path: ['moduleId'],
+    error: 'Choose a module',
+  });
 const slot = z.strictObject({
   id: z.uuid(),
   /** Send the file here with PUT, within five minutes. */

@@ -41,6 +41,9 @@ import { HealthController } from './health.controller.ts';
 import { AnalyticsService } from './insight/analytics.service.ts';
 import { InsightController } from './insight/insight.controller.ts';
 import { StudentsService } from './insight/students.service.ts';
+import { AuthoringService } from './learning/authoring.service.ts';
+import { LearningController } from './learning/learning.controller.ts';
+import { LearningService } from './learning/learning.service.ts';
 import { HostController } from './live/host.controller.ts';
 import { HostService } from './live/host.service.ts';
 import { LiveController } from './live/live.controller.ts';
@@ -174,6 +177,7 @@ export async function createApp({
         SourcesController,
         EvidenceController,
         ResourcesController,
+        LearningController,
         ReviewController,
         FeedbackController,
         PeersController,
@@ -214,6 +218,8 @@ export async function createApp({
         { provide: FeedbackService, useValue: new FeedbackService(review) },
         { provide: PeersService, useValue: new PeersService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
+        { provide: LearningService, useValue: new LearningService(database) },
+        { provide: AuthoringService, useValue: new AuthoringService(database, uploads) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },

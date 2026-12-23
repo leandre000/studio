@@ -290,6 +290,35 @@ export interface Invitations {
   user_id: string;
 }
 
+export interface LearningTracks {
+  created_at: Generated<Timestamp>;
+  /**
+   * The course lead who may change it. Administrators may change all. Empty for a starter track.
+   */
+  created_by: string | null;
+  id: string;
+}
+
+export interface LearningVersions {
+  content: Json;
+  created_at: Generated<Timestamp>;
+  id: string;
+  mandatory: Generated<boolean>;
+  published_at: Timestamp | null;
+  revision: Generated<number>;
+  status: Generated<string>;
+  track_id: string;
+  updated_at: Generated<Timestamp>;
+  version_no: number;
+}
+
+export interface LessonProgress {
+  completed_at: Generated<Timestamp>;
+  lesson_id: string;
+  track_id: string;
+  user_id: string;
+}
+
 export interface LiveFrames {
   content_md: string;
   session_id: string;
@@ -435,6 +464,16 @@ export interface ProjectionTokens {
   token_hash: Buffer | null;
 }
 
+export interface QuizAttempts {
+  at: Generated<Timestamp>;
+  chosen: number;
+  correct: boolean;
+  id: string;
+  question_id: string;
+  track_id: string;
+  user_id: string;
+}
+
 export interface ReviewItems {
   artifact_id: string;
   assignee_id: string | null;
@@ -537,7 +576,7 @@ export interface TeachingResources {
   file_type: string;
   id: string;
   kind: string;
-  module_id: string;
+  module_id: string | null;
   next_check_at: Generated<Timestamp>;
   rejected_reason: string | null;
   /**
@@ -549,6 +588,7 @@ export interface TeachingResources {
   state: Generated<string>;
   storage_key: string;
   title: string;
+  track_id: string | null;
   updated_at: Generated<Timestamp>;
   uploader_id: string;
 }
@@ -672,6 +712,9 @@ export interface DB {
   exercises: Exercises;
   files_to_remove: FilesToRemove;
   invitations: Invitations;
+  learning_tracks: LearningTracks;
+  learning_versions: LearningVersions;
+  lesson_progress: LessonProgress;
   live_frames: LiveFrames;
   live_participants: LiveParticipants;
   live_session_resources: LiveSessionResources;
@@ -683,6 +726,7 @@ export interface DB {
   outcomes: Outcomes;
   password_resets: PasswordResets;
   projection_tokens: ProjectionTokens;
+  quiz_attempts: QuizAttempts;
   review_items: ReviewItems;
   section_reviewers: SectionReviewers;
   service_principals: ServicePrincipals;

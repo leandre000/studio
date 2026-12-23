@@ -290,3 +290,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Erasing takes the work away and leaves a row without a name.** _Provisional: awaiting CTO with legal counsel._ Workbooks, evidence, files, reviews of that evidence and everything about the account are deleted. Feedback that somebody gave to others stays with "Former RCIL trainee" or "Former RCIL staff" as its author, because it belongs to the work of the other person. Agreements stay with an ID and a date, as proof. So numbers in analytics go down when a student is erased. A person's own request goes through an administrator, and nobody can erase themselves.
 
 **An export is put together in the administrator's browser.** The API answers with the data and with links to the files that work for an hour. The host limits an answer to 4.5 MB, and evidence can be much larger. Earlier versions of a workbook are in it when they were kept on purpose; the automatic ones, which are deleted after 30 days, are not.
+
+**Lessons for staff are written as one document.** A track with its lessons and questions is saved and published as a whole, in versions, as courses are. Lessons keep their ID from version to version, so a lesson that somebody finished stays finished when its words change.
+
+**The starter tracks belong to nobody.** They are examples on the test site (OI-08), and only administrators change them. Everybody else who writes lessons changes their own.
+
+**Looking at who finished the mandatory lessons is written in the audit log.** The list says nothing about optional lessons or answers. To students and funders, nothing of the Learning Space exists: the answer is "not found", and not "you may not".

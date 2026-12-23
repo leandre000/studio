@@ -3,7 +3,7 @@ export const AUDIT_GROUPS = {
   sign_in: ['auth.'],
   people: ['user.', 'users.', 'cohorts.'],
   reviews: ['review.', 'peer_review.', 'workbook.'],
-  courses: ['course.', 'resource.'],
+  courses: ['course.', 'resource.', 'learning.'],
   live: ['live.'],
   administration: ['settings.', 'audit.', 'data.', 'ai.'],
 } as const satisfies Record<string, readonly string[]>;

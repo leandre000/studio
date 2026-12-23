@@ -29,6 +29,8 @@ export interface EndpointOptions {
   summary: string;
   /** Who may call it: anyone, anyone signed in, or holders of a permission. */
   access: 'public' | 'signed-in' | Permission;
+  /** Says "not found" instead of "forbidden", for what others should not know about. */
+  hidden?: true;
   /** Also open to people who still have to finish two-step sign-in. */
   beforeMfa?: true;
   params?: z.ZodObject;

@@ -27,7 +27,8 @@ BEGIN
     'workbook_sections', 'workbook_versions', 'section_reviewers', 'comments', 'artifacts',
     'artifact_versions', 'evidence_links', 'review_items', 'teaching_resources',
     'live_sessions', 'live_participants', 'live_frames', 'exercises', 'exercise_responses',
-    'files_to_remove'
+    'files_to_remove',
+    'learning_tracks', 'learning_versions', 'lesson_progress', 'quiz_attempts'
   ] LOOP
     EXECUTE format('CREATE POLICY %I ON %I TO CURRENT_USER
                       USING (current_setting(''app.whole_person'', true) = ''on'')',
@@ -173,6 +174,19 @@ BEGIN
       SELECT jsonb_agg(jsonb_build_object('title', title, 'name', file_name, 'at', created_at)
                        ORDER BY created_at)
         FROM teaching_resources WHERE uploader_id = person),
+    'lessons', (
+      SELECT jsonb_agg(jsonb_build_object(
+               'track', v.content ->> 'title', 'lesson', lesson ->> 'title',
+               'doneAt', p.completed_at) ORDER BY p.completed_at)
+        FROM lesson_progress p
+        LEFT JOIN learning_versions v ON v.track_id = p.track_id AND v.status = 'published'
+        LEFT JOIN jsonb_array_elements(v.content -> 'lessons') lesson
+          ON lesson ->> 'id' = p.lesson_id::text
+       WHERE p.user_id = person),
+    'checks', (
+      SELECT jsonb_agg(jsonb_build_object('at', at, 'choice', chosen + 1, 'correct', correct)
+                       ORDER BY at)
+        FROM quiz_attempts WHERE user_id = person),
     'notifications', (
       SELECT jsonb_agg(jsonb_build_object('what', kind, 'at', created_at, 'readAt', read_at)
                        ORDER BY created_at)
@@ -242,6 +256,8 @@ BEGIN
   DELETE FROM artifacts WHERE owner_id = person;
   DELETE FROM section_reviewers WHERE reviewer_id = person OR section_id = ANY (parts);
   DELETE FROM workbooks WHERE owner_id = person;
+  DELETE FROM lesson_progress WHERE user_id = person;
+  DELETE FROM quiz_attempts WHERE user_id = person;
   DELETE FROM sources WHERE owner_id = person;
   DELETE FROM achievements WHERE user_id = person;
   DELETE FROM celebrations WHERE user_id = person;

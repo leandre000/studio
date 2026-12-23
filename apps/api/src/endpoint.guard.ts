@@ -50,7 +50,7 @@ export class EndpointGuard implements CanActivate {
       }
       if (caller.mfa !== 'done' && !endpoint.beforeMfa) throw new Problem('AUTH_MFA_REQUIRED');
       if (endpoint.access !== 'signed-in' && !can(caller.identity.roles, endpoint.access)) {
-        throw new Problem('FORBIDDEN');
+        throw new Problem(endpoint.hidden ? 'NOT_FOUND' : 'FORBIDDEN');
       }
     }
 

@@ -152,3 +152,24 @@ it('can be taken away by the person who added it, and by an administrator', asyn
   const { rows } = await sql(`SELECT target_id FROM audit_log WHERE action = 'resource.removed'`);
   expect(rows).toEqual([{ target_id: first }, { target_id: second }]);
 });
+
+it('[FR-SLS-002] files for a staff track stay with staff, and are added by who writes it', async () => {
+  const track = '019b0000-0000-7000-8000-0000000b0001';
+  const slot = (role: Role) =>
+    call('post', '/upload-slot', role).send({
+      title: 'Who may see what',
+      kind: 'handout',
+      trackId: track,
+      file: { name: 'roles.pdf', size: PDF.length },
+    });
+  await slot('reviewer').expect(404);
+  const { id, url } = (await slot('admin').expect(200)).body as ResourceSlot;
+  await fetch(url, { method: 'PUT', body: new Uint8Array(PDF) });
+  await call('post', `/${id}/confirm`, 'admin').expect(204);
+  await vi.waitFor(() => call('get', `/${id}/download-url`, 'reviewer').expect(200));
+  await call('get', `/${id}/download-url`, 'student').expect(404);
+  expect(await list('admin')).toEqual([]);
+  await call('post', '/upload-slot', 'admin')
+    .send({ ...about('both.pdf', 5), trackId: track })
+    .expect(400);
+});

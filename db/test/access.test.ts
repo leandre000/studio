@@ -194,6 +194,23 @@ beforeAll(async () => {
     people.aline.id,
     'Ten plots',
   ]);
+  await db.admin.query('INSERT INTO learning_tracks (id, created_by) VALUES ($1, $1)', [
+    people.leadB.id,
+  ]);
+  await db.admin.query(
+    `INSERT INTO learning_versions (id, track_id, version_no, status, content, published_at)
+     VALUES (gen_random_uuid(), $1, 1, 'published', '{"lessons": []}', now()),
+            (gen_random_uuid(), $1, 2, 'draft', '{"lessons": []}', NULL)`,
+    [people.leadB.id],
+  );
+  await db.admin.query('INSERT INTO lesson_progress VALUES ($1, $2, $2)', [
+    people.reviewerA.id,
+    people.leadB.id,
+  ]);
+  await db.admin.query('INSERT INTO quiz_attempts VALUES ($1, $1, $2, $2, 0, true)', [
+    people.reviewerA.id,
+    people.leadB.id,
+  ]);
   await db.admin.query(`INSERT INTO celebrations VALUES ($1, 'achievement:first_500_words')`, [
     people.aline.id,
   ]);
@@ -273,6 +290,12 @@ describe('every table', () => {
     // Students see an exercise once it is open. What the class screen shows is read as `system`.
     exercises: { aline: 1, reviewerA: 2, admin: 2 },
     exercise_responses: { aline: 1, reviewerA: 1, admin: 1 },
+    // Lessons are for staff, drafts for their author, and how somebody learns for them alone
+    // (FR-SLS-001, FR-SLS-003).
+    learning_tracks: { reviewerA: 1, leadB: 1, admin: 1, unassigned: 1 },
+    learning_versions: { reviewerA: 1, leadB: 2, admin: 2, unassigned: 1 },
+    lesson_progress: { reviewerA: 1 },
+    quiz_attempts: { reviewerA: 1 },
     live_frames: { aline: 1 },
     live_participants: { aline: 1, reviewerA: 1, admin: 1 },
     live_session_resources: { aline: 1, reviewerA: 1, admin: 1 },

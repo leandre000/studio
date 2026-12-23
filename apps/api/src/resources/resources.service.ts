@@ -94,7 +94,7 @@ export class ResourcesService {
 
   async start(
     identity: Identity,
-    { title, kind, moduleId, file }: NewResource,
+    { title, kind, moduleId, trackId, file }: NewResource,
   ): Promise<ResourceSlot> {
     await this.#uploads.expectOpen();
     const type = this.#uploads.typeOf(file.name);
@@ -105,21 +105,29 @@ export class ResourcesService {
       if (file.size > most * 1024 * 1024) {
         throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${most} MB` });
       }
-      const module = await trx
-        .selectFrom('modules as m')
-        .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
-        .where('m.id', '=', moduleId)
-        // A draft gets the files of the version before it when it is published.
-        .where('v.status', '<>', 'draft')
-        .select('m.id')
-        .executeTakeFirst();
-      if (!module) throw new Problem('NOT_FOUND');
+      const place = trackId
+        ? await trx
+            .selectFrom('learning_tracks')
+            .where('id', '=', trackId)
+            .where(sql<boolean>`app_edits_track(id)`)
+            .select('id')
+            .executeTakeFirst()
+        : await trx
+            .selectFrom('modules as m')
+            .innerJoin('course_versions as v', 'v.id', 'm.course_version_id')
+            .where('m.id', '=', moduleId ?? '')
+            // A draft gets the files of the version before it when it is published.
+            .where('v.status', '<>', 'draft')
+            .select('m.id')
+            .executeTakeFirst();
+      if (!place) throw new Problem('NOT_FOUND');
       await trx
         .insertInto('teaching_resources')
         .values({
           id,
           uploader_id: identity.userId,
-          module_id: moduleId,
+          module_id: moduleId ?? null,
+          track_id: trackId ?? null,
           title,
           kind,
           file_name: file.name,

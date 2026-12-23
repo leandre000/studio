@@ -11,3 +11,4 @@ export * from './rubric.ts';
 export * from './settings.ts';
 export * from './sources.ts';
 export * from './words.ts';
+export * from './learning.ts';
