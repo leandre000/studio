@@ -181,7 +181,7 @@ test.describe('without a connection', () => {
       const kept = await (await caches.open('files')).keys();
       return kept.filter(({ url }) => url.endsWith('.woff2')).length;
     });
-    expect(fonts).toBe(3);
+    expect(fonts).toBe(4);
     // The place for messages comes a little after the page. It has to be kept as well.
     await expect(page.getByRole('region', { name: /^Notifications/ })).toBeAttached();
     const notKept = await page.evaluate(async () => {
@@ -190,7 +190,7 @@ test.describe('without a connection', () => {
       return performance
         .getEntriesByType('resource')
         .map(({ name }) => name)
-        .filter((name) => /\/_next\/static\/.*\.js$/.test(name) && !addresses.has(name));
+        .filter((name) => /\/_next\/static\/.*\.(js|woff2)$/.test(name) && !addresses.has(name));
     });
     expect(notKept).toEqual([]);
 
@@ -250,7 +250,11 @@ test('[FR-WBK-008] a student cites a source, and the references make themselves'
   const correction = page.getByRole('dialog', { name: 'Correct this source' });
   await correction.getByLabel('Year').fill('2024');
   await correction.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  // The correction has a button with this name too, and is still there while it saves.
+  await page
+    .getByRole('dialog', { name: 'Cite a source' })
+    .getByRole('button', { name: 'Close' })
+    .click();
   await expect(editor.getByText('(Uwase & Habimana, 2024)')).toBeVisible();
   await expect(page.getByText(SAVED)).toBeVisible();
 
