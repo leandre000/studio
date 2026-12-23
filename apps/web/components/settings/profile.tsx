@@ -1,23 +1,16 @@
 'use client';
 
 import { Button, Dialog, GlassCard, Input, useToast } from '@studio/ui';
-import { MFA_REQUIRED_ROLES, type Role } from '@studio/shared';
+import { MFA_REQUIRED_ROLES } from '@studio/shared';
 import { Mail, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { callApi } from '../../lib/api.ts';
 import { useAction } from '../../lib/hooks.ts';
+import { ROLE_NAMES } from '../../lib/people.ts';
 import { Avatar } from '../avatar.tsx';
 import { FormError } from '../form-parts.tsx';
 import { usePortalSession } from '../portal-session.tsx';
-
-const ROLE_NAMES: Record<Role, string> = {
-  student: 'Research trainee',
-  reviewer: 'Reviewer',
-  course_lead: 'Course lead',
-  admin: 'Administrator',
-  funder: 'Funder',
-};
 
 export function Profile() {
   const { session, update } = usePortalSession();

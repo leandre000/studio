@@ -7,6 +7,8 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
+import { CohortsController } from './cohorts/cohorts.controller.ts';
+import { CohortsService } from './cohorts/cohorts.service.ts';
 import type { Config } from './config.ts';
 import { CoursesController } from './courses/courses.controller.ts';
 import { CoursesService } from './courses/courses.service.ts';
@@ -138,6 +140,7 @@ export async function createApp({
         MfaController,
         ProfileController,
         UsersController,
+        CohortsController,
         CoursesController,
         WorkbookController,
         CommentsController,
@@ -156,6 +159,7 @@ export async function createApp({
         { provide: IdentityService, useValue: identity },
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
+        { provide: CohortsService, useValue: new CohortsService(database) },
         { provide: CoursesService, useValue: courses },
         { provide: HomeService, useValue: new HomeService(database, courses) },
         { provide: EvidenceService, useValue: evidence },

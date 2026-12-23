@@ -17,6 +17,7 @@ import {
   Route,
   ScrollText,
   SlidersHorizontal,
+  UserCog,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -194,7 +195,7 @@ const STAFF: Portal = {
         {
           href: '/admin/users',
           label: 'People',
-          icon: Users,
+          icon: UserCog,
           needs: 'users.manage',
           empty: ['The people list is on its way', 'You will invite and manage people here.'],
         },

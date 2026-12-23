@@ -1,7 +1,8 @@
 import type { DB } from '@studio/db';
-import type { Role } from '@studio/shared';
+import type { CourseCode, Role } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import { writeAudit } from '../audit.ts';
+import { cohortOrProblem, isCohortStaffRole, joinCourses, joinStaff } from '../cohorts/members.ts';
 import type { Database } from '../database.ts';
 import { newId } from '../ids.ts';
 import { queueEmail } from '../outbox.ts';
@@ -9,6 +10,7 @@ import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import type { SecretBox } from '../secret-box.ts';
 import { deadLink, linkTo } from './links.ts';
+import { readPeople, type NewPerson } from './people-list.ts';
 import { hashToken, newToken } from './tokens.ts';
 
 export type UserStatus = 'invited' | 'active' | 'locked' | 'deactivated';
@@ -21,6 +23,9 @@ export interface Person {
   status: UserStatus;
   mfaEnabled: boolean;
   lastLoginAt: string | null;
+  /** Where they study or look after students. */
+  cohorts: { id: string; name: string }[];
+  courses: { code: CourseCode; cohortId: string }[];
 }
 
 export interface PersonChange {
@@ -53,7 +58,12 @@ export class PeopleService {
 
   async list(
     admin: Identity,
-    filter: { after?: string | undefined; limit: number; status?: UserStatus | undefined },
+    filter: {
+      after?: string | undefined;
+      limit: number;
+      status?: UserStatus | undefined;
+      search?: string | undefined;
+    },
   ): Promise<{ people: Person[]; next: string | null }> {
     const rows = await this.#database.as(admin, (trx) =>
       trx
@@ -64,10 +74,28 @@ export class PeopleService {
             'roles',
           ),
         )
+        .select([
+          sql<Person['cohorts']>`ARRAY(
+            SELECT json_build_object('id', h.id, 'name', h.name) FROM cohorts h
+             WHERE NOT h.is_sandbox
+               AND (h.id IN (SELECT cohort_id FROM enrollments WHERE user_id = users.id)
+                 OR h.id IN (SELECT cohort_id FROM staff_cohorts WHERE staff_id = users.id))
+             ORDER BY h.starts_on DESC, h.id)`.as('cohorts'),
+          sql<Person['courses']>`ARRAY(
+            SELECT json_build_object('code', c.code, 'cohortId', e.cohort_id)
+              FROM enrollments e JOIN course_versions v ON v.id = e.course_version_id
+              JOIN courses c ON c.id = v.course_id
+             WHERE e.user_id = users.id ORDER BY c.sequence_no)`.as('courses'),
+        ])
         .where('deleted_at', 'is', null)
         .$if(filter.after !== undefined, (query) => query.where('id', '>', filter.after ?? ''))
         .$if(filter.status !== undefined, (query) =>
           query.where('status', '=', filter.status ?? ''),
+        )
+        .$if(filter.search !== undefined, (query) =>
+          query.where(
+            sql<boolean>`position(lower(${filter.search}) IN lower(full_name || ' ' || email)) > 0`,
+          ),
         )
         .orderBy('id')
         // One more than asked for shows whether there is another page.
@@ -84,18 +112,78 @@ export class PeopleService {
         status: row.status as UserStatus,
         mfaEnabled: row.mfa_enabled,
         lastLoginAt: row.last_login_at?.toISOString() ?? null,
+        cohorts: row.cohorts,
+        courses: row.courses,
       })),
       next: rows.length > page.length ? (page.at(-1)?.id ?? null) : null,
     };
   }
 
-  /** Creates an account and queues its invitation. */
+  /** Creates an account, gives it a place in a cohort, and queues its invitation. */
   async invite(
     admin: Identity,
-    person: { email: string; fullName: string; roles: Role[] },
+    person: NewPerson,
+    cohortId: string | undefined,
     address: string | undefined,
   ): Promise<string> {
-    return (await this.#createAccount(admin, person, address, true)).id;
+    try {
+      return await this.#database.as(admin, async (trx) => {
+        if (cohortId) await cohortOrProblem(trx, cohortId);
+        return this.#inviteTo(trx, admin, person, cohortId, address);
+      });
+    } catch (error) {
+      if (isTakenEmail(error)) throw takenEmail();
+      throw error;
+    }
+  }
+
+  /** Invites everyone in a CSV file, or nobody if one line of it is wrong (FR-ADM-004). */
+  async inviteList(
+    admin: Identity,
+    csv: string,
+    cohortId: string | undefined,
+    address: string | undefined,
+  ): Promise<number> {
+    const { people, problems } = readPeople(csv, cohortId !== undefined);
+    if (problems.length > 0) throw new Problem('VALIDATION_FAILED', { errors: problems });
+    await this.#database.as(admin, async (trx) => {
+      if (cohortId) await cohortOrProblem(trx, cohortId);
+      const taken = await trx
+        .selectFrom('users')
+        .select('email')
+        .where(
+          'email',
+          'in',
+          people.map(({ email }) => email),
+        )
+        .execute();
+      if (taken.length > 0) {
+        throw new Problem('VALIDATION_FAILED', {
+          errors: taken.map(({ email }) => ({
+            field: `body.csv.${email}`,
+            message: `${email} already has an account`,
+          })),
+        });
+      }
+      for (const person of people) await this.#inviteTo(trx, admin, person, cohortId, address);
+    });
+    return people.length;
+  }
+
+  async #inviteTo(
+    trx: Transaction<DB>,
+    admin: Identity,
+    person: NewPerson,
+    cohortId: string | undefined,
+    address: string | undefined,
+  ): Promise<string> {
+    const { id } = await this.#createAccount(trx, admin, person, address, true);
+    if (cohortId) {
+      if (person.roles.includes('student')) await joinCourses(trx, id, cohortId, person.courses);
+      const places = person.roles.filter(isCohortStaffRole).map((role) => ({ id, role }));
+      await joinStaff(trx, cohortId, places, admin.userId);
+    }
+    return id;
   }
 
   /**
@@ -107,8 +195,10 @@ export class PeopleService {
       trx.selectFrom('user_roles').select('user_id').where('role', '=', 'admin').executeTakeFirst(),
     );
     if (exists) throw new Error('There is already an administrator, who can invite others');
-    return (await this.#createAccount(INSTALLER, { ...person, roles: ['admin'] }, undefined, false))
-      .link;
+    const { link } = await this.#database.as(INSTALLER, (trx) =>
+      this.#createAccount(trx, INSTALLER, { ...person, roles: ['admin'] }, undefined, false),
+    );
+    return link;
   }
 
   /**
@@ -127,13 +217,16 @@ export class PeopleService {
     );
     const [first] = rows;
     if (!first) {
-      await this.#createAccount(INSTALLER, { ...person, roles: ['admin'] }, undefined, true);
+      await this.#database.as(INSTALLER, (trx) =>
+        this.#createAccount(trx, INSTALLER, { ...person, roles: ['admin'] }, undefined, true),
+      );
     } else if (rows.length === 1 && !first.waiting) {
       await this.renewInvitation(INSTALLER, first.id, undefined);
     }
   }
 
   async #createAccount(
+    trx: Transaction<DB>,
     admin: Identity,
     person: { email: string; fullName: string; roles: Role[] },
     address: string | undefined,
@@ -142,25 +235,18 @@ export class PeopleService {
     const { token, hash } = newToken();
     const id = newId();
     const link = linkTo(this.#appOrigin, 'invitation', token);
-    try {
-      await this.#database.as(admin, async (trx) => {
-        await sql`SELECT auth_invite_user(${id}, ${person.email}, ${person.fullName},
-          ${person.roles}, ${newId()}, ${hash})`.execute(trx);
-        if (sendEmail) {
-          await queueEmail(trx, this.#box, { userId: id, template: 'invitation', data: { link } });
-        }
-        await writeAudit(trx, {
-          action: 'users.invited',
-          actorId: admin.userId || null,
-          target: { type: 'user', id },
-          detail: { roles: person.roles },
-          address,
-        });
-      });
-    } catch (error) {
-      if (isTakenEmail(error)) throw takenEmail();
-      throw error;
+    await sql`SELECT auth_invite_user(${id}, ${person.email}, ${person.fullName},
+      ${person.roles}, ${newId()}, ${hash})`.execute(trx);
+    if (sendEmail) {
+      await queueEmail(trx, this.#box, { userId: id, template: 'invitation', data: { link } });
     }
+    await writeAudit(trx, {
+      action: 'users.invited',
+      actorId: admin.userId || null,
+      target: { type: 'user', id },
+      detail: { roles: person.roles },
+      address,
+    });
     return { id, link };
   }
 
@@ -244,6 +330,17 @@ export class PeopleService {
           .insertInto('user_roles')
           .values(roles.map((role) => ({ user_id: userId, role, granted_by: admin.userId })))
           .execute();
+        // So that the role, if it comes back one day, does not bring back old cohorts.
+        const lost = ['reviewer', 'course_lead'].filter(
+          (role) => !roles.some((kept) => kept === role),
+        );
+        if (lost.length > 0) {
+          await trx
+            .deleteFrom('staff_cohorts')
+            .where('staff_id', '=', userId)
+            .where('role', 'in', lost)
+            .execute();
+        }
         // A session keeps no more and no less than the roles it started with (TDB 5.2).
         await trx
           .updateTable('sessions')

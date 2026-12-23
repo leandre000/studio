@@ -40,7 +40,8 @@ export async function joinCourse(person: Person, code: CourseCode): Promise<void
   await database.query(
     `INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
      SELECT gen_random_uuid(), $1, h.id, v.id
-       FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id WHERE c.code = $2`,
+       FROM cohorts h, course_versions v JOIN courses c ON c.id = v.course_id
+      WHERE h.name = 'Demo cohort' AND c.code = $2`,
     [person.id, code],
   );
 }
@@ -48,7 +49,8 @@ export async function joinCourse(person: Person, code: CourseCode): Promise<void
 /** Gives a member of staff the demo cohort. */
 export async function joinStaff(person: Person, role: 'reviewer' | 'course_lead'): Promise<void> {
   await database.query(
-    'INSERT INTO staff_cohorts (staff_id, cohort_id, role) SELECT $1, id, $2 FROM cohorts',
+    `INSERT INTO staff_cohorts (staff_id, cohort_id, role)
+     SELECT $1, id, $2 FROM cohorts WHERE name = 'Demo cohort'`,
     [person.id, role],
   );
 }
