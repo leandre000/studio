@@ -5,5 +5,9 @@ export const NOTIFICATION_KINDS = [
   'new_feedback',
   'review_assigned',
   'review_due',
+  'paper_waiting',
+  'paper_approved',
+  'paper_returned',
+  'paper_removed',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

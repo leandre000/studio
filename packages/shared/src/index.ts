@@ -5,6 +5,7 @@ export * from './evidence.ts';
 export * from './live.ts';
 export * from './notifications.ts';
 export * from './permissions.ts';
+export * from './publishing.ts';
 export * from './resources.ts';
 export * from './review.ts';
 export * from './rubric.ts';

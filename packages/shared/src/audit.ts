@@ -4,6 +4,7 @@ export const AUDIT_GROUPS = {
   people: ['user.', 'users.', 'cohorts.'],
   reviews: ['review.', 'peer_review.', 'workbook.'],
   courses: ['course.', 'resource.', 'learning.'],
+  publishing: ['publication.', 'portfolio.', 'report.'],
   live: ['live.'],
   administration: ['settings.', 'audit.', 'data.', 'ai.'],
 } as const satisfies Record<string, readonly string[]>;

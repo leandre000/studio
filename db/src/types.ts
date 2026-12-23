@@ -156,6 +156,10 @@ export interface Comments {
 }
 
 export interface Consents {
+  /**
+   * The paper or the artifact. Empty for the privacy notice.
+   */
+  about_id: string | null;
   accepted_at: Generated<Timestamp>;
   document_version: string;
   id: string;
@@ -414,6 +418,7 @@ export interface Notifications {
   created_at: Generated<Timestamp>;
   id: string;
   kind: string;
+  publication_id: string | null;
   read_at: Timestamp | null;
   /**
    * Where staff open it. Empty for students, who open the conversation.
@@ -448,6 +453,28 @@ export interface PasswordResets {
   user_id: string;
 }
 
+export interface PortfolioItems {
+  artifact_id: string;
+  consent_at: Generated<Timestamp>;
+  portfolio_id: string;
+}
+
+export interface Portfolios {
+  created_at: Generated<Timestamp>;
+  id: string;
+  share_token_enc: Buffer | null;
+  /**
+   * Empty while nobody can open it.
+   */
+  share_token_hash: Buffer | null;
+  /**
+   * Random words, never the name.
+   */
+  slug: string;
+  student_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface ProjectionTokens {
   code_expires_at: Generated<Timestamp>;
   /**
@@ -464,6 +491,40 @@ export interface ProjectionTokens {
   token_hash: Buffer | null;
 }
 
+export interface Publications {
+  anonymised_at: Timestamp | null;
+  anonymised_copy_consent_at: Timestamp | null;
+  approved_at: Timestamp | null;
+  approved_by: string | null;
+  author_id: string;
+  change_request: string | null;
+  consent_at: Timestamp | null;
+  content: Json;
+  created_at: Generated<Timestamp>;
+  enrollment_id: string | null;
+  id: string;
+  keep_anonymised_copy: Generated<boolean>;
+  pdf_key: string | null;
+  /**
+   * The first time it was public.
+   */
+  published_at: Timestamp | null;
+  render_at: Generated<Timestamp | null>;
+  render_attempts: Generated<number>;
+  /**
+   * Encrypted, so that the author can copy the link again. Links are looked up by their hash.
+   */
+  share_token_enc: Buffer | null;
+  share_token_hash: Buffer | null;
+  /**
+   * checking: the author was erased and chose a copy without their name. An administrator reads it before it is public again.
+   */
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  visibility: Generated<string>;
+}
+
 export interface QuizAttempts {
   at: Generated<Timestamp>;
   chosen: number;
@@ -472,6 +533,29 @@ export interface QuizAttempts {
   question_id: string;
   track_id: string;
   user_id: string;
+}
+
+export interface ReportReleases {
+  funder_id: string;
+  released_at: Generated<Timestamp>;
+  released_by: string;
+  report_id: string;
+  revoked_at: Timestamp | null;
+}
+
+export interface Reports {
+  /**
+   * Empty for all cohorts together, which only administrators may ask for.
+   */
+  cohort_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  csv_key: string;
+  ends_on: Timestamp;
+  id: string;
+  pdf_key: string;
+  starts_on: Timestamp;
+  title: string;
 }
 
 export interface ReviewItems {
@@ -725,8 +809,13 @@ export interface DB {
   notifications: Notifications;
   outcomes: Outcomes;
   password_resets: PasswordResets;
+  portfolio_items: PortfolioItems;
+  portfolios: Portfolios;
   projection_tokens: ProjectionTokens;
+  publications: Publications;
   quiz_attempts: QuizAttempts;
+  report_releases: ReportReleases;
+  reports: Reports;
   review_items: ReviewItems;
   section_reviewers: SectionReviewers;
   service_principals: ServicePrincipals;
