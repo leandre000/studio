@@ -2,15 +2,7 @@ import type { Page } from '@playwright/test';
 import { NO_CONNECTION } from '../https.ts';
 import { APP_ORIGIN } from '../settings.ts';
 import { checkPage, expect, test } from './fixtures.ts';
-import {
-  acceptPrivacy,
-  addPerson,
-  joinCourse,
-  PASSWORD,
-  signIn,
-  signOut,
-  type Person,
-} from './people.ts';
+import { addPerson, joinCourse, openAs, signOut, type Person } from './people.ts';
 
 const SAVED = 'Saved on this device and online';
 
@@ -18,9 +10,7 @@ const SAVED = 'Saved on this device and online';
 async function startWriting(page: Page): Promise<Person> {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
-  await page.goto('/studio/courses/RES-202');
+  await openAs(page, person, '/studio/courses/RES-202');
   await page.getByRole('button', { name: 'Write: In the field' }).click();
   await expect(editorOf(page)).toBeVisible();
   return person;
@@ -111,9 +101,7 @@ test('[J5] [FR-WBK-003] two devices: the student chooses, and can go back', asyn
   const person = await startWriting(page);
   const elsewhere = await browser.newContext({ ignoreHTTPSErrors: true });
   const phone = await elsewhere.newPage();
-  await signIn(phone, person.email, PASSWORD);
-  await phone.waitForURL('**/studio');
-  await phone.goto(page.url());
+  await openAs(phone, person, page.url());
   await editorOf(phone).click();
   await phone.keyboard.type('From the phone');
   await expect(phone.getByText(SAVED)).toBeVisible();

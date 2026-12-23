@@ -1,11 +1,10 @@
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, joinCourse, signIn } from './people.ts';
+import { addPerson, joinCourse, openAs } from './people.ts';
 
 test('[FR-STU-001] [FR-CRS-001] a student follows the journey into a course', async ({ page }) => {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
+  await openAs(page, person, '/studio');
 
   await page.getByRole('link', { name: 'Journey' }).click();
   await expect(page.getByRole('heading', { name: 'Your research journey' })).toBeVisible();
@@ -29,9 +28,7 @@ test('[FR-STU-001] [FR-CRS-001] a student follows the journey into a course', as
 });
 
 test('a course that is still empty says so', async ({ page }) => {
-  await signIn(page, (await addPerson('student')).email);
-  await acceptPrivacy(page);
-  await page.goto('/studio/courses/RES-303');
+  await openAs(page, await addPerson('student'), '/studio/courses/RES-303');
   await expect(page.getByRole('heading', { name: 'Still being written' })).toBeVisible();
   await page.goto('/studio/courses/RES-999');
   await expect(page.getByRole('heading', { name: 'We could not find that page' })).toBeVisible();

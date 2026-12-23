@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, joinCourse, setUpTwoStep, signIn } from './people.ts';
+import { addPerson, joinCourse, openAs } from './people.ts';
 
 /** A small PDF file with one line of text on each page. */
 function pdfWith(lines: string[]): Buffer {
@@ -41,10 +41,7 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
 }) => {
   const title = `Quadrats ${crypto.randomUUID().slice(0, 8)}`;
   const reviewer = await addPerson('reviewer');
-  await signIn(page, reviewer.email);
-  await setUpTwoStep(page);
-  await acceptPrivacy(page);
-  await page.goto('/ops/resources');
+  await openAs(page, reviewer, '/ops/resources');
   await expect(page.getByRole('heading', { name: 'Teaching files' })).toBeVisible();
   await checkPage(page);
 
@@ -72,9 +69,7 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
   const studentPage = await (await browser.newContext()).newPage();
   const student = await addPerson('student');
   await joinCourse(student, 'RES 202');
-  await signIn(studentPage, student.email);
-  await acceptPrivacy(studentPage);
-  await studentPage.goto('/studio/courses/RES-202');
+  await openAs(studentPage, student, '/studio/courses/RES-202');
   await studentPage.getByRole('button', { name: `Open ${title}` }).click();
   const viewer = studentPage.getByRole('dialog', { name: title });
   await expect(viewer.getByText('Page 1 of 2')).toBeVisible();

@@ -10,18 +10,20 @@ export function newToken(): { token: string; hash: Buffer } {
 export const hashToken = (token: string): Buffer => createHash('sha256').update(token).digest();
 
 /** The `__Host-` prefix makes browsers insist on HTTPS, this exact host and the whole site. */
-const COOKIE = '__Host-rcil_session';
+export const SESSION_COOKIE = '__Host-rcil_session';
 const COOKIE_OPTIONS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
 
 export function readSessionToken(request: Request): string | undefined {
   const cookies = request.get('cookie')?.split(/;\s*/) ?? [];
-  return cookies.find((cookie) => cookie.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+  return cookies
+    .find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))
+    ?.slice(SESSION_COOKIE.length + 1);
 }
 
 export function setSessionToken(response: Response, token: string, maxAgeMs: number): void {
-  response.cookie(COOKIE, token, { ...COOKIE_OPTIONS, maxAge: maxAgeMs });
+  response.cookie(SESSION_COOKIE, token, { ...COOKIE_OPTIONS, maxAge: maxAgeMs });
 }
 
 export function clearSessionToken(response: Response): void {
-  response.clearCookie(COOKIE, COOKIE_OPTIONS);
+  response.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
 }

@@ -2,8 +2,9 @@ import { setTimeout } from 'node:timers/promises';
 import { expect, type Page } from '@playwright/test';
 import { generate } from 'otplib';
 import { Pool } from 'pg';
-import type { CourseCode, Role } from '@studio/shared';
+import { PRIVACY_NOTICE_VERSION, type CourseCode, type Role } from '@studio/shared';
 import { hashPassword } from '../../apps/api/src/identity/passwords.ts';
+import { newToken, SESSION_COOKIE } from '../../apps/api/src/identity/tokens.ts';
 import { SecretBox } from '../../apps/api/src/secret-box.ts';
 import { APP_ORIGIN, ENCRYPTION_KEY } from '../settings.ts';
 
@@ -93,6 +94,27 @@ export async function tellAboutEvidence(person: Person, from: Person, body: stri
   );
 }
 
+/** One file, which a reviewer has looked at and sent back with a request. */
+export async function addEvidenceToChange(
+  person: Person,
+  from: Person,
+  request: string,
+): Promise<void> {
+  await addEvidence(person, '2.1', 'revision_needed');
+  await database.query(
+    `INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                    storage_key, state, sha256)
+     SELECT gen_random_uuid(), id, 1, 'counts.csv', 'csv', 1, 'test/' || id, 'ready', ''
+       FROM artifacts WHERE owner_id = $1`,
+    [person.id],
+  );
+  await database.query(
+    `INSERT INTO comments (id, artifact_id, author_id, kind, body)
+     SELECT gen_random_uuid(), id, $2, 'revision_prompt', $3 FROM artifacts WHERE owner_id = $1`,
+    [person.id, from.id, request],
+  );
+}
+
 /** The link in the newest email queued for an address, as nothing is really sent. */
 export async function newestLinkFor(email: string): Promise<string> {
   const { rows } = await database.query<{ id: string; payload_enc: Buffer }>(
@@ -110,6 +132,35 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/**
+ * Opens a page as somebody who has signed in before, with the second step and the privacy notice
+ * behind them. Tests in accounts.spec.ts go through all of that, so the others need not.
+ */
+export async function openAs(page: Page, person: Person, path: string): Promise<void> {
+  const { token, hash } = newToken();
+  await database.query(
+    `INSERT INTO consents (id, user_id, kind, document_version)
+     VALUES (gen_random_uuid(), $1, 'privacy_notice', $2) ON CONFLICT DO NOTHING`,
+    [person.id, PRIVACY_NOTICE_VERSION],
+  );
+  await database.query(
+    `UPDATE users SET mfa_enabled = true, mfa_secret_enc = ''
+      WHERE id = $1 AND EXISTS (SELECT FROM user_roles WHERE user_id = $1 AND role <> 'student')`,
+    [person.id],
+  );
+  await database.query(
+    `INSERT INTO sessions (id, user_id, token_hash, csrf_secret, mfa_at, expires_at)
+     VALUES (gen_random_uuid(), $1, $2, $3, now(), now() + interval '1 hour')`,
+    [person.id, hash, newToken().hash],
+  );
+  await page
+    .context()
+    .addCookies([
+      { name: SESSION_COOKIE, value: token, url: APP_ORIGIN, httpOnly: true, sameSite: 'Lax' },
+    ]);
+  await page.goto(path);
 }
 
 /** What an authenticator app shows. Each code works once, so later ones need a later step. */

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { checkPage, expect, test } from './fixtures.ts';
-import { acceptPrivacy, addPerson, decideOn, joinCourse, openSettings, signIn } from './people.ts';
+import { addPerson, decideOn, joinCourse, openAs, openSettings } from './people.ts';
 
 const csv = (name: string, text: string) => ({
   name,
@@ -14,9 +14,7 @@ const photo = readFile(new URL('../../apps/api/test/files/field.jpg', import.met
 async function openBoard(page: Page) {
   const person = await addPerson('student');
   await joinCourse(person, 'RES 202');
-  await signIn(page, person.email);
-  await acceptPrivacy(page);
-  await page.getByRole('link', { name: 'Evidence', exact: true }).click();
+  await openAs(page, person, '/studio/evidence');
   await expect(page.getByRole('heading', { name: 'Evidence Board' })).toBeVisible();
   return person;
 }
