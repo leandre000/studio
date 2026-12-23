@@ -69,12 +69,12 @@ const paragraph = (text: string, className: string) => {
 };
 
 /** A photo, or a card for any other file. In Markdown: `![Title](evidence:<id>)`. */
-export const EvidenceBlock = Node.create<{ showsPictures: boolean }>({
+export const EvidenceBlock = Node.create<{ showsPictures: boolean; isMine: boolean }>({
   name: 'evidence',
   group: 'block',
   atom: true,
   draggable: true,
-  addOptions: () => ({ showsPictures: true }),
+  addOptions: () => ({ showsPictures: true, isMine: true }),
   addAttributes: () => ({
     id: { parseHTML: (element: HTMLElement) => element.dataset['evidence'] },
     title: { parseHTML: (element: HTMLElement) => element.textContent },
@@ -111,6 +111,10 @@ export const EvidenceBlock = Node.create<{ showsPictures: boolean }>({
       const title = paragraph(textAttribute(node, 'title'), 'font-bold');
       const caption = paragraph('From your Evidence Board', 's-small s-muted');
       dom.append(title, caption);
+      if (!this.options.isMine) {
+        caption.textContent = 'From the Evidence Board of the student';
+        return { dom, ignoreMutation: () => true };
+      }
       getBoardSoon()
         .then(({ artifacts }) => {
           const evidence = artifacts.find((one) => one.id === id);

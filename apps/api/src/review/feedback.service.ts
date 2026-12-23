@@ -60,8 +60,8 @@ export class FeedbackService {
         await notify(trx, this.#parts, {
           userId: assignee_id,
           kind: 'review_assigned',
-          artifact: { id: artifactId, title: artifact.title },
-          reviewItemId: id,
+          title: artifact.title,
+          about: { artifactId: artifactId, reviewItemId: id },
         });
       }
     });
@@ -133,7 +133,8 @@ export class FeedbackService {
         await notify(trx, this.#parts, {
           userId: artifact.owner_id,
           kind: 'new_feedback',
-          artifact: { id: artifactId, title: artifact.title },
+          title: artifact.title,
+          about: { artifactId: artifactId },
         });
         return;
       }
@@ -155,8 +156,8 @@ export class FeedbackService {
         await notify(trx, this.#parts, {
           userId: last.author_id,
           kind: 'new_feedback',
-          artifact: { id: artifactId, title: artifact.title },
-          reviewItemId: review.id,
+          title: artifact.title,
+          about: { artifactId: artifactId, reviewItemId: review.id },
         });
       }
     });

@@ -118,6 +118,12 @@ beforeAll(async () => {
      VALUES ($1, $2, $1, 'revision_prompt', 'Add a scale bar')`,
     [people.reviewerA.id, people.aline.id],
   );
+  // One beside the text of her workbook as well. LeadB, who has only the evidence, sees nothing of it.
+  await db.admin.query(
+    `INSERT INTO comments (id, section_id, author_id, quote, body)
+     VALUES ($1, $1, $2, 'ten plots', 'How were they picked?')`,
+    [people.aline.id, people.reviewerA.id],
+  );
   await db.admin.query(
     `INSERT INTO notifications (id, user_id, kind, artifact_id) VALUES ($1, $1, 'new_feedback', $1)`,
     [people.aline.id],
@@ -199,7 +205,7 @@ describe('every table', () => {
     audit_ip: { admin: 1 },
     audit_log: { admin: 1 },
     cohorts: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 2 },
-    comments: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
+    comments: { aline: 2, reviewerA: 2, leadB: 1, admin: 2 },
     consents: { aline: 1, eric: 1, reviewerA: 1, leadB: 1, admin: 7, funder: 1, unassigned: 1 },
     course_versions: {
       aline: 1,
@@ -457,6 +463,45 @@ describe('writing', () => {
       denied,
     );
     await db.admin.query(`UPDATE artifacts SET status = 'draft' WHERE ${own}`);
+  });
+
+  it('[FR-WBK-009] [FR-FDB-004] lets staff of the cohort comment, and the student answer', async () => {
+    const run = (query: string) => (client: PoolClient) => client.query(query);
+    const section = people.aline.id;
+    const say = (parent: string) =>
+      `INSERT INTO comments (id, section_id, author_id, parent_id, body)
+       VALUES (gen_random_uuid(), '${section}', app_user_id(), ${parent}, 'Hello')`;
+    const answer = say(`'${section}'`);
+    // Administrators read, and do not comment (TDB 5.3).
+    for (const name of names) {
+      const begun = asPerson(name, run(say('NULL')));
+      if (name === 'reviewerA') expect((await begun).rowCount).toBe(1);
+      else await expect(begun, name).rejects.toThrow(denied);
+      const answered = asPerson(name, run(answer));
+      if (name === 'reviewerA' || name === 'aline') expect((await answered).rowCount).toBe(1);
+      else await expect(answered, name).rejects.toThrow(denied);
+    }
+
+    const set = (state: string) =>
+      run(`UPDATE comments SET state = '${state}' WHERE id = '${section}'`);
+    expect((await asPerson('aline', set('addressed'))).rowCount).toBe(1);
+    await expect(asPerson('aline', set('resolved'))).rejects.toThrow(denied);
+    expect((await asPerson('reviewerA', set('resolved'))).rowCount).toBe(1);
+    await expect(asPerson('reviewerA', set('addressed'))).rejects.toThrow(denied);
+    for (const name of ['eric', 'leadB', 'admin'] as const) {
+      expect((await asPerson(name, set('resolved'))).rowCount, name).toBe(0);
+    }
+    await db.admin.query(`UPDATE comments SET state = 'resolved' WHERE id = $1`, [section]);
+    // Only staff open it again.
+    expect((await asPerson('aline', set('addressed'))).rowCount).toBe(0);
+    await db.admin.query(`UPDATE comments SET state = 'open' WHERE id = $1`, [section]);
+
+    const tell = (to: Person) =>
+      run(`INSERT INTO notifications (id, user_id, kind, section_id)
+           VALUES (gen_random_uuid(), '${people[to].id}', 'new_feedback', '${section}')`);
+    expect((await asPerson('reviewerA', tell('aline'))).rowCount).toBe(1);
+    expect((await asPerson('aline', tell('reviewerA'))).rowCount).toBe(1);
+    await expect(asPerson('eric', tell('aline'))).rejects.toThrow(denied);
   });
 
   it('[FR-EVD-005] leaves what is known about a file to the check', async () => {

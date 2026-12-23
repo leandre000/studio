@@ -160,6 +160,11 @@ export class WorkbookService {
     return this.#database.as(identity, async (trx) => {
       const workbook = await summaries(trx).where('w.id', '=', id).executeTakeFirst();
       if (!workbook) throw new Problem('NOT_FOUND');
+      const { full_name: student } = await trx
+        .selectFrom('users')
+        .where('id', '=', workbook.owner_id)
+        .select('full_name')
+        .executeTakeFirstOrThrow();
       const sections = await trx
         .selectFrom('workbook_sections')
         .where('workbook_id', '=', id)
@@ -169,6 +174,7 @@ export class WorkbookService {
       return {
         ...summaryOf(workbook),
         mine: workbook.owner_id === identity.userId,
+        student,
         sections: sections.map((section) => ({
           id: section.id,
           position: section.position,

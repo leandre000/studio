@@ -193,7 +193,15 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The evidence list opens from the toolbar.** The approved screen has it beside the text, where things can be dragged from it. That can be added next to the comments in Phase 2, which use the same place.
 
-**The drawer for comments comes with feedback in Phase 2.** Until then nobody can write one.
+**A comment keeps the words it is about, not a position.** The student goes on writing, so a position would soon point at something else. The page looks for the words again, and if they are there twice, takes the ones with the same text before them. Once the words are gone, the comment stays, with the words it was about.
+
+**Administrators read workbooks and do not comment.** That is what the access table in the documents says (TDB 5.3). An administrator who should comment gets the role of reviewer or course lead in the cohort.
+
+**The student says that a comment is dealt with, and staff settle it.** The three states in the documents (open, addressed, resolved) do not say who sets them.
+
+**Several comments beside one section are one notification and one email, until it is read.** A reviewer who goes through a text writes many of them.
+
+**A single section cannot be given to a reviewer from outside the cohort yet.** FR-WBK-009 asks for it as well. It comes with the page where staff are assigned.
 
 **Any reviewer, course lead or administrator can add teaching files, to any module.** The documents do not limit it to their own cohorts, and a course often needs its files before a cohort has started. The person who added a file can take it away, and so can an administrator, which is written to the audit log.
 

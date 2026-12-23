@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { countUnread, markRead } from '../lib/notifications.ts';
+import { countUnread, markRead, type Work } from '../lib/notifications.ts';
 import { LaterLink } from './later-link.tsx';
 
 /** The page that was asked for comes first. */
@@ -25,8 +25,8 @@ interface News {
   unread: number;
   /** Goes up each time the studio looked, so that lists can look again too. */
   looks: number;
-  /** Marks what is about this evidence as read, or everything. */
-  read: (artifactId?: string) => Promise<void>;
+  /** Marks what is about this work as read, or everything. */
+  read: (work?: Work) => Promise<void>;
 }
 
 const NewsContext = createContext<News | null>(null);
@@ -67,8 +67,8 @@ export function NewsProvider({
     };
   }, [look, href, path]);
   const read = useCallback(
-    async (artifactId?: string) => {
-      await markRead(artifactId);
+    async (work?: Work) => {
+      await markRead(work);
       await look();
     },
     [look],
@@ -77,13 +77,13 @@ export function NewsProvider({
   return <NewsContext value={news}>{children}</NewsContext>;
 }
 
-/** Once somebody has this evidence open, what is new about it is read. */
-export function useReadAbout(artifactId: string, isOpen = true) {
+/** Once somebody has this work open, what is new about it is read. */
+export function useReadAbout({ artifactId, sectionId }: Work, isOpen = true) {
   const { read } = useNews();
   useEffect(() => {
     // If it fails, the mark stays until the next time, which does no harm.
-    if (isOpen) read(artifactId).catch(() => undefined);
-  }, [read, artifactId, isOpen]);
+    if (isOpen) read({ artifactId, sectionId }).catch(() => undefined);
+  }, [read, artifactId, sectionId, isOpen]);
 }
 
 const shown = (unread: number) => (unread > MOST_COUNTED ? `${MOST_COUNTED}+` : String(unread));

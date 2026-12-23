@@ -712,6 +712,59 @@
   color: var(--link);
 }
 
+/* Comments beside a text. */
+.comment-mark {
+  border-bottom: 2px solid var(--st-review);
+  background: var(--st-review-bg);
+  cursor: pointer;
+}
+.comment-mark--open {
+  outline: 2px solid var(--st-review);
+}
+.comments-beside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  /* Below the bar that stays at the top. */
+  scroll-margin-top: 120px;
+}
+@media (min-width: 1280px) {
+  .comments-beside {
+    position: sticky;
+    top: 88px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    width: 360px;
+    max-height: calc(100dvh - 104px);
+    margin-inline: 0;
+    padding: 4px;
+    overflow-y: auto;
+  }
+}
+.text-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--glass-border);
+  border-radius: 20px;
+}
+.text-thread[data-open] {
+  border-color: var(--st-review);
+}
+.text-thread__quote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  min-height: 44px;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* The review queue: a list, the work, and the decision. On a phone, the list or the rest. */
 .queue {
   display: flex;

@@ -8,14 +8,19 @@ import {
   House,
   LoaderCircle,
   Maximize2,
+  MessageCircle,
   Minimize2,
   TriangleAlert,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePortalSession } from '../../../../../components/portal-session.tsx';
+import { CommentsBeside, TextComments } from '../../../../../components/text-comments.tsx';
 import { Waking } from '../../../../../components/waking.tsx';
+import { useNews, useReadAbout } from '../../../../../components/news.tsx';
+import { getComments, type TextThread } from '../../../../../lib/comments.ts';
 import { countOf } from '../../../../../lib/courses.ts';
 import { deviceDrafts } from '../../../../../lib/drafts.ts';
 import { useLoaded } from '../../../../../lib/hooks.ts';
@@ -172,7 +177,15 @@ function WritingDesk({
         }),
       ),
   );
-  const [currentId, setCurrentId] = useState(sections[0]?.id);
+  // A notification leads to the section it is about, with its comments open.
+  const wanted = useSearchParams().get('comments');
+  const [currentId, setCurrentId] = useState(
+    () => sections.find((one) => one.id === wanted)?.id ?? sections[0]?.id,
+  );
+  const [showsComments, setShowsComments] = useState(wanted !== null);
+  const [round, setRound] = useState(0);
+  // Without a connection there are none to show, and the writing goes on.
+  const comments = useLoaded(getComments, id, round + useNews().looks).data?.threads;
   const [isFocused, setIsFocused] = useState(false);
   const section = sections.find((one) => one.id === currentId);
   const sync = currentId === undefined ? undefined : syncs.get(currentId);
@@ -304,6 +317,13 @@ function WritingDesk({
             course={workbook.courseCode}
             section={section}
             sync={sync}
+            student={workbook.student}
+            comments={comments}
+            showsComments={showsComments}
+            onShowComments={setShowsComments}
+            onCommented={() => {
+              setRound(round + 1);
+            }}
             onCount={(count) => {
               setCounts((earlier) => new Map(earlier).set(section.id, count));
             }}
@@ -325,13 +345,31 @@ function SectionDesk({
   section,
   sync,
   onCount,
+  student,
+  comments,
+  showsComments,
+  onShowComments,
+  onCommented,
 }: {
   workbookId: string;
   course: CourseCode;
   section: Section;
   sync: SectionSync;
   onCount: (count: number) => void;
+  student: string;
+  /** Of the whole workbook. `undefined` until they are here. */
+  comments: TextThread[] | undefined;
+  showsComments: boolean;
+  onShowComments: (shows: boolean) => void;
+  onCommented: () => void;
 }) {
+  const threads = useMemo(
+    () => comments?.filter(({ sectionId }) => sectionId === section.id) ?? [],
+    [comments, section.id],
+  );
+  const openCount = threads.filter(({ state: one }) => one === 'open').length;
+  const [openId, setOpenId] = useState<string>();
+  useReadAbout({ sectionId: section.id }, showsComments);
   const state = useSync(sync);
   const { edition } = state;
   // Read again only when the text was replaced, not on every key.
@@ -358,10 +396,21 @@ function SectionDesk({
   );
 
   return (
-    <article className="flex min-w-0 flex-1 flex-col px-5 pt-6 pb-3 md:px-10">
-      <div className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-4">
+    <article className="flex min-w-0 flex-1 flex-col gap-6 px-5 pt-6 pb-3 md:px-10 xl:flex-row xl:justify-center">
+      <div className="mx-auto flex w-full max-w-[720px] min-w-0 flex-1 flex-col gap-4 xl:mx-0">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="s-h1">{section.title}</h1>
+          {threads.length > 0 && (
+            <Button
+              aria-expanded={showsComments}
+              icon={<MessageCircle size={18} strokeWidth={1.75} aria-hidden />}
+              onClick={() => {
+                onShowComments(!showsComments);
+              }}
+            >
+              Comments{openCount > 0 && `, ${openCount} open`}
+            </Button>
+          )}
           <div className="w-40">
             <Stage
               value={state.maturity}
@@ -377,6 +426,12 @@ function SectionDesk({
           text={text}
           course={course}
           onChange={onChange}
+          threads={threads}
+          openId={openId}
+          onOpen={(chosen) => {
+            setOpenId(chosen);
+            onShowComments(true);
+          }}
         />
         <div>
           <Versions
@@ -389,6 +444,20 @@ function SectionDesk({
           />
         </div>
       </div>
+      {showsComments && threads.length > 0 && (
+        <CommentsBeside comesIntoView>
+          <TextComments
+            threads={threads}
+            student={student}
+            part="student"
+            openId={openId}
+            onOpen={({ id }) => {
+              setOpenId(id === openId ? undefined : id);
+            }}
+            onChanged={onCommented}
+          />
+        </CommentsBeside>
+      )}
       {state.theirs !== undefined && (
         <Conflict
           mine={sync.text}

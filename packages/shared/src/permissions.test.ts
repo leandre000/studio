@@ -13,6 +13,7 @@ describe('[FR-AUTH-006] permission matrix', () => {
     expect(matrix).toEqual({
       'workbook.edit': 'student',
       'workbook.read_student': 'reviewer course_lead admin',
+      'workbook.comment': 'reviewer course_lead',
       'evidence.upload': 'student',
       'review.decide': 'reviewer course_lead admin',
       'review.assign': 'course_lead admin',

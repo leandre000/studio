@@ -64,7 +64,7 @@ function Conversation({
 }) {
   // On a wide screen the newest one is open without being chosen.
   const isSeen = isChosen || matchMedia('(min-width: 1024px)').matches;
-  useReadAbout(thread.artifactId, isSeen && thread.unread);
+  useReadAbout({ artifactId: thread.artifactId }, isSeen && thread.unread);
   const toast = useToast();
   const { fullName } = usePortalSession().session.user;
   const [text, setText] = useState('');

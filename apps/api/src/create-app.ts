@@ -48,6 +48,8 @@ import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
+import { CommentsController } from './workbook/comments.controller.ts';
+import { CommentsService } from './workbook/comments.service.ts';
 import { SourcesController } from './workbook/sources.controller.ts';
 import { SourcesService } from './workbook/sources.service.ts';
 import { WorkbookController } from './workbook/workbook.controller.ts';
@@ -128,6 +130,7 @@ export async function createApp({
         UsersController,
         CoursesController,
         WorkbookController,
+        CommentsController,
         SourcesController,
         EvidenceController,
         ResourcesController,
@@ -151,6 +154,7 @@ export async function createApp({
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
+        { provide: CommentsService, useValue: new CommentsService(review) },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },
         {

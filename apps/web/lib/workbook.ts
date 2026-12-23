@@ -28,6 +28,7 @@ export interface Section extends SavedSection {
 
 export interface Workbook extends WorkbookSummary {
   mine: boolean;
+  student: string;
   sections: Section[];
 }
 
@@ -55,6 +56,8 @@ export const getWorkbook = async (id: string): Promise<Workbook> => {
   await keepOnDevice(`/workbooks/${id}`, workbook);
   return workbook;
 };
+/** Somebody else's, which never stays on the device of the reader. */
+export const readWorkbook = (id: string) => callApi<Workbook>('GET', `/workbooks/${id}`);
 export const getKeptWorkbooks = () => allOnDevice<Workbook>('/workbooks/');
 
 export const sendHeartbeat = (id: string) => callApi('POST', `/workbooks/${id}/heartbeat`);

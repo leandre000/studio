@@ -129,14 +129,27 @@ export interface Cohorts {
 }
 
 export interface Comments {
-  artifact_id: string;
+  artifact_id: string | null;
   author_id: string;
   body: string;
   created_at: Generated<Timestamp>;
   id: string;
   kind: Generated<string>;
   /**
-   * A request is addressed once the student sends the work again, and resolved once it is verified.
+   * The comment this one answers. Beside a workbook, the first one carries the state of all.
+   */
+  parent_id: string | null;
+  /**
+   * The words it is about. Empty for the whole section.
+   */
+  quote: Generated<string>;
+  /**
+   * The words just before them, to find the right place when the same words come twice.
+   */
+  quote_before: Generated<string>;
+  section_id: string | null;
+  /**
+   * A request is addressed once the student says so or sends the work again, and staff resolve it.
    */
   state: Generated<string>;
   updated_at: Generated<Timestamp>;
@@ -275,7 +288,7 @@ export interface NotificationPrefs {
 }
 
 export interface Notifications {
-  artifact_id: string;
+  artifact_id: string | null;
   created_at: Generated<Timestamp>;
   id: string;
   kind: string;
@@ -284,6 +297,7 @@ export interface Notifications {
    * Where staff open it. Empty for students, who open the conversation.
    */
   review_item_id: string | null;
+  section_id: string | null;
   user_id: string;
 }
 

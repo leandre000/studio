@@ -286,7 +286,8 @@ export class ReviewService {
             feedback: 'new_feedback',
           } as const
         )[action],
-        artifact: { id: item.artifact_id, title: item.title },
+        title: item.title,
+        about: { artifactId: item.artifact_id },
       });
     });
   }
@@ -323,8 +324,8 @@ export class ReviewService {
         await notify(trx, this.#parts, {
           userId: assigneeId,
           kind: 'review_assigned',
-          artifact: { id: item.artifact_id, title: item.title },
-          reviewItemId: id,
+          title: item.title,
+          about: { artifactId: item.artifact_id, reviewItemId: id },
         });
       }
     });
