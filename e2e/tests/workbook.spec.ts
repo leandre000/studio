@@ -177,6 +177,11 @@ test.describe('without a connection', () => {
     await page.keyboard.type('Written in town');
     await expect(page.getByText(SAVED)).toBeVisible();
     await expect.poll(isReady).toBe(true);
+    const fonts = await page.evaluate(async () => {
+      const kept = await (await caches.open('files')).keys();
+      return kept.filter(({ url }) => url.endsWith('.woff2')).length;
+    });
+    expect(fonts).toBe(2);
 
     await context.addCookies([{ name: NO_CONNECTION, value: '1', url: APP_ORIGIN }]);
     await page.goto('/studio');

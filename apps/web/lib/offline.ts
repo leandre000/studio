@@ -73,6 +73,8 @@ export async function prepareForOffline(isComplete: boolean): Promise<void> {
       .filter(
         ({ origin, pathname }) =>
           origin === location.origin &&
+          // It finds the fonts itself, because not every browser lists them here.
+          !pathname.endsWith('.woff2') &&
           /^\/(_next\/static\/|pictures\/|theme\.js$|\w+\.svg$)/.test(pathname),
       )
       .map(({ pathname }) => pathname);
