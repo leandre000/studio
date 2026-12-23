@@ -210,7 +210,7 @@ const STAFF: Portal = {
           href: '/admin/settings',
           label: 'Studio settings',
           icon: SlidersHorizontal,
-          needs: 'users.manage',
+          needs: 'settings.manage',
           empty: ['Studio settings are on their way', 'You will set limits and features here.'],
         },
       ],

@@ -2,12 +2,13 @@ import type { DB } from '@studio/db';
 import {
   can,
   limitsAt,
-  REVIEW_TARGET_MS,
   standingOf,
   statusAfter,
+  targetMs,
   waitedMs,
   type ArtifactStatus,
   type CourseCode,
+  type StudioSettings,
 } from '@studio/shared';
 import { sql, type ExpressionBuilder, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
@@ -16,6 +17,7 @@ import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
 import { rubricFrom } from '../rubric.ts';
+import { settingsIn } from '../settings/settings.ts';
 import { addMessage, messagesAbout, staffNames, type ReviewParts } from './messages.ts';
 import type {
   Batch,
@@ -26,7 +28,6 @@ import type {
   Review,
   ReviewStaff,
 } from './review.controller.ts';
-import { pausesWeekends } from './target.ts';
 
 const QUEUE_LIMIT = 100;
 
@@ -95,11 +96,11 @@ type ItemRow = Awaited<ReturnType<ReturnType<typeof withOutcomes>['execute']>>[n
 
 const itemFrom = (
   row: ItemRow,
-  pause: boolean,
+  target: StudioSettings['review'],
   names: ReadonlyMap<string, string>,
 ): Queue['items'][number] => {
   const until = (row.first_response_at ?? new Date()).getTime();
-  const waited = waitedMs(row.submitted_at.getTime(), until, pause);
+  const waited = waitedMs(row.submitted_at.getTime(), until, target.pauseWeekends);
   return {
     id: row.id,
     student: { id: row.student_id, fullName: row.full_name },
@@ -113,8 +114,8 @@ const itemFrom = (
     versionNo: row.version_no,
     submittedAt: row.submitted_at.toISOString(),
     answeredAt: row.first_response_at?.toISOString() ?? null,
-    standing: standingOf(waited),
-    minutesLeft: Math.floor((REVIEW_TARGET_MS - waited) / 60_000),
+    standing: standingOf(waited, target),
+    minutesLeft: Math.floor((targetMs(target) - waited) / 60_000),
     assignee: row.assignee_id
       ? { id: row.assignee_id, fullName: names.get(row.assignee_id) ?? 'Former staff' }
       : null,
@@ -131,8 +132,8 @@ export class ReviewService {
 
   async queue(identity: Identity, query: QueueQuery): Promise<Queue> {
     return this.#parts.database.as(identity, async (trx) => {
-      const pause = await pausesWeekends(trx);
-      const { atRisk, late } = limitsAt(Date.now(), pause);
+      const target = (await settingsIn(trx)).review;
+      const { atRisk, late } = limitsAt(Date.now(), target);
       const filtered = itemsOf(trx)
         .where('i.decided_at', query.state === 'decided' ? 'is not' : 'is', null)
         .$if(query.state === 'waiting', (q) => q.where('i.first_response_at', 'is', null))
@@ -200,11 +201,11 @@ export class ReviewService {
       return {
         items: ids.flatMap((id) => {
           const row = byId.get(id);
-          return row ? [itemFrom(row, pause, names)] : [];
+          return row ? [itemFrom(row, target, names)] : [];
         }),
         found: Number(page[0]?.found ?? 0),
         open,
-        weekendsCount: !pause,
+        weekendsCount: !target.pauseWeekends,
       };
     });
   }
@@ -228,7 +229,7 @@ export class ReviewService {
           rubric: rubricFrom(rubric),
         })),
         row: found,
-        item: itemFrom(found, await pausesWeekends(trx), names),
+        item: itemFrom(found, (await settingsIn(trx)).review, names),
         messages: messages.get(found.artifact_id) ?? [],
         mayAssign: await this.#mayAssign(trx, identity, id),
       };

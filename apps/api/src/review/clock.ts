@@ -7,7 +7,7 @@ import { JobLoop } from '../job-loop.ts';
 import { pathOf, tell, wantsEmail } from '../notifications/notify.ts';
 import { queueEmail } from '../outbox.ts';
 import type { SecretBox } from '../secret-box.ts';
-import { pausesWeekends } from './target.ts';
+import { settingsIn } from '../settings/settings.ts';
 
 const MINUTE = 60_000;
 /** Often enough for a warning that comes hours ahead. */
@@ -57,7 +57,7 @@ export class ReviewClock extends JobLoop {
     const { database, sendEmail, now = Date.now } = this.#parts;
     const emails = await database.as('system', async (trx) => {
       const moment = now();
-      const limits = limitsAt(moment, await pausesWeekends(trx));
+      const limits = limitsAt(moment, (await settingsIn(trx)).review);
       const due = new Date(limits.atRisk);
       const late = new Date(limits.late);
       return (await this.#warn(trx, due)) + (await this.#sumUp(trx, new Date(moment), due, late));

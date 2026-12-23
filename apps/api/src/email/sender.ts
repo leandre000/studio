@@ -5,6 +5,7 @@ import type { fetchAllowed } from '../egress.ts';
 import { JobLoop } from '../job-loop.ts';
 import type { EmailTemplates } from '../outbox.ts';
 import type { SecretBox } from '../secret-box.ts';
+import { settingsIn } from '../settings/settings.ts';
 import { writeEmail } from './templates.ts';
 
 const SEND_URL = 'https://api.resend.com/emails';
@@ -82,11 +83,12 @@ export class EmailSender extends JobLoop {
 
   /** Returns what went wrong, if anything did. */
   async #send({ id, template, payload_enc, email, full_name }: Claimed): Promise<string | null> {
-    const { box, fetcher, apiKey, from } = this.#parts;
+    const { database, box, fetcher, apiKey, from } = this.#parts;
     try {
       const data = JSON.parse(box.open(payload_enc, id)) as EmailTemplates[typeof template];
       const to = 'to' in data ? data.to : email;
       if (to.endsWith(NOWHERE)) return null;
+      const settings = await database.as('system', settingsIn);
       const response = await fetcher(SEND_URL, {
         method: 'POST',
         headers: {
@@ -98,7 +100,7 @@ export class EmailSender extends JobLoop {
         body: JSON.stringify({
           from,
           to,
-          ...writeEmail(template, full_name, data),
+          ...writeEmail(template, full_name, data, settings),
         }),
         signal: AbortSignal.timeout(SEND_WAIT_MS),
       });

@@ -40,6 +40,7 @@ export const PERMISSIONS = {
   'portfolio.show_artifact': { student: 'own' },
   'users.manage': { admin: 'any' },
   'audit.read': { admin: 'any' },
+  'settings.manage': { admin: 'any' },
   /** Reviewers see the averages, and of the people only themselves. */
   'analytics.read': { reviewer: 'cohort', course_lead: 'cohort', admin: 'any' },
   'impact.read': { reviewer: 'any', course_lead: 'any', admin: 'any', funder: 'any' },

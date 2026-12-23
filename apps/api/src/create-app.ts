@@ -7,6 +7,8 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { AiController } from './ai/ai.controller.ts';
 import { AiGateway, DisabledAdapter } from './ai/gateway.ts';
+import { AuditLogController } from './audit-log/audit-log.controller.ts';
+import { AuditLogService } from './audit-log/audit-log.service.ts';
 import { BuilderController } from './builder/builder.controller.ts';
 import { BuilderService } from './builder/builder.service.ts';
 import { CohortsController } from './cohorts/cohorts.controller.ts';
@@ -63,6 +65,8 @@ import { PeersService } from './review/peers.service.ts';
 import { ReviewController } from './review/review.controller.ts';
 import { ReviewService } from './review/review.service.ts';
 import { SecretBox } from './secret-box.ts';
+import { SettingsController } from './settings/settings.controller.ts';
+import { SettingsService } from './settings/settings.service.ts';
 import { API_DOCUMENT, CONFIG } from './tokens.ts';
 import { CommentsController } from './workbook/comments.controller.ts';
 import { CommentsService } from './workbook/comments.service.ts';
@@ -156,6 +160,8 @@ export async function createApp({
         ProfileController,
         UsersController,
         CohortsController,
+        AuditLogController,
+        SettingsController,
         CoursesController,
         BuilderController,
         WorkbookController,
@@ -181,6 +187,8 @@ export async function createApp({
         { provide: MfaService, useValue: new MfaService({ database, box }) },
         { provide: PeopleService, useValue: people },
         { provide: CohortsService, useValue: new CohortsService(database) },
+        { provide: AuditLogService, useValue: new AuditLogService(database) },
+        { provide: SettingsService, useValue: new SettingsService(database) },
         { provide: CoursesService, useValue: courses },
         { provide: BuilderService, useValue: new BuilderService(database) },
         { provide: HomeService, useValue: new HomeService(database, courses) },

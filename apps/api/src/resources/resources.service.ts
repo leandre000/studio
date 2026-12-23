@@ -1,5 +1,4 @@
 import {
-  MAX_RESOURCE_MB,
   opensHere,
   reachOf,
   type CourseCode,
@@ -8,25 +7,15 @@ import {
   type ResourceKind,
   type VersionState,
 } from '@studio/shared';
-import type { DB } from '@studio/db';
-import { sql, type Transaction } from 'kysely';
+import { sql } from 'kysely';
 import { writeAudit } from '../audit.ts';
 import type { Database } from '../database.ts';
 import type { Uploads } from '../evidence/uploads.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { settingsIn } from '../settings/settings.ts';
 import type { NewResource, ResourceList, ResourceSlot } from './resources.controller.ts';
-
-/** How large a file may be. An administrator can make it less than the most that fits. */
-async function maxMegabytes(trx: Transaction<DB>): Promise<number> {
-  const setting = await trx
-    .selectFrom('settings')
-    .where('key', '=', 'resources.max_mb_staff')
-    .select('value')
-    .executeTakeFirst();
-  return Math.min(Number(setting?.value ?? MAX_RESOURCE_MB), MAX_RESOURCE_MB);
-}
 
 /** Slides, handouts and data for a module (FR-EVD-012). Who sees what is up to the database. */
 export class ResourcesService {
@@ -40,7 +29,7 @@ export class ResourcesService {
 
   async list(identity: Identity, moduleId: string | undefined): Promise<ResourceList> {
     const { rows, most } = await this.#database.as(identity, async (trx) => ({
-      most: await maxMegabytes(trx),
+      most: (await settingsIn(trx)).files.resourceMb,
       rows: await trx
         .selectFrom('teaching_resources as r')
         .innerJoin('modules as m', 'm.id', 'r.module_id')
@@ -112,7 +101,7 @@ export class ResourcesService {
     const id = newId();
     const key = `incoming/${newId()}`;
     await this.#database.as(identity, async (trx) => {
-      const most = await maxMegabytes(trx);
+      const most = (await settingsIn(trx)).files.resourceMb;
       if (file.size > most * 1024 * 1024) {
         throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${most} MB` });
       }

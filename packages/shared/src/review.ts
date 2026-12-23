@@ -1,4 +1,5 @@
 import type { ArtifactStatus } from './evidence.ts';
+import type { StudioSettings } from './settings.ts';
 
 /** What staff can do with evidence that waits for them (FR-REV-003). */
 export const REVIEW_ACTIONS = ['verify', 'request_revision', 'feedback'] as const;
@@ -38,9 +39,9 @@ const KIGALI = 2 * HOUR;
 /** 1 January 1970 was a Thursday, so this is the first Saturday in Rwanda. */
 const FIRST_SATURDAY = 2 * DAY - KIGALI;
 
-/** Provisional, awaiting the course leads (FR-REV-006, FR-REV-007). */
-export const REVIEW_TARGET_MS = 24 * HOUR;
-const AT_RISK_MS = 0.8 * REVIEW_TARGET_MS;
+type Target = StudioSettings['review'];
+export const targetMs = ({ targetHours }: Target): number => targetHours * HOUR;
+const warnMs = (target: Target) => (targetMs(target) * target.warnPercent) / 100;
 
 export const STANDINGS = ['on_time', 'at_risk', 'late'] as const;
 export type Standing = (typeof STANDINGS)[number];
@@ -52,13 +53,13 @@ function weekdayTime(at: number): number {
   return weeks * 5 * DAY + Math.max(sinceSaturday - weeks * 7 * DAY - 2 * DAY, 0);
 }
 
-/** How long somebody has waited. The setting `sla.pause_weekends` leaves weekends out. */
+/** How long somebody has waited. A pause leaves weekends out. */
 export const waitedMs = (from: number, to: number, pauseWeekends: boolean): number =>
   pauseWeekends ? weekdayTime(to) - weekdayTime(from) : to - from;
 
-export function standingOf(waited: number): Standing {
-  if (waited > REVIEW_TARGET_MS) return 'late';
-  return waited >= AT_RISK_MS ? 'at_risk' : 'on_time';
+export function standingOf(waited: number, target: Target): Standing {
+  if (waited > targetMs(target)) return 'late';
+  return waited >= warnMs(target) ? 'at_risk' : 'on_time';
 }
 
 /** Work sent at this moment or before has waited at least this long. */
@@ -70,7 +71,7 @@ function sentBefore(now: number, waited: number, pauseWeekends: boolean): number
 }
 
 /** Up to when work was sent that is now at risk, and that is now late. */
-export const limitsAt = (now: number, pauseWeekends: boolean) => ({
-  atRisk: sentBefore(now, AT_RISK_MS, pauseWeekends),
-  late: sentBefore(now, REVIEW_TARGET_MS, pauseWeekends),
+export const limitsAt = (now: number, target: Target) => ({
+  atRisk: sentBefore(now, warnMs(target), target.pauseWeekends),
+  late: sentBefore(now, targetMs(target), target.pauseWeekends),
 });

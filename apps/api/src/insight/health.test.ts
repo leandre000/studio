@@ -1,10 +1,15 @@
+import { DEFAULT_SETTINGS } from '@studio/shared';
 import { describe, expect, it } from 'vitest';
 import { healthOf, type HealthFacts } from './health.ts';
 
 const now = Date.UTC(2027, 2, 1);
 const ago = (days: number) => new Date(now - days * 86_400_000);
 const check = (facts: Partial<HealthFacts>) =>
-  healthOf({ activeAt: ago(0), requestedAt: [], dueAt: [], isDone: false, ...facts }, now);
+  healthOf(
+    { activeAt: ago(0), requestedAt: [], dueAt: [], isDone: false, ...facts },
+    now,
+    DEFAULT_SETTINGS.health,
+  );
 
 describe('[FR-ANL-001] how a student is doing', () => {
   it('is on track without a reason', () => {

@@ -280,3 +280,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The names of the six courses are fixed.** The documents list them (FR-CRS-001), so the builder changes what is in them.
 
 **The rubric in the review queue is there to look at.** Reviewers can tick what they checked, but the ticks are not saved, because the documents ask for one decision and not for points.
+
+**Staff are warned after a share of the time, not when some hours are left.** The approved settings screen has "Warn reviewers when this much time is left: 6 hours". FR-REV-007 speaks of 80% of the time, so the page asks for that.
+
+**Five emails can be reworded.** Those the approved screen names: invitation, new password, feedback, a change, and verified. The greeting, the button and its link stay, so that nobody can send people somewhere else. Emails about somebody's account and about reviews keep their words.
+
+**A setting that is missing or makes no sense counts as its usual value.** So a mistake in the database cannot stop the queue.
