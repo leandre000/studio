@@ -1,0 +1,15 @@
+# A second address for the website, for people whose provider does not reach the first one.
+# It only passes requests on: the website and the API stay on Vercel. See docs/infra.md.
+services:
+  - type: web
+    name: rcil-studio
+    runtime: static
+    branch: main
+    autoDeployTrigger: 'off'
+    # The start page is the one address that Render cannot pass on.
+    buildCommand: mkdir -p front && echo '<!doctype html><title>RCIL Learning Studio</title><meta http-equiv="refresh" content="0; url=/studio">' > front/index.html
+    staticPublishPath: ./front
+    routes:
+      - type: rewrite
+        source: /*
+        destination: https://rcil-studio.vercel.app/*
