@@ -8,13 +8,13 @@ Measured on **23 December 2026**. All of it ran on one computer with four cores,
 
 Run one with `pnpm --filter @studio/e2e load <file>`. It needs [k6](https://k6.io). `DURATION` sets how long.
 
-| Test                                                                    | Result                                                                                                       | Limit                                                       |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `dashboards.js`: 200 people open their pages for 5 minutes              | 30,675 requests, none failed. 95% within 35 ms                                                               | 400 ms (NFR-PERF-002, 005)                                  |
-| `uploads.js`: 40 files of 10 MB at once                                 | None failed. Asking for a place 360 ms, confirming 477 ms (95%). All checked after 20.5 s, without a scanner | 800 ms for writes                                           |
-| `queue.js`: 15 reviewers, 2,000 reviews waiting, 100 students send work | None failed. 95% of reads within 172 ms, of writes within 96 ms                                              | 400 ms and 800 ms                                           |
-| The same, with all 100 students in the first second                     | None failed. 95% of reads within 697 ms, of writes within 859 ms                                             | **Over both.** One second in which everything was asked for |
-| `classroom.js`: 60 students write, one class screen, for 30 minutes     | CLASS_RESULT                                                                                                 | 2 s on the class screen (NFR-PERF-006)                      |
+| Test                                                                    | Result                                                                                                                      | Limit                                                       |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `dashboards.js`: 200 people open their pages for 5 minutes              | 30,675 requests, none failed. 95% within 35 ms                                                                              | 400 ms (NFR-PERF-002, 005)                                  |
+| `uploads.js`: 40 files of 10 MB at once                                 | None failed. Asking for a place 360 ms, confirming 477 ms (95%). All checked after 20.5 s, without a scanner                | 800 ms for writes                                           |
+| `queue.js`: 15 reviewers, 2,000 reviews waiting, 100 students send work | None failed. 95% of reads within 172 ms, of writes within 96 ms                                                             | 400 ms and 800 ms                                           |
+| The same, with all 100 students in the first second                     | None failed. 95% of reads within 697 ms, of writes within 859 ms                                                            | **Over both.** One second in which everything was asked for |
+| `classroom.js`: 60 students write, one class screen, for 30 minutes     | 61,884 requests, none failed. New words on the class screen after 0.74 s (95%), at most 0.79 s. 95% of answers within 51 ms | 2 s on the class screen (NFR-PERF-006)                      |
 
 Everybody in these tests shared one internet address, as a class behind one router does (NFR-SEC-006).
 
@@ -45,8 +45,11 @@ The number of rows, a checksum of the text, and all 238 access rules were the sa
 
 Uploaded files are not in the backup (C14).
 
+## How much of the API the tests reach
+
+Its 331 tests reach 97% of the lines and 84% of the branches (NFR-MNT-001 asks for 80%). For signing in, access, review and publishing the requirement asks for 100%. They reach 99% of the lines for signing in and reviews, and 96% for publishing. What is missing there is mostly what happens when a PDF cannot be made. Count again with `pnpm --filter @studio/api test:coverage`. The tests in a real browser come on top and are not counted.
+
 ## Not done yet
 
 - The same load on production's configuration, with a real ClamAV.
 - A rehearsal in the real classroom, with its projector and its connection (OI-09).
-- How much of the code the tests reach has not been counted (NFR-MNT-001).

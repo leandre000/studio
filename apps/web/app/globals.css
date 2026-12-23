@@ -737,6 +737,12 @@
   border-color: var(--blue-500);
   color: var(--link);
 }
+/* The background gets lighter under a mouse, and blue on it would be hard to read. */
+@media (hover: hover) {
+  .s-btn[aria-pressed='true']:hover {
+    color: var(--text);
+  }
+}
 
 /* Comments beside a text. */
 .comment-mark {

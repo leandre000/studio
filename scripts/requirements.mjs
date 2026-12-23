@@ -28,7 +28,7 @@ const WITHOUT_TEST = {
   'NFR-REL-003': 'Drill in docs/performance.md. The 1 hour needs a paid database (C8)',
   'NFR-USE-002': 'To be tried with real students in the pilot',
   'NFR-USE-005': 'checkPage() measures every control in the browser tests',
-  'NFR-MNT-001': 'Not counted yet, docs/performance.md',
+  'NFR-MNT-001': 'Counted by hand, docs/performance.md',
   'NFR-MNT-003': 'docker/Dockerfile, tried by hand, docs/migration-to-paid.md',
   'NFR-CMP-006': 'Waiting for legal counsel (OI-01). Test data only until then',
 };

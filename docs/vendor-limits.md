@@ -17,7 +17,7 @@ Read on the vendors' own pages on **23 December 2026**. Vendors change these. Re
 - **Vercel's free plan is for personal or non-commercial use** ([terms, section 4](https://vercel.com/legal/terms)). Whether a training programme of RCIL counts as that is for RCIL to decide, and to ask Vercel if in doubt.
 - **Vercel does not allow load tests or penetration tests without its permission.** So ours run on another computer, and a tester has to ask first ([brief](security/penetration-test-brief.md)).
 - **GitHub's minutes are the tightest limit.** One full test run takes about 42 minutes. The browser tests therefore run once for a change, in its pull request, and not again when exactly the same files are merged. In the first two days the project used about 1,960 minutes.
-- **A class is what uses Vercel's calls.** In a live session each student asks about every 3 seconds. Sixty students for one hour are about 72,000 calls, without those for saving. That is 7% of a month.
+- **A class is what uses Vercel's calls.** In the load test, 60 students who wrote without a break, with their class screen, made about 124,000 calls in an hour. That is 12% of a month.
 - **The 100 emails a day** are few on the first day of a cohort: an invitation for each of 60 students, and feedback on top.
 
 ## Where to look

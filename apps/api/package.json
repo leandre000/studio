@@ -8,7 +8,8 @@
     "dev": "pnpm build && node --env-file-if-exists=../../.env dist/main.js",
     "first-admin": "pnpm build && node --env-file-if-exists=../../.env dist/first-admin.js",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.include='src/**' --coverage.reporter=text"
   },
   "dependencies": {
     "@fontsource/source-serif-4": "5.3.2",
@@ -49,6 +50,7 @@
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
     "@types/yauzl": "3.4.0",
+    "@vitest/coverage-v8": "5.1.2",
     "supertest": "7.3.2"
   }
 }

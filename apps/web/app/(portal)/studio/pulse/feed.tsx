@@ -51,7 +51,7 @@ export function PulseFeed() {
     <div className="flex flex-col gap-4 px-5 py-6 md:px-8">
       <header className="flex items-center justify-between gap-4">
         <h1 className="s-h1">Pulse</h1>
-        <LaterLink href="/studio" className="flex min-h-12 items-center font-bold">
+        <LaterLink href="/studio" className="flex min-h-12 min-w-12 items-center font-bold">
           Home
         </LaterLink>
       </header>

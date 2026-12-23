@@ -23,13 +23,15 @@ test('[FR-ENG-005] a class shares good news, once everybody concerned has said y
   await queueEvidence(eric);
 
   // The course lead opens it for the class.
-  const staff = await browser.newPage();
+  const lecturer = await browser.newContext();
+  const staff = await lecturer.newPage();
   await openAs(staff, lead, '/ops/cohorts');
   await staff.getByRole('switch', { name: `Pulse for ${cohort}` }).click();
   await checkPage(staff);
 
   // Eric says yes, and then something of his is verified.
-  const his = await browser.newPage();
+  const hisPhone = await browser.newContext();
+  const his = await hisPhone.newPage();
   await openAs(his, eric, '/studio/settings');
   await his.getByRole('switch', { name: 'Pulse' }).click();
   await staff.goto('/ops/queue');
@@ -49,6 +51,6 @@ test('[FR-ENG-005] a class shares good news, once everybody concerned has said y
 
   await his.goto('/studio/pulse');
   await expect(his.getByText('1 cheer')).toBeVisible();
-  await staff.close();
-  await his.close();
+  await lecturer.close();
+  await hisPhone.close();
 });
