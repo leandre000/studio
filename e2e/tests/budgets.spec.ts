@@ -65,6 +65,12 @@ async function expectWithinBudgets(
   const scripts = requests?.items.filter((item) => item.resourceType === 'Script') ?? [];
   const bytes = scripts.reduce((sum, item) => sum + item.transferSize, 0);
   test.info().annotations.push({ type: 'script bytes', description: String(bytes) });
+  console.log(
+    test
+      .info()
+      .annotations.map((one) => `${one.type} ${one.description ?? ''}`)
+      .join(', '),
+  );
   // An empty total would mean the scripts came from the cache.
   expect(bytes).toBeGreaterThan(10 * 1024);
   expect(bytes).toBeLessThanOrEqual(scriptBytes);

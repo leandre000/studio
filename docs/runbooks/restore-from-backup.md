@@ -16,7 +16,7 @@ For a mistake made in the last few hours, Neon's own restore is quicker: open th
 
    ```sh
    psql "$NEW" -c 'GRANT ALL ON SCHEMA public TO studio_migrator; GRANT studio_migrator TO CURRENT_USER; CREATE EXTENSION citext; CREATE EXTENSION pgcrypto;'
-   pg_restore --list studio.dump | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public) ' > list
+   pg_restore --list studio.dump | grep -vE ' (SCHEMA - public|COMMENT - SCHEMA public) | DEFAULT ACL .* cloud_admin$' > list
    pg_restore --dbname "$NEW" --no-owner --role studio_migrator --exit-on-error --use-list list studio.dump
    ```
 

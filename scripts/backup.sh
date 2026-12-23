@@ -45,7 +45,7 @@ sql() { docker exec --interactive "$scratch" psql --username postgres -v ON_ERRO
 sql --quiet -c 'CREATE ROLE studio_migrator; CREATE ROLE studio_app; CREATE ROLE studio_readonly;
   GRANT ALL ON SCHEMA public TO studio_migrator; CREATE EXTENSION citext; CREATE EXTENSION pgcrypto;'
 docker cp --quiet "$work/restored" "$scratch:/tmp/dump"
-docker exec "$scratch" sh -c 'pg_restore --list /tmp/dump | grep -vE " (SCHEMA - public|COMMENT - SCHEMA public) " >/tmp/list &&
+docker exec "$scratch" sh -c 'pg_restore --list /tmp/dump | grep -vE " (SCHEMA - public|COMMENT - SCHEMA public) | DEFAULT ACL .* cloud_admin$" >/tmp/list &&
   pg_restore --username postgres --dbname postgres --no-owner --role studio_migrator \
     --exit-on-error --use-list /tmp/list /tmp/dump'
 steps=$(sql -c 'SELECT count(*) FROM schema_migrations')

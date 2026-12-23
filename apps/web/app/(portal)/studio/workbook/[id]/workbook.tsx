@@ -27,10 +27,12 @@ import {
   type Workbook as WorkbookData,
 } from '../../../../../lib/workbook.ts';
 
-/** Two frames on, whatever was being drawn is on the screen. */
+/** On a busy phone, the screen lags this far behind what was drawn. */
+const SCREEN_LAG_MS = 100;
+/** Two frames and a moment on, whatever was being drawn is on the screen. */
 const painted = () =>
   new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)));
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, SCREEN_LAG_MS)));
   });
 
 // The editor is large. On a slow phone its download would hold up the rest of the page.
@@ -185,7 +187,12 @@ function WritingDesk({
   return (
     <div className="flex min-h-dvh flex-col bg-(--bg-deep)">
       <header className="border-line bg-bg sticky top-0 z-20 flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2">
-        <Link href="/studio" aria-label="Back to Home" className="s-btn s-btn--ghost s-btn--icon">
+        <Link
+          href="/studio"
+          prefetch={false}
+          aria-label="Back to Home"
+          className="s-btn s-btn--ghost s-btn--icon"
+        >
           <House size={22} strokeWidth={1.75} aria-hidden />
         </Link>
         <div className="mr-auto min-w-0">
