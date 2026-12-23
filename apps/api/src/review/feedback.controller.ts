@@ -18,6 +18,8 @@ const thread = z.strictObject({
   title: z.string(),
   courseCode: z.enum(COURSE_CODES),
   status: z.enum(ARTIFACT_STATUSES),
+  /** Something was said that you have not opened. */
+  unread: z.boolean(),
   messages: z.array(message),
 });
 const feedback = z.strictObject({

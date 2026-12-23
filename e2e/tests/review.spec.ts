@@ -84,7 +84,13 @@ test('[J7] [J8] [FR-REV-003] [FR-FDB-001] [FR-FDB-004] a change is asked for, ma
   await queue.getByRole('button', { name: 'Request revision' }).click();
   await expect(queue.getByText('Sent back with your note', { exact: true })).toBeVisible();
 
-  await page.goto(await newestLinkFor(student.email));
+  // [FR-NTF-001] In the studio as well as by email.
+  await page.goto('/studio');
+  await page.getByRole('link', { name: /^Notifications ?, 1 new$/ }).click();
+  await expect(page.getByRole('link', { name: /^New: One change to make/ })).toBeVisible();
+  await checkPage(page);
+  await page.getByRole('link', { name: /One change to make/ }).click();
+  await expect(page).toHaveURL(await newestLinkFor(student.email));
   await expect(page.getByText('Next step')).toBeVisible();
   await expect(page.getByText('Add a north arrow').first()).toBeVisible();
   await checkPage(page);
@@ -105,6 +111,12 @@ test('[J7] [J8] [FR-REV-003] [FR-FDB-001] [FR-FDB-004] a change is asked for, ma
   await expect(queue.getByText('Verified', { exact: true }).first()).toBeVisible();
   await context.close();
 
+  await page.goto('/studio/notifications');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  // The first one was read by opening it.
+  await expect(page.getByText('New:')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Mark all as read' }).click();
+  await expect(page.getByText('New:')).toHaveCount(0);
   await page.goto('/studio/feedback');
   await page.getByRole('button', { name: /Plot map/ }).click();
   await expect(page.getByText('Very clear')).toBeVisible();

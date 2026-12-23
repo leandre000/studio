@@ -250,6 +250,10 @@ export const visibleGroups = (portal: Portal, roles: readonly Role[]) =>
 
 export const settingsOf = (portal: Portal): string => `${portal.home}/settings`;
 
+/** What is new, for everybody but funders, who are told nothing yet. */
+export const newsOf = ({ home }: Portal): string | undefined =>
+  home === FUNDER.home ? undefined : `${home}/notifications`;
+
 const PORTALS = [STUDENT, STAFF, FUNDER];
 
 export const findSection = (href: string): Section | undefined =>
@@ -267,4 +271,5 @@ export function sectionHrefOf(href: string): string {
 export const isWorkbook = (href: string): boolean => href.startsWith('/studio/workbook/');
 
 export const isPortalPage = (href: string): boolean =>
-  findSection(href) !== undefined || PORTALS.some((portal) => settingsOf(portal) === href);
+  findSection(href) !== undefined ||
+  PORTALS.some((portal) => [settingsOf(portal), newsOf(portal)].includes(href));

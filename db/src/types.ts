@@ -266,6 +266,27 @@ export interface Modules {
   word_target: number | null;
 }
 
+export interface NotificationPrefs {
+  created_at: Generated<Timestamp>;
+  feedback_email: Generated<boolean>;
+  reviews_email: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface Notifications {
+  artifact_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  kind: string;
+  read_at: Timestamp | null;
+  /**
+   * Where staff open it. Empty for students, who open the conversation.
+   */
+  review_item_id: string | null;
+  user_id: string;
+}
+
 export interface Outcomes {
   code: string;
   created_at: Generated<Timestamp>;
@@ -512,6 +533,8 @@ export interface DB {
   invitations: Invitations;
   mfa_recovery_codes: MfaRecoveryCodes;
   modules: Modules;
+  notification_prefs: NotificationPrefs;
+  notifications: Notifications;
   outcomes: Outcomes;
   password_resets: PasswordResets;
   review_items: ReviewItems;

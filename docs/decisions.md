@@ -207,6 +207,12 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The single-letter shortcuts in the queue can be turned off.** WCAG 2.1.4 asks for this, because speech input can press letters by accident. The choice stays on the device.
 
-**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, comments beside the text of a workbook, and a mark for unread feedback come later in Phase 2.
+**The queue has no rubric checklist yet.** The approved screen shows one. It comes with the course builder, which is where rubrics are written. Deciding about several pieces at once, and comments beside the text of a workbook, come later in Phase 2.
+
+**The studio asks for what is new, instead of being told.** TDB 2.5 plans one open connection for each person. On Vercel each of those would keep a paid process running, so the studio asks on every page and every two minutes while somebody looks at it. The open connection comes with the Live Studio, which needs it.
+
+**A notification does not keep the title of the evidence.** It is read together with the evidence, so somebody who loses access to the work no longer sees anything about it.
+
+**Emails can be turned off, notifications in the studio cannot (FR-NTF-002).** Emails about the account itself, such as a new password, are always sent. The warning that a review is almost late (FR-NTF-001) is not sent yet: it needs a job that runs by the clock.
 
 **The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.

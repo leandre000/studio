@@ -12,17 +12,10 @@ import {
 import { sql, type Transaction } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import { writeAudit } from '../audit.ts';
-import { queueEmail } from '../outbox.ts';
+import { notify } from '../notifications/notify.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
-import {
-  addMessage,
-  feedbackLink,
-  messagesAbout,
-  reviewLink,
-  staffNames,
-  type ReviewParts,
-} from './messages.ts';
+import { addMessage, messagesAbout, staffNames, type ReviewParts } from './messages.ts';
 import type { Decision, Queue, QueueQuery, Review, ReviewStaff } from './review.controller.ts';
 
 const QUEUE_LIMIT = 100;
@@ -222,8 +215,7 @@ export class ReviewService {
     { action, versionNo, message }: Decision,
     address: string | undefined,
   ): Promise<void> {
-    const { database, box, appOrigin } = this.#parts;
-    await database.as(identity, async (trx) => {
+    await this.#parts.database.as(identity, async (trx) => {
       const item = await this.#open(trx, id);
       if (item.owner_id === identity.userId) {
         throw new Problem('FORBIDDEN', { detail: 'You cannot decide about your own work' });
@@ -285,16 +277,16 @@ export class ReviewService {
           .where('state', '<>', 'resolved')
           .execute();
       }
-      await queueEmail(trx, box, {
+      await notify(trx, this.#parts, {
         userId: item.owner_id,
-        template: (
+        kind: (
           {
             verify: 'evidence_verified',
             request_revision: 'revision_requested',
             feedback: 'new_feedback',
           } as const
         )[action],
-        data: { title: item.title, link: feedbackLink(appOrigin, item.artifact_id) },
+        artifact: { id: item.artifact_id, title: item.title },
       });
     });
   }
@@ -305,8 +297,7 @@ export class ReviewService {
     assigneeId: string | null,
     address: string | undefined,
   ): Promise<void> {
-    const { database, box, appOrigin } = this.#parts;
-    await database.as(identity, async (trx) => {
+    await this.#parts.database.as(identity, async (trx) => {
       const item = await this.#open(trx, id);
       if (!(await this.#mayAssign(trx, identity, id))) throw new Problem('FORBIDDEN');
       if (item.assignee_id === assigneeId) return;
@@ -329,10 +320,11 @@ export class ReviewService {
         address,
       });
       if (assigneeId !== null && assigneeId !== identity.userId) {
-        await queueEmail(trx, box, {
+        await notify(trx, this.#parts, {
           userId: assigneeId,
-          template: 'review_assigned',
-          data: { title: item.title, link: reviewLink(appOrigin, id) },
+          kind: 'review_assigned',
+          artifact: { id: item.artifact_id, title: item.title },
+          reviewItemId: id,
         });
       }
     });

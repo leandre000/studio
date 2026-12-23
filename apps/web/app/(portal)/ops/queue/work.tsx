@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { EvidencePreview } from '../../../../components/evidence-preview.tsx';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { Messages } from '../../../../components/messages.tsx';
+import { useReadAbout } from '../../../../components/news.tsx';
 import { captionOf, downloadEvidence } from '../../../../lib/evidence.ts';
 import { useAction } from '../../../../lib/hooks.ts';
 import { firstNameOf, momentInKigali, type Review } from '../../../../lib/review.ts';
@@ -26,6 +27,7 @@ function DownloadVersion({ id, versionNo }: { id: string; versionNo: number }) {
 /** What the student sent, and what was said about it. */
 export function Work({ review }: { review: Review }) {
   const { artifact, student, note, versionNo, submittedAt, status, messages } = review;
+  useReadAbout(artifact.id);
   const older = artifact.versions.filter(
     (version) => version.state === 'ready' && version.versionNo < versionNo,
   );

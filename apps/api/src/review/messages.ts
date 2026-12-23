@@ -88,9 +88,3 @@ export async function addMessage(
     })
     .execute();
 }
-
-export const feedbackLink = (appOrigin: string, artifactId: string): string =>
-  `${appOrigin}/studio/feedback?about=${artifactId}`;
-
-export const reviewLink = (appOrigin: string, itemId: string): string =>
-  `${appOrigin}/ops/queue?item=${itemId}`;

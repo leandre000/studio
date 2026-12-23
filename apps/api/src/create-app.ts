@@ -32,6 +32,8 @@ import { UsersController } from './identity/users.controller.ts';
 import { HomeController } from './home/home.controller.ts';
 import { HomeService } from './home/home.service.ts';
 import { HealthController } from './health.controller.ts';
+import { NotificationsController } from './notifications/notifications.controller.ts';
+import { NotificationsService } from './notifications/notifications.service.ts';
 import { buildOpenApi, listEndpoints } from './openapi.ts';
 import { OpenApiController } from './openapi.controller.ts';
 import { ProblemFilter } from './problem.filter.ts';
@@ -131,6 +133,7 @@ export async function createApp({
         ResourcesController,
         ReviewController,
         FeedbackController,
+        NotificationsController,
         HomeController,
         ...controllers,
       ],
@@ -146,6 +149,7 @@ export async function createApp({
         { provide: ReviewService, useValue: new ReviewService(review) },
         { provide: FeedbackService, useValue: new FeedbackService(review) },
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
+        { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: WorkbookService, useValue: new WorkbookService(database) },
         { provide: AiGateway, useValue: new AiGateway(database, new DisabledAdapter()) },

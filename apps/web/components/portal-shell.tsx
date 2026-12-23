@@ -12,6 +12,7 @@ import { useSessionHere } from '../lib/hooks.ts';
 import {
   isPortalPage,
   isWorkbook,
+  newsOf,
   portalFor,
   sectionHrefOf,
   settingsOf,
@@ -21,6 +22,7 @@ import {
 import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
 import { Logo } from './logo.tsx';
+import { NewsLink, NewsProvider } from './news.tsx';
 import { PortalSessionContext } from './portal-session.tsx';
 import { Waking } from './waking.tsx';
 import { LaterLink } from './later-link.tsx';
@@ -31,7 +33,7 @@ const StudioGuide = dynamic(async () => (await import('./studio-guide.tsx')).Stu
 const pagesOf = (session: Session): string[] => {
   const portal = portalFor(session.roles);
   const sections = visibleGroups(portal, session.roles).flatMap((group) => group.sections);
-  return [...sections.map((section) => section.href), settingsOf(portal)];
+  return [...sections.map((section) => section.href), settingsOf(portal), newsOf(portal) ?? ''];
 };
 
 /** Signed in completely, and on a page this person's roles give them. */
@@ -74,9 +76,11 @@ export function PortalShell({ children }: { children: ReactNode }) {
   return (
     <PortalSessionContext value={context}>
       <ToastProvider>
-        <Frame portal={portal} session={context.session}>
-          {children}
-        </Frame>
+        <NewsProvider href={newsOf(portal)}>
+          <Frame portal={portal} session={context.session}>
+            {children}
+          </Frame>
+        </NewsProvider>
       </ToastProvider>
     </PortalSessionContext>
   );
@@ -119,7 +123,7 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
   return (
     <LaterLink
       href={href}
-      className="rail-link shrink-0 md:mt-auto"
+      className="rail-link shrink-0"
       aria-current={usePathname() === href ? 'page' : undefined}
     >
       <Avatar name={name} />
@@ -164,7 +168,10 @@ function StudentFrame({ portal, session, children }: FrameProps) {
           <Logo name={portal.name} />
         </div>
         <RailLinks portal={portal} session={session} />
-        <YouLink portal={portal} session={session} />
+        <div className="flex shrink-0 gap-1 md:mt-auto md:flex-col">
+          <NewsLink />
+          <YouLink portal={portal} session={session} />
+        </div>
       </nav>
       <main className="min-w-0 flex-1 pb-28 md:pb-0">{children}</main>
       {path !== portal.home && !session.appearance.calmMode && (
@@ -201,7 +208,10 @@ function StaffFrame({ portal, session, children }: FrameProps) {
           <Logo name={portal.name} />
         </div>
         <RailLinks portal={portal} session={session} />
-        <YouLink portal={portal} session={session} />
+        <div className="flex shrink-0 gap-1 md:mt-auto md:flex-col">
+          <NewsLink />
+          <YouLink portal={portal} session={session} />
+        </div>
       </nav>
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>

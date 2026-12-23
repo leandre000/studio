@@ -3,6 +3,10 @@ import type { Role } from '@studio/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Feedback } from '../src/review/feedback.controller.ts';
+import type {
+  NotificationInbox,
+  NotificationPrefs,
+} from '../src/notifications/notifications.controller.ts';
 import type { Queue, Review, ReviewStaff } from '../src/review/review.controller.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
 
@@ -80,6 +84,8 @@ beforeAll(async () => {
 afterAll(() => api.close());
 
 beforeEach(async () => {
+  await sql('DELETE FROM notifications');
+  await sql('DELETE FROM notification_prefs');
   await sql('DELETE FROM review_items');
   await sql('DELETE FROM comments');
   await sql('DELETE FROM evidence_links');
@@ -367,4 +373,76 @@ it('leaves out practice cohorts', async () => {
   await sql('UPDATE cohorts SET is_sandbox = true WHERE id = $1', [HOME_COHORT]);
   expect((await queue('admin')).open.all).toBe(0);
   await sql('UPDATE cohorts SET is_sandbox = false');
+});
+
+describe('what is new', () => {
+  const inbox = async (role: Role) =>
+    (await call(role, 'get', '/notifications').expect(200)).body as NotificationInbox;
+  const unread = async (role: Role) =>
+    ((await call(role, 'get', '/notifications/unread').expect(200)).body as { unread: number })
+      .unread;
+
+  it('[FR-NTF-001] tells the student about each answer, and staff about their reviews', async () => {
+    await submit().expect(204);
+    const id = await itemId();
+    await assign('course_lead', id, 'reviewer').expect(204);
+    await decide('reviewer', id, 'feedback', 'Nice').expect(204);
+    await decide('reviewer', id, 'request_revision', 'Add a scale bar').expect(204);
+    const reply = { artifactId: ARTIFACT, body: 'Where?' };
+    await call('student', 'post', '/comments', reply).expect(204);
+
+    const student = await inbox('student');
+    expect(student.unread).toBe(2);
+    expect(student.items).toMatchObject([
+      { kind: 'revision_requested', title: 'Plot map', isRead: false },
+      { kind: 'new_feedback', href: `/studio/feedback?about=${ARTIFACT}` },
+    ]);
+    expect((await inbox('reviewer')).items).toMatchObject([
+      { kind: 'new_feedback', href: `/ops/queue?item=${id}` },
+      { kind: 'review_assigned', href: `/ops/queue?item=${id}` },
+    ]);
+    expect(await unread('admin')).toBe(0);
+  });
+
+  it('marks what is about one piece of evidence as read, or everything', async () => {
+    await submit().expect(204);
+    await decide('reviewer', await itemId(), 'feedback', 'Nice').expect(204);
+    const other = '019b0000-0000-7000-8000-00000000a002';
+    await call('student', 'post', '/notifications/read', { artifactId: other }).expect(204);
+    expect(await unread('student')).toBe(1);
+    const thread = async () =>
+      ((await call('student', 'get', '/me/feedback').expect(200)).body as Feedback).threads[0];
+    expect(await thread()).toMatchObject({ unread: true });
+    await call('reviewer', 'post', '/notifications/read', {}).expect(204);
+    expect(await unread('student')).toBe(1);
+    await call('student', 'post', '/notifications/read', { artifactId: ARTIFACT }).expect(204);
+    expect(await unread('student')).toBe(0);
+    expect(await thread()).toMatchObject({ unread: false });
+    expect((await inbox('student')).items).toMatchObject([{ isRead: true }]);
+  });
+
+  it('says nothing more about evidence that the person can no longer see', async () => {
+    await submit().expect(204);
+    const id = await itemId();
+    await assign('course_lead', id, 'reviewer').expect(204);
+    await assign('course_lead', id, null).expect(204);
+    expect(await unread('reviewer')).toBe(1);
+    await sql('DELETE FROM staff_cohorts');
+    expect(await inbox('reviewer')).toEqual({ unread: 0, items: [] });
+  });
+
+  it('[FR-NTF-002] sends no email that somebody turned off, and still tells them here', async () => {
+    const prefs = async () =>
+      (await call('student', 'get', '/notification-prefs').expect(200)).body as NotificationPrefs;
+    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true });
+    await call('student', 'patch', '/notification-prefs', { feedbackEmail: false }).expect(204);
+    expect(await prefs()).toEqual({ feedbackEmail: false, reviewsEmail: true });
+
+    await submit().expect(204);
+    await decide('reviewer', await itemId(), 'verify').expect(204);
+    expect(await emails()).toEqual([]);
+    expect(await unread('student')).toBe(1);
+    await call('student', 'patch', '/notification-prefs', { feedbackEmail: true }).expect(204);
+    expect(await prefs()).toEqual({ feedbackEmail: true, reviewsEmail: true });
+  });
 });
