@@ -182,3 +182,13 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Without a connection the studio opens at a page of its own.** It lists the workbooks that were opened on this device, and they can be written in as usual. Other pages need a connection. The device is ready once a workbook has been opened online.
 
 **A copy of the student's own workbooks stays on the device until they sign out.** Otherwise there would be nothing to open offline. The copy is in the browser's own storage, next to the drafts, and nothing of other people is in it. On a shared computer, students have to sign out.
+
+**Citations follow the author and year style.** The documents ask for references without naming a style. This one is close to APA, such as "(Uwase & Habimana, 2024)". The course leads can still choose another. **Provisional.**
+
+**Sources belong to the student, not to a workbook.** What was cited in one course can be cited in the next. Correcting a source corrects its citations, in each section when it is next opened.
+
+**Evidence stands in the text as a mark, not as a copy.** The text keeps the ID and the title. The photo itself comes from the Evidence Board, so replacing or removing it there shows in the text. Its caption does not count as words.
+
+**The evidence list opens from the toolbar.** The approved screen has it beside the text, where things can be dragged from it. That can be added next to the comments in Phase 2, which use the same place.
+
+**The drawer for comments comes with feedback in Phase 2.** Until then nobody can write one.

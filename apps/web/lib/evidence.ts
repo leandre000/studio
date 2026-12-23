@@ -68,6 +68,24 @@ export interface EvidenceDetails {
 
 export const getBoard = () => callApi<Board>('GET', '/artifacts');
 
+const FRESH_MS = 5 * 60_000;
+let recent: { at: number; board: Promise<Board> } | undefined;
+/** The board for several places at once. Links to its pictures expire, so not for long. */
+export function getBoardSoon(): Promise<Board> {
+  if (!recent || Date.now() - recent.at > FRESH_MS) {
+    const board = getBoard();
+    recent = { at: Date.now(), board };
+    board.catch(() => {
+      recent = undefined;
+    });
+  }
+  return recent.board;
+}
+/** Something was added since. */
+export const forgetBoard = (): void => {
+  recent = undefined;
+};
+
 export const getCoverage = (course: string) =>
   callApi<{ outcomes: CoveredOutcome[] }>(
     'GET',

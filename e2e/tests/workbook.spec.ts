@@ -213,3 +213,39 @@ test('[FR-ENG-007] signing out leaves no copy of the work on the device', async 
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(await copies()).toBe(0);
 });
+
+test('[FR-WBK-008] a student cites a source, and the references make themselves', async ({
+  page,
+}) => {
+  await startWriting(page);
+  const editor = editorOf(page);
+  await editor.click();
+  await page.keyboard.type('Papyrus is cut twice a year ');
+  await page.getByRole('button', { name: 'Cite a source' }).click();
+  await page.getByRole('button', { name: 'Add a new source' }).click();
+  const form = page.getByRole('dialog', { name: 'Add a source' });
+  await form.getByLabel('Authors').fill('Uwase, A.; Habimana, J.');
+  await form.getByLabel('Title').fill('Counting papyrus');
+  await form.getByLabel('Year').fill('2023');
+  await checkPage(page);
+  await form.getByRole('button', { name: 'Add and cite' }).click();
+  await expect(editor.getByText('(Uwase & Habimana, 2023)')).toBeVisible();
+  await expect(page.getByText(SAVED)).toBeVisible();
+
+  // Corrected once, it is right everywhere.
+  await page.getByRole('button', { name: 'Cite a source' }).click();
+  await checkPage(page);
+  await page.getByRole('button', { name: 'Correct Counting papyrus' }).click();
+  const correction = page.getByRole('dialog', { name: 'Correct this source' });
+  await correction.getByLabel('Year').fill('2024');
+  await correction.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(editor.getByText('(Uwase & Habimana, 2024)')).toBeVisible();
+  await expect(page.getByText(SAVED)).toBeVisible();
+
+  await page.reload();
+  await expect(editor.getByText('(Uwase & Habimana, 2024)')).toBeVisible();
+  await page.getByRole('button', { name: 'References' }).click();
+  await expect(page.getByText('Uwase, A., & Habimana, J. (2024). Counting papyrus.')).toBeVisible();
+  await checkPage(page);
+});

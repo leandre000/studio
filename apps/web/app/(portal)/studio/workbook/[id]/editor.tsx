@@ -1,15 +1,18 @@
 'use client';
 
+import { citationOf, type CourseCode } from '@studio/shared';
 import { IconButton } from '@studio/ui';
-import type { Editor as TipTap } from '@tiptap/core';
+import type { JSONContent, Editor as TipTap } from '@tiptap/core';
 import { TableKit } from '@tiptap/extension-table';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
+  BookMarked,
   Columns3,
   Heading2,
+  Image,
   Italic,
   List,
   ListOrdered,
@@ -21,22 +24,36 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useState } from 'react';
+import { usePortalSession } from '../../../../../components/portal-session.tsx';
+import { forgetBoard } from '../../../../../lib/evidence.ts';
+import { getSources } from '../../../../../lib/sources.ts';
+import { Citation, EvidenceBlock, refreshCitations } from './nodes.ts';
+
+const EvidenceDialog = dynamic(async () => (await import('./evidence-dialog.tsx')).EvidenceDialog);
+const SourceDialog = dynamic(async () => (await import('./source-dialog.tsx')).SourceDialog);
 
 /** What a workbook can hold. The API takes out anything else. */
 const EXTENSIONS = [
   // Markdown has no underline.
   StarterKit.configure({ underline: false, link: { openOnClick: false } }),
   TableKit.configure({ table: { resizable: false } }),
+  Citation,
   Markdown,
 ];
 
 // The security policy blocks styles that a script adds, so they are in globals.css.
 const SETTINGS = {
-  extensions: EXTENSIONS,
   contentType: 'markdown',
   injectCSS: false,
   immediatelyRender: false,
 } as const;
+
+const extensionsFor = (showsPictures: boolean) => [
+  ...EXTENSIONS,
+  EvidenceBlock.configure({ showsPictures }),
+];
 
 /** Blocks are apart, so that the last word of one and the first of the next stay two. */
 const wordsIn = (editor: TipTap) => editor.getText({ blockSeparator: '\n' });
@@ -112,7 +129,40 @@ const HISTORY: Tool[] = [
   { label: 'Redo', icon: Redo2, run: (editor) => editor.chain().focus().redo().run() },
 ];
 
-function Toolbar({ editor }: { editor: TipTap }) {
+/** Citations of sources that were corrected elsewhere. Without a connection, they stay. */
+const refresh = (editor: TipTap) => {
+  getSources()
+    .then((sources) => {
+      if (!editor.isDestroyed) refreshCitations(editor, sources);
+    })
+    .catch(() => undefined);
+};
+
+function Toolbar({ editor, course }: { editor: TipTap; course: CourseCode }) {
+  const [open, setOpen] = useState<'evidence' | 'source'>();
+  const close = () => {
+    setOpen(undefined);
+  };
+  const insert = (content: JSONContent | JSONContent[]) => {
+    editor.chain().focus().insertContent(content).run();
+    close();
+  };
+  const add: Tool[] = [
+    {
+      label: 'Add evidence',
+      icon: Image,
+      run: () => {
+        setOpen('evidence');
+      },
+    },
+    {
+      label: 'Cite a source',
+      icon: BookMarked,
+      run: () => {
+        setOpen('source');
+      },
+    },
+  ];
   const { active, inTable } = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -121,30 +171,54 @@ function Toolbar({ editor }: { editor: TipTap }) {
     }),
   });
   return (
-    <div
-      role="toolbar"
-      aria-label="Formatting"
-      className="s-card sticky bottom-3 z-10 mx-auto flex max-w-full gap-1 overflow-x-auto rounded-2xl p-2"
-    >
-      {[...TOOLS, ...(inTable ? TABLE_TOOLS : [ADD_TABLE]), ...HISTORY].map(
-        ({ label, icon: Icon, format, run }) => (
-          <IconButton
-            key={label}
-            onMouseDown={(event) => {
-              // The writing keeps the focus, so a phone's keyboard stays up.
-              event.preventDefault();
-            }}
-            label={label}
-            aria-pressed={format ? active.includes(format) : undefined}
-            onClick={() => {
-              run(editor);
-            }}
-          >
-            <Icon size={20} strokeWidth={1.75} aria-hidden />
-          </IconButton>
-        ),
+    <>
+      <div
+        role="toolbar"
+        aria-label="Formatting"
+        className="s-card sticky bottom-3 z-10 mx-auto flex max-w-full gap-1 overflow-x-auto rounded-2xl p-2"
+      >
+        {[...TOOLS, ...(inTable ? TABLE_TOOLS : [ADD_TABLE]), ...add, ...HISTORY].map(
+          ({ label, icon: Icon, format, run }) => (
+            <IconButton
+              key={label}
+              onMouseDown={(event) => {
+                // The writing keeps the focus, so a phone's keyboard stays up.
+                event.preventDefault();
+              }}
+              label={label}
+              aria-pressed={format ? active.includes(format) : undefined}
+              onClick={() => {
+                run(editor);
+              }}
+            >
+              <Icon size={20} strokeWidth={1.75} aria-hidden />
+            </IconButton>
+          ),
+        )}
+      </div>
+      {open === 'evidence' && (
+        <EvidenceDialog
+          course={course}
+          onClose={close}
+          onChoose={({ id, title }) => {
+            forgetBoard();
+            // With a line below it to go on writing. Otherwise the next thing would replace it.
+            insert([{ type: 'evidence', attrs: { id, title } }, { type: 'paragraph' }]);
+          }}
+        />
       )}
-    </div>
+      {open === 'source' && (
+        <SourceDialog
+          onClose={close}
+          onChanged={() => {
+            refresh(editor);
+          }}
+          onChoose={(source) => {
+            insert({ type: 'citation', attrs: { id: source.id, label: citationOf(source) } });
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -152,14 +226,19 @@ function Toolbar({ editor }: { editor: TipTap }) {
 export function Editor({
   label,
   text,
+  course,
   onChange,
 }: {
   label: string;
+  course: CourseCode;
   text: string;
   onChange: (markdown: string, words: string) => void;
 }) {
+  const { dataSaver } = usePortalSession().session.appearance;
+  const extensions = useMemo(() => extensionsFor(!dataSaver), [dataSaver]);
   const editor = useEditor({
     ...SETTINGS,
+    extensions,
     content: text,
     editorProps: {
       attributes: {
@@ -173,19 +252,24 @@ export function Editor({
       onChange(current.getMarkdown(), wordsIn(current));
     },
   });
+  useEffect(() => {
+    if (editor && text.includes('](cite:')) refresh(editor);
+  }, [editor, text]);
   if (!editor) return null;
   return (
     <>
       <EditorContent editor={editor} className="flex flex-1 flex-col" />
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} course={course} />
     </>
   );
 }
 
 /** Shows Markdown without ever putting HTML into the page as it came. */
 export function ReadOnly({ label, text }: { label: string; text: string }) {
+  const { dataSaver } = usePortalSession().session.appearance;
   const editor = useEditor({
     ...SETTINGS,
+    extensions: extensionsFor(!dataSaver),
     content: text,
     editable: false,
     editorProps: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { countWords } from '@studio/shared';
+import { countWords, type CourseCode } from '@studio/shared';
 import { Button, ProgressRing } from '@studio/ui';
 import {
   Check,
@@ -58,8 +58,19 @@ const Conflict = dynamic(() => import('./conflict.tsx').then((module) => module.
 /** Once these are here, this device has all that writing without a connection needs. */
 const partsLoaded = async () => {
   await painted();
-  await Promise.all([import('./editor.tsx'), import('./stage.tsx'), import('./versions.tsx')]);
+  await Promise.all([
+    import('./editor.tsx'),
+    import('./stage.tsx'),
+    import('./versions.tsx'),
+    import('./references.tsx'),
+  ]);
 };
+
+const References = dynamic(async () => (await import('./references.tsx')).References, {
+  ssr: false,
+});
+/** Stands beside the sections, but is made from them. */
+const REFERENCES = 'references';
 
 const HEARTBEAT_MS = 30_000;
 /** The counter changes at most twice a second (TDB 3.6). */
@@ -270,11 +281,26 @@ function WritingDesk({
               </span>
             </button>
           ))}
+          <button
+            type="button"
+            className="rail-link shrink-0 text-left"
+            aria-current={currentId === REFERENCES ? 'true' : undefined}
+            onClick={() => {
+              void sync?.flush();
+              setCurrentId(REFERENCES);
+            }}
+          >
+            References
+          </button>
         </nav>
+        {currentId === REFERENCES && (
+          <References texts={[...syncs.values()].map((one) => one.text)} />
+        )}
         {section && sync && (
           <SectionDesk
             key={section.id}
             workbookId={id}
+            course={workbook.courseCode}
             section={section}
             sync={sync}
             onCount={(count) => {
@@ -294,11 +320,13 @@ const SectionState = ({ sync }: { sync: SectionSync }) => <SaveIndicator state={
 
 function SectionDesk({
   workbookId,
+  course,
   section,
   sync,
   onCount,
 }: {
   workbookId: string;
+  course: CourseCode;
   section: Section;
   sync: SectionSync;
   onCount: (count: number) => void;
@@ -342,7 +370,13 @@ function SectionDesk({
             />
           </div>
         </div>
-        <Editor key={edition} label={section.title} text={text} onChange={onChange} />
+        <Editor
+          key={edition}
+          label={section.title}
+          text={text}
+          course={course}
+          onChange={onChange}
+        />
         <div>
           <Versions
             workbookId={workbookId}

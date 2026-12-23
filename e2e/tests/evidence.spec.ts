@@ -130,3 +130,36 @@ test('a student changes and removes evidence', async ({ page }) => {
   await page.getByRole('button', { name: 'Take it off', exact: true }).click();
   await expect(page.getByText('Your first photo from the field belongs here.')).toBeVisible();
 });
+
+test('[FR-WBK-007] a photo and a table from the board stand in the text', async ({ page }) => {
+  await openBoard(page);
+  await add(page, { name: 'river.jpg', mimeType: 'image/jpeg', buffer: await photo });
+  await expect(cardOf(page, 'river').locator('img')).toBeVisible();
+  await add(page, csv('quadrats.csv', 'plot,species\nB-01,Papyrus'));
+  await expect(cardOf(page, 'quadrats').getByText('1 row, 2 columns')).toBeVisible();
+  await page.goto('/studio/courses/RES-202');
+  await page.getByRole('button', { name: 'Write: In the field' }).click();
+
+  const editor = page.getByRole('textbox', { name: 'Introduction' });
+  await editor.click();
+  await page.keyboard.type('By the river');
+  for (const title of ['river', 'quadrats']) {
+    await page.getByRole('button', { name: 'Add evidence' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add evidence' });
+    await expect(dialog.getByRole('button', { name: `Add ${title}` })).toBeVisible();
+    await checkPage(page);
+    await dialog.getByRole('button', { name: `Add ${title}` }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await expect(editor.locator('img')).toBeVisible();
+  await expect(editor.getByText('1 row, 2 columns')).toBeVisible();
+  await expect(page.getByText('Saved on this device and online')).toBeVisible();
+  await checkPage(page);
+
+  await page.reload();
+  await expect(editor.getByText('By the river')).toBeVisible();
+  await expect(editor.locator('img')).toBeVisible();
+  await expect(editor.getByText('1 row, 2 columns')).toBeVisible();
+  // A caption is not the student's writing.
+  await expect(page.getByText('3 / ')).toBeVisible();
+});
