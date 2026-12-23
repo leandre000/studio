@@ -163,7 +163,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
 
-**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse. "Tomorrow is fine" comes with the Studio Guide.
+**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse.
 
 **A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
 
@@ -172,3 +172,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Achievements are noticed when the home page is opened.** Once earned they stay, even if the text or the photos are removed later.
 
 **In Calm mode the course's word count and progress stay.** Only the weekly ring, the weeks in a row, the stars, achievements, celebrations and the ring on the writing page go away.
+
+**The Studio Guide knows five things to say.** A change a reviewer asked for, a file that was refused, a deadline within three days, a weekly goal that is at most 250 words away, and an outcome without evidence. It says at most two of them by itself while a tab is open, and never the same one twice. On a phone it only speaks on Home, and in the workbook and in Calm mode not at all.
+
+**"Tomorrow is fine" is kept on the device.** It lasts until midnight there, and Home then shows no next step unless the student asks.

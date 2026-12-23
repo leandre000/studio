@@ -21,6 +21,7 @@ import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
 import { Logo } from './logo.tsx';
 import { PortalSessionContext } from './portal-session.tsx';
+import { StudioGuide } from './studio-guide.tsx';
 import { Waking } from './waking.tsx';
 
 const pagesOf = (session: Session): string[] => {
@@ -150,6 +151,9 @@ function StudentFrame({ portal, session, children }: FrameProps) {
         <YouLink portal={portal} session={session} />
       </nav>
       <main className="min-w-0 flex-1 pb-28 md:pb-0">{children}</main>
+      {path !== portal.home && !session.appearance.calmMode && (
+        <StudioGuide userId={session.user.id} here={here} />
+      )}
       <div className="md:hidden">
         <BottomNav
           current={here}

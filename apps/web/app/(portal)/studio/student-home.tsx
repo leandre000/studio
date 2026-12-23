@@ -1,8 +1,11 @@
 'use client';
 
+import { Button } from '@studio/ui';
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { usePortalSession } from '../../../components/portal-session.tsx';
 import { Waking } from '../../../components/waking.tsx';
+import { isQuiet, snooze, wake } from '../../../lib/guide.ts';
 import { useLoaded } from '../../../lib/hooks.ts';
 import { getDashboard, getEngagement } from '../../../lib/home.ts';
 import { Achievements } from './home/achievements.tsx';
@@ -25,6 +28,8 @@ export function StudentHome() {
   const { data, error } = useLoaded(getDashboard, '');
   const { data: engagement } = useLoaded(getEngagement, '');
   const { calmMode } = session.appearance;
+  const { fullName, id: userId } = session.user;
+  const [rests, setRests] = useState(() => isQuiet(userId));
   if (!data) {
     return (
       <div className="p-5 md:p-8">
@@ -33,13 +38,41 @@ export function StudentHome() {
     );
   }
   const { nextAction, courses, current, readyForPortfolio } = data;
-  const { fullName } = session.user;
   const course = courses.find(({ code }) => code === current?.code);
   if (!current || !course) return <FirstDay fullName={fullName} />;
   return (
     <div className="flex flex-col gap-8 pb-12 md:p-4 md:pl-6">
       <Hero title={`${greeting()}, ${fullName.split(' ', 1)[0] ?? fullName}`}>
-        <NextStep action={nextAction} />
+        {rests && !calmMode ? (
+          <>
+            <h2 className="text-2xl leading-8 font-bold">Rest well</h2>
+            <p>Your work is safe, and it will be here tomorrow.</p>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                wake(userId);
+                setRests(false);
+              }}
+            >
+              Show my next step
+            </Button>
+          </>
+        ) : (
+          <>
+            <NextStep action={nextAction} />
+            {nextAction.kind !== 'all_done' && !calmMode && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  snooze(userId);
+                  setRests(true);
+                }}
+              >
+                Tomorrow is fine
+              </Button>
+            )}
+          </>
+        )}
       </Hero>
       <div className="flex flex-wrap items-start gap-x-7 gap-y-8 px-5 md:px-0">
         <div className="flex min-w-0 flex-[999_1_min(560px,100%)] flex-col gap-12">
