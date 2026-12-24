@@ -41,9 +41,10 @@ const schema = z.object({
       return [name, bytes] as const;
     }),
   ),
-  /** Emails wait in the queue until there is one. */
+  /** Emails wait in the queue until there is one of these. Brevo also needs EMAIL_FROM. */
+  BREVO_API_KEY: optionalText,
   RESEND_API_KEY: optionalText,
-  /** Resend's own test address. It reaches only the owner of the Resend account. */
+  /** Resend's own test address reaches only the owner of the Resend account. */
   EMAIL_FROM: z.string().default('RCIL Learning Studio <onboarding@resend.dev>'),
   /** Who is invited when the API starts and there is no administrator yet. */
   FIRST_ADMIN_EMAIL: optionalText.pipe(z.email().optional()),

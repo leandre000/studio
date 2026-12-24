@@ -17,6 +17,7 @@ import type { Config } from './config.ts';
 import { CoursesController } from './courses/courses.controller.ts';
 import { CoursesService } from './courses/courses.service.ts';
 import { EmailSender } from './email/sender.ts';
+import { emailServiceFrom } from './email/services.ts';
 import { Database } from './database.ts';
 import { FileChecker } from './evidence/checker.ts';
 import { evidenceQueue } from './evidence/evidence-queue.ts';
@@ -127,10 +128,9 @@ export async function createApp({
   const sender = new EmailSender({
     database,
     box,
-    fetcher,
     logger,
-    apiKey: config.RESEND_API_KEY,
-    from: config.EMAIL_FROM,
+    service: emailServiceFrom(config, fetcher),
+    appOrigin: config.APP_ORIGIN,
   });
   const courses = new CoursesService(database);
   const storage = storageFrom(config, fetcher);

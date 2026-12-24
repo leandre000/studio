@@ -14,6 +14,7 @@ interface Sent {
 
 let api: TestApi;
 let sent: Sent[];
+let sentByBrevo: { key: string | null; body: unknown }[];
 /** What the email service answers. */
 let answer: () => Response;
 
@@ -21,6 +22,13 @@ const start = async (env: NodeJS.ProcessEnv) => {
   api = await startTestApi({
     env: { RESEND_API_KEY: 're_test', ...env },
     fetcher: (url, init) => {
+      if (url === 'https://api.brevo.com/v3/smtp/email') {
+        sentByBrevo.push({
+          key: new Headers(init?.headers).get('api-key'),
+          body: JSON.parse(init?.body as string) as unknown,
+        });
+        return Promise.resolve(answer());
+      }
       expect(url).toBe('https://api.resend.com/emails');
       const headers = new Headers(init?.headers);
       sent.push({
@@ -63,6 +71,7 @@ const invite = (email: string, fullName = 'Aline Uwase') =>
 
 beforeEach(() => {
   sent = [];
+  sentByBrevo = [];
   answer = () => Response.json({ id: 'sent' });
 });
 afterEach(() => api.close());
@@ -85,6 +94,54 @@ describe('[FR-NTF-001] sending email', () => {
     expect(email?.text).toMatch(/http:\/\/localhost:3000\/invitation#[\w-]{43}/);
     expect(email?.html).toMatch(/href="http:\/\/localhost:3000\/invitation#[\w-]{43}"/);
     expect(email?.html).toContain('Aline &lt;b&gt;Uwase');
+    expect(email?.html).toContain('src="http://localhost:3000/logo-email.png" alt="RCIL"');
+  });
+
+  const BREVO = {
+    BREVO_API_KEY: 'brevo_test',
+    EMAIL_FROM: 'RCIL Learning Studio <studio@example.test>',
+  };
+
+  it('sends through Brevo once there is an address to send from', async () => {
+    await start(BREVO);
+    await invite('new@example.test');
+    await vi.waitFor(async () => {
+      expect(await outbox()).toMatchObject([{ status: 'sent', attempts: 1, payload_enc: null }]);
+    });
+    expect(sent).toEqual([]);
+    expect(sentByBrevo).toMatchObject([
+      {
+        key: 'brevo_test',
+        body: {
+          sender: { name: 'RCIL Learning Studio', email: 'studio@example.test' },
+          to: [{ email: 'new@example.test' }],
+          subject: 'You are invited to the RCIL Learning Studio',
+          headers: { IdempotencyKey: (await outbox())[0]?.id },
+        },
+      },
+    ]);
+  });
+
+  it('takes an email that Brevo already has as sent, and keeps other problems', async () => {
+    await start(BREVO);
+    answer = () => Response.json({ code: 'duplicate_request', message: 'x' }, { status: 400 });
+    await invite('new@example.test');
+    await vi.waitFor(async () => {
+      expect(await outbox()).toMatchObject([{ status: 'sent' }]);
+    });
+    answer = () => Response.json({ code: 'unauthorized', message: 'x' }, { status: 401 });
+    await invite('second@example.test');
+    await vi.waitFor(async () => {
+      expect((await outbox())[1]).toMatchObject({ last_error: '401 unauthorized' });
+    });
+  });
+
+  it('stays with Resend while Brevo has no address to send from', async () => {
+    await start({ BREVO_API_KEY: 'brevo_test' });
+    await invite('new@example.test');
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
   });
 
   it('sends nothing to the made-up people of the test site', async () => {

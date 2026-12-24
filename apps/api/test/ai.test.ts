@@ -147,8 +147,12 @@ describe('the gates in front of a future provider', () => {
 });
 
 describe('calls to other hosts', () => {
-  it('allows only the leaked password check and the email service', () => {
-    expect([...ALLOWED_HOSTS]).toEqual(['api.pwnedpasswords.com', 'api.resend.com']);
+  it('allows only the leaked password check and the email services', () => {
+    expect([...ALLOWED_HOSTS]).toEqual([
+      'api.pwnedpasswords.com',
+      'api.brevo.com',
+      'api.resend.com',
+    ]);
   });
 
   it.each([

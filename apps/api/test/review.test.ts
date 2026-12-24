@@ -551,7 +551,9 @@ describe('the clock', () => {
       )
     ).rows.map(({ id, user_id, payload_enc }) => ({
       to: PEOPLE.find((role) => userIdFor(role) === user_id),
-      text: writeEmail(template, 'X', JSON.parse(box.open(payload_enc, id)) as never).text,
+      text: writeEmail(template, 'X', JSON.parse(box.open(payload_enc, id)) as never, {
+        appOrigin: APP_ORIGIN,
+      }).text,
     }));
   /** A second piece of evidence that waits. */
   const addAnother = async () => {
