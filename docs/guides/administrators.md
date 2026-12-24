@@ -11,6 +11,7 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 ## People
 
 - **People, Invite one person:** give an address, a role and, for a student, a cohort and a course. The invitation works for 48 hours. Send it again from the same page.
+- **No email arrived?** Choose **Manage** beside the name, or the whole cohort, and hand over the link, a code to scan or a printed sheet. The same for a new password. Give it only to that person: whoever opens it first gets in.
 - **Many at once:** upload a list. If one line is wrong, nobody is invited, and the page says which line.
 - **Roles:** a _student_ learns. A _reviewer_ answers students of their cohorts. A _course lead_ also gives out reviews, writes courses and approves papers. An _administrator_ sees everything. A _funder_ sees totals and published work only.
 - **Cohorts:** make one, choose its staff and add its students. Staff see only the cohorts they belong to.
@@ -18,6 +19,8 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 - **Somebody lost their phone:** make sure that it is really them, for example by calling them. Then reset their two-step sign-in.
 
 ## Every day
+
+- **Find** a student or a page from anywhere with **Ctrl K**, or the magnifying glass on a phone.
 
 - **Overview** shows how students are doing and why somebody needs a conversation. It is a reason to talk to them, not a grade.
 - **Queue** holds the work that waits for an answer, the most urgent first.
@@ -44,7 +47,8 @@ After a backup is restored, everybody who was erased since has to be erased agai
 
 | When        | What                                                                                   |
 | ----------- | -------------------------------------------------------------------------------------- |
-| Every week  | GitHub, Actions: did "Nightly backup" succeed every night?                             |
+| By itself   | GitHub sends an email when a site does not answer, a backup fails or a limit is near   |
+| Every week  | Vercel: how much of the free plan is used (`docs/vendor-limits.md`)                    |
 | Every month | Restore one backup into an empty database, with `docs/runbooks/restore-from-backup.md` |
 | Every month | Compare what is used with `docs/vendor-limits.md`                                      |
 | Every term  | People: turn off accounts of staff who left, and look at who is an administrator       |

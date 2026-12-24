@@ -4,11 +4,11 @@ The studio is where you write your research, collect evidence from the field, an
 
 ## Start
 
-1. Open the link in your invitation email. It works for 48 hours. If it has run out, ask whoever invited you for a new one.
+1. Open the link in your invitation, or scan the code on the sheet you were given. It works for 48 hours. If it has run out, ask whoever invited you for a new one.
 2. Choose a password of 12 characters or more. A short sentence is easy to remember and hard to guess.
-3. Read how your work is kept, and accept it.
+3. Read how your work is kept and where, and accept it. The [policies](../policies.md) are five short texts.
 
-On a phone, use your browser's menu to put the studio on your home screen. It then opens like an app.
+**Put the studio on your phone or computer:** open **You**, **The studio as an app**. It then has its own icon and opens like an app.
 
 ## Write
 
@@ -20,7 +20,7 @@ On a phone, use your browser's menu to put the studio on your home screen. It th
 
 ## Collect evidence
 
-1. Open **Evidence** and add a photo, a table, a PDF, slides or a text file, up to 25 MB.
+1. Open **Evidence** and add a photo, also from an iPhone, or a table as a CSV file, up to 25 MB. Is it something else, such as a PDF? Take a photo of the page, or write it in your text.
 2. Say which outcome it is evidence for. That is what staff verify.
 3. When it is ready, send it for review.
 
@@ -48,7 +48,7 @@ If your course lead has opened **Pulse**, you can turn it on under **You**. Your
 
 ## Make it comfortable
 
-Tap **You** for a light or dark look, less movement, a Calm mode without stars and goals, soft sounds or vibration, and a Data-saver that loads photos only when you tap them.
+Choose Blue, Dark, White or System with the theme button on every page. Tap **You** for less movement, a Calm mode without stars and goals, soft sounds or vibration, and a Data-saver that loads photos only when you tap them.
 
 ## When something is wrong
 
