@@ -9,7 +9,8 @@ import { Trend } from 'k6/metrics';
 import { call, FEW_FAIL, filled } from './calls.js';
 
 const { reviewers, session, exercise } = filled;
-const students = filled.students.slice(0, 60);
+// STUDENTS=30 for a smaller class.
+const students = filled.students.slice(0, Number(__ENV.STUDENTS ?? 60));
 const [host] = reviewers;
 const [shown] = students;
 const duration = __ENV.DURATION ?? '60s';

@@ -1,0 +1,18 @@
+# The API on a server at Render that does not sleep. Not in use: docs/performance.md says why.
+# To use it, make a Blueprint in Render from this file, type in the values that it asks for (the
+# same as on Vercel), and set API_ORIGIN of the website to the new address. It costs money.
+services:
+  - type: web
+    name: rcil-studio-api
+    runtime: docker
+    dockerfilePath: docker/Dockerfile
+    dockerContext: .
+    dockerCommand: node dist/main.js
+    region: frankfurt
+    plan: starter
+    branch: main
+    # A person or a workflow starts each deployment, after the checks and the migrations.
+    autoDeployTrigger: 'off'
+    healthCheckPath: /healthz
+    envVars:
+      - { key: PORT, value: '4000' }
