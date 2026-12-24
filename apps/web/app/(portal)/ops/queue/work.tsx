@@ -7,6 +7,7 @@ import { useReadAbout } from '../../../../components/news.tsx';
 import { captionOf, downloadEvidence } from '../../../../lib/evidence.ts';
 import { useAction } from '../../../../lib/hooks.ts';
 import { firstNameOf, momentInKigali, type Review } from '../../../../lib/review.ts';
+import { useQueueSource } from './source.ts';
 
 function DownloadVersion({ id, versionNo }: { id: string; versionNo: number }) {
   const { pending, error, run } = useAction(() => downloadEvidence(id, versionNo));
@@ -27,7 +28,8 @@ function DownloadVersion({ id, versionNo }: { id: string; versionNo: number }) {
 /** What the student sent, and what was said about it. */
 export function Work({ review }: { review: Review }) {
   const { artifact, student, note, versionNo, submittedAt, status, messages } = review;
-  useReadAbout({ artifactId: artifact.id });
+  const { practice } = useQueueSource();
+  useReadAbout({ artifactId: artifact.id }, !practice);
   const older = artifact.versions.filter(
     (version) => version.state === 'ready' && version.versionNo < versionNo,
   );
@@ -52,12 +54,18 @@ export function Work({ review }: { review: Review }) {
       <p className="s-small s-muted">
         {artifact.current.fileName}. {captionOf(artifact)}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <DownloadVersion id={artifact.id} versionNo={versionNo} />
-        {older.map((version) => (
-          <DownloadVersion key={version.versionNo} id={artifact.id} versionNo={version.versionNo} />
-        ))}
-      </div>
+      {!practice && (
+        <div className="flex flex-wrap items-center gap-3">
+          <DownloadVersion id={artifact.id} versionNo={versionNo} />
+          {older.map((version) => (
+            <DownloadVersion
+              key={version.versionNo}
+              id={artifact.id}
+              versionNo={version.versionNo}
+            />
+          ))}
+        </div>
+      )}
       {artifact.description && (
         <div className="s-card s-card--flat p-5">
           <h3 className="font-bold">About this evidence</h3>

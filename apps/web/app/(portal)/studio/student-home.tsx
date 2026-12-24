@@ -18,6 +18,7 @@ import { OutcomePath } from './home/outcome-path.tsx';
 import { Deadlines, LiveLink, ReadyForPortfolio, Stars } from './home/side.tsx';
 import { CourseWords, WritingWeek } from './home/writing-week.tsx';
 
+const PulseCard = dynamic(async () => (await import('./home/pulse-card.tsx')).PulseCard);
 const Celebration = dynamic(async () => (await import('./home/celebration.tsx')).Celebration);
 
 /** "Good morning" and "good afternoon", by the reader's own clock. */
@@ -90,6 +91,7 @@ export function StudentHome() {
           )}
           <Deadlines deadlines={current.deadlines} />
           <LiveLink />
+          {!calmMode && <PulseCard />}
           <ReadyForPortfolio artifacts={readyForPortfolio} />
         </div>
       </div>

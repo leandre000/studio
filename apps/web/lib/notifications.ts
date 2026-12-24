@@ -22,10 +22,11 @@ export const getNotifications = () =>
 export const countUnread = async (): Promise<number> =>
   (await callApi<{ unread: number }>('GET', '/notifications/unread')).unread;
 
-/** One piece of evidence, or one section of a workbook. */
+/** One piece of evidence, one section of a workbook, or one paper. */
 export interface Work {
   artifactId?: string | undefined;
   sectionId?: string | undefined;
+  paperId?: string | undefined;
 }
 
 /** Without `work`, everything. */

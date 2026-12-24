@@ -10,6 +10,15 @@
 [data-effects='reduced'] :is(.s-btn, .s-card--lifted):hover {
   transform: none;
 }
+/* What lies behind it is not blurred now, so nothing shines through (FR-ENG-010). */
+[data-effects='reduced'] .s-nav {
+  background: var(--surface);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .s-nav {
+    background: var(--surface);
+  }
+}
 /* The bounce becomes a short colour fade (TDB 3.13, rule 5). */
 [data-effects='reduced'] .s-nav__item {
   transition-duration: var(--dur-fast) !important;
@@ -27,5 +36,27 @@
   }
   .s-nav .s-nav__item {
     transition-duration: var(--dur-fast) !important;
+  }
+}
+
+/* With colours of the person's own, backgrounds go. What only they showed is drawn again. */
+@media (forced-colors: active) {
+  .s-bar {
+    border: 1px solid CanvasText;
+  }
+  .s-bar__fill,
+  .s-switch[data-state] .s-switch__thumb {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .s-bar__fill {
+    box-shadow: none;
+  }
+  .s-switch[data-state='checked'] .s-switch__track,
+  .s-checkbox[data-state='checked'] .s-checkbox__box,
+  .s-tabs__tab[data-state='active'],
+  .s-nav__item[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

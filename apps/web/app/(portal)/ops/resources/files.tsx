@@ -7,19 +7,17 @@ import { useState } from 'react';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { OpenResource } from '../../../../components/teaching-file.tsx';
 import { Waking } from '../../../../components/waking.tsx';
-import { ApiError } from '../../../../lib/api.ts';
-import { REJECTED } from '../../../../lib/evidence.ts';
-import type { Slot } from '../../../../lib/files.ts';
 import { useAction, useWatched } from '../../../../lib/hooks.ts';
 import {
   aboutFile,
   getResources,
   placeOf,
   removeResource,
-  sendResource,
+  stateOf,
   type Resource,
   type Resources,
 } from '../../../../lib/resources.ts';
+import { useSending } from './use-sending.ts';
 
 const AddDialog = dynamic(async () => (await import('./add-dialog.tsx')).AddDialog);
 
@@ -60,15 +58,6 @@ function RemoveDialog({
   );
 }
 
-/** What a member of staff needs to know about a file that students cannot see yet. */
-function stateOf({ state, rejectedReason }: Resource, percent: number | undefined): string {
-  if (percent !== undefined) return `Sending, ${percent}%`;
-  if (state === 'ready') return 'Students can open it';
-  if (state === 'checking') return 'Being checked';
-  if (rejectedReason) return REJECTED[rejectedReason];
-  return 'The upload did not finish. Remove it, and add it again.';
-}
-
 function FileRow({
   file,
   percent,
@@ -84,7 +73,7 @@ function FileRow({
         <span className="font-bold break-words">{file.title}</span>
         <span className="s-small s-muted">{aboutFile(file)}</span>
       </span>
-      <span className="s-small flex-[1_1_180px]">{stateOf(file, percent)}</span>
+      <span className="s-small flex-[1_1_180px]">{stateOf(file, percent, 'Students')}</span>
       <span className="flex flex-wrap gap-2">
         {file.state === 'ready' && <OpenResource resource={file} about={placeOf(file)} />}
         {file.canRemove && percent === undefined && (
@@ -102,26 +91,8 @@ export function TeachingFiles() {
   const toast = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [removing, setRemoving] = useState<Resource>();
-  /** How much of each file has been sent, in percent. */
-  const [sending, setSending] = useState<ReadonlyMap<string, number>>(new Map());
+  const { sending, send } = useSending(reload);
   if (!data) return <Waking error={error} />;
-
-  const send = async (slot: Slot, file: File) => {
-    const show = (sent: number) => {
-      setSending((all) => new Map(all).set(slot.id, Math.round((sent / file.size) * 100)));
-    };
-    show(0);
-    reload();
-    try {
-      await sendResource(slot, file, show);
-    } catch (problem) {
-      if (!(problem instanceof ApiError)) throw problem;
-      toast({ kind: 'problem', title: `${file.name} was not sent`, detail: problem.message });
-    } finally {
-      setSending((all) => new Map([...all].filter(([id]) => id !== slot.id)));
-      reload();
-    }
-  };
 
   const byModule = Map.groupBy(data.resources, ({ moduleId }) => moduleId);
 

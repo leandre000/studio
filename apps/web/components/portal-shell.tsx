@@ -10,6 +10,7 @@ import { showAppearance } from '../lib/appearance.ts';
 import { keepOnDevice, prepareForOffline } from '../lib/offline.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
+  IN_PHONE_BAR,
   isPortalPage,
   isFullScreen,
   newsOf,
@@ -63,6 +64,22 @@ export function PortalShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (appearance) showAppearance(appearance);
   }, [appearance]);
+  const { sound = false, haptics = false } = appearance ?? {};
+  useEffect(() => {
+    // Most people have neither, and then nothing is loaded.
+    if (!sound && !haptics) return;
+    let stop: (() => void) | undefined;
+    let isOver = false;
+    import('../lib/feedback.ts')
+      .then(({ giveFeedback }) => {
+        if (!isOver) stop = giveFeedback({ sound, haptics });
+      })
+      .catch(() => undefined);
+    return () => {
+      isOver = true;
+      stop?.();
+    };
+  }, [sound, haptics]);
   const context = useMemo(() => session && { session, update }, [session, update]);
 
   if (!context) {
@@ -78,6 +95,9 @@ export function PortalShell({ children }: { children: ReactNode }) {
     <PortalSessionContext value={context}>
       <ToastProvider>
         <NewsProvider href={newsOf(portal)}>
+          <a href={`#${PAGE_ID}`} className="s-btn s-btn--primary skip-link">
+            Skip to the page
+          </a>
           <Frame portal={portal} session={context.session}>
             {children}
           </Frame>
@@ -86,6 +106,10 @@ export function PortalShell({ children }: { children: ReactNode }) {
     </PortalSessionContext>
   );
 }
+
+/** Where the link for people who use a keyboard leads, past the menu (WCAG 2.4.1). */
+const PAGE_ID = 'page';
+const PAGE = { id: PAGE_ID, tabIndex: -1 } as const;
 
 const PREPARE_AFTER_MS = 5000;
 const LIVE_AFTER_MS = 2500;
@@ -164,17 +188,18 @@ function StudentFrame({ portal, session, children }: FrameProps) {
       clearTimeout(later);
     };
   }, []);
-  if (isFullScreen(path)) return <main className="min-h-dvh">{children}</main>;
-  const onPhone = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
-  const items = portal.groups
-    .flatMap((group) => group.sections)
-    .filter((section) => onPhone.includes(section.href))
-    .map(({ href, label, icon: Icon }) => ({
-      href,
-      label,
-      icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
-      raised: href === '/studio/workbook',
-    }));
+  if (isFullScreen(path))
+    return (
+      <main {...PAGE} className="min-h-dvh">
+        {children}
+      </main>
+    );
+  const items = IN_PHONE_BAR.map(({ href, label, icon: Icon }) => ({
+    href,
+    label,
+    icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
+    raised: href === '/studio/workbook',
+  }));
   return (
     <div className="bg-night flex min-h-dvh">
       <nav
@@ -190,7 +215,9 @@ function StudentFrame({ portal, session, children }: FrameProps) {
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
-      <main className="min-w-0 flex-1 pb-28 md:pb-0">{children}</main>
+      <main {...PAGE} className="min-w-0 flex-1 pb-28 md:pb-0">
+        {children}
+      </main>
       {path !== portal.home && !session.appearance.calmMode && (
         <StudioGuide userId={session.user.id} here={here} />
       )}
@@ -231,7 +258,9 @@ function StaffFrame({ portal, session, children }: FrameProps) {
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
-      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <main {...PAGE} className="flex min-w-0 flex-1 flex-col">
+        {children}
+      </main>
     </div>
   );
 }

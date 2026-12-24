@@ -9,9 +9,16 @@ type Moments = Engagement['moments'];
 
 const FIRST_WORDS = 500;
 const PHOTOS = 10;
+const ROUNDS = 5;
 
 const factsOf = async (trx: Transaction<DB>, userId: string) => {
-  const { rows } = await sql<{ words: number; photos: number; tables: number }>`
+  const { rows } = await sql<{
+    words: number;
+    photos: number;
+    tables: number;
+    published: boolean;
+    rounds: number;
+  }>`
     SELECT
       (SELECT coalesce(sum(s.word_count), 0)::int FROM workbook_sections s
          JOIN workbooks w ON w.id = s.workbook_id JOIN enrollments e ON e.id = w.enrollment_id
@@ -19,10 +26,16 @@ const factsOf = async (trx: Transaction<DB>, userId: string) => {
       count(*) FILTER (WHERE v.version_no = a.current_version
         AND v.file_type IN (${sql.join(PICTURE_TYPES)}))::int AS photos,
       count(*) FILTER (WHERE v.version_no = a.verified_version AND v.file_type = 'csv')::int
-        AS tables
+        AS tables,
+      EXISTS (SELECT 1 FROM publications
+               WHERE author_id = ${userId} AND published_at IS NOT NULL) AS published,
+      -- A request to change something, and a newer version that answered it.
+      (SELECT count(*)::int FROM review_items i JOIN artifacts b ON b.id = i.artifact_id
+        WHERE b.owner_id = ${userId} AND i.decision = 'revision_requested'
+          AND b.verified_version > i.version_no) AS rounds
     FROM artifacts a JOIN artifact_versions v ON v.artifact_id = a.id AND v.state = 'ready'
     WHERE a.owner_id = ${userId} AND a.deleted_at IS NULL`.execute(trx);
-  return rows[0] ?? { words: 0, photos: 0, tables: 0 };
+  return rows[0] ?? { words: 0, photos: 0, tables: 0, published: false, rounds: 0 };
 };
 
 /** Keeps what has been earned since the last look (FR-ENG-002), and returns all there are. */
@@ -31,16 +44,15 @@ export async function earnAchievements(
   userId: string,
   outcomes: OutcomeRow[],
 ): Promise<Earned> {
-  const { words, photos, tables } = await factsOf(trx, userId);
+  const { words, photos, tables, published, rounds } = await factsOf(trx, userId);
   const courses = [...Map.groupBy(outcomes, ({ course }) => course).values()];
   const isEarned: Record<Achievement, boolean> = {
     first_500_words: words >= FIRST_WORDS,
     first_verified_outcome: outcomes.some(isVerified),
     field_photographer: photos >= PHOTOS,
     data_wrangler: tables > 0,
-    // These two come with reviews and with publishing.
-    revision_champion: false,
-    first_publication: false,
+    revision_champion: rounds >= ROUNDS,
+    first_publication: published,
     course_complete: courses.some(isComplete),
   };
   const earned = ACHIEVEMENTS.filter((code) => isEarned[code]);

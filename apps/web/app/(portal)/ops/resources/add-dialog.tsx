@@ -11,11 +11,55 @@ import { KIND_NAMES, startResource } from '../../../../lib/resources.ts';
 const FIRST_COURSE = 'RES 101';
 const kinds = RESOURCE_KINDS.map((value) => ({ value, label: KIND_NAMES[value] }));
 
+function ModuleChoice({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | undefined;
+  onChange: (moduleId: string) => void;
+}) {
+  const [courseCode, setCourseCode] = useState<string>(FIRST_COURSE);
+  const { data: pathway } = useLoaded(getPathway, '');
+  const { data: course } = useLoaded(getCourse, courseCode);
+  return (
+    <>
+      <Select
+        label="Course"
+        value={courseCode}
+        options={(pathway?.courses ?? []).map(({ code, title: name }) => ({
+          value: code,
+          label: `${code}, ${name}`,
+        }))}
+        onValueChange={(code) => {
+          setCourseCode(code);
+          onChange('');
+        }}
+      />
+      <Select
+        label="Module"
+        value={value}
+        error={error}
+        {...(course?.modules.length === 0 && { disabledReason: 'This course has no modules yet' })}
+        options={(course?.modules ?? []).map(({ id, position, title: name }) => ({
+          value: id,
+          label: `${position}. ${name}`,
+        }))}
+        onValueChange={onChange}
+      />
+    </>
+  );
+}
+
 export function AddDialog({
+  trackId,
   maxMegabytes,
   onStarted,
   onClose,
 }: {
+  /** For the lessons of this track, and not for a module. */
+  trackId?: string;
   maxMegabytes: number;
   onStarted: (slot: Slot, file: File) => void;
   onClose: () => void;
@@ -25,24 +69,32 @@ export function AddDialog({
   const [problem, setProblem] = useState<string>();
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<ResourceKind>('slides');
-  const [courseCode, setCourseCode] = useState<string>(FIRST_COURSE);
   const [moduleId, setModuleId] = useState('');
-  const { data: pathway } = useLoaded(getPathway, '');
-  const { data: course } = useLoaded(getCourse, courseCode);
   const { pending, error, run } = useAction(async () => {
     if (!file) {
       setProblem('Choose a file first.');
       return;
     }
-    onStarted(await startResource(file, { title, kind, moduleId }), file);
+    onStarted(
+      await startResource(file, {
+        title,
+        kind,
+        place: trackId === undefined ? { moduleId } : { trackId },
+      }),
+      file,
+    );
   });
 
   return (
     <Dialog
       open
       onOpenChange={onClose}
-      title="Add a teaching file"
-      description="Students who have joined the course can read it. They cannot change it."
+      title={trackId === undefined ? 'Add a teaching file' : 'Add a file to this lesson'}
+      description={
+        trackId === undefined
+          ? 'Students who have joined the course can read it. They cannot change it.'
+          : 'Staff can read it. Students never see it.'
+      }
       actions={
         <>
           <Button variant="primary" loading={pending} loadingLabel="Starting..." onClick={run}>
@@ -65,7 +117,7 @@ export function AddDialog({
           ref={picker}
           type="file"
           hidden
-          aria-label="The teaching file"
+          aria-label="The file"
           onChange={({ target }) => {
             const [chosen] = target.files ?? [];
             target.value = '';
@@ -97,29 +149,9 @@ export function AddDialog({
           setKind(RESOURCE_KINDS.find((known) => known === value) ?? 'other');
         }}
       />
-      <Select
-        label="Course"
-        value={courseCode}
-        options={(pathway?.courses ?? []).map(({ code, title: name }) => ({
-          value: code,
-          label: `${code}, ${name}`,
-        }))}
-        onValueChange={(code) => {
-          setCourseCode(code);
-          setModuleId('');
-        }}
-      />
-      <Select
-        label="Module"
-        value={moduleId}
-        error={error?.field('moduleId')}
-        {...(course?.modules.length === 0 && { disabledReason: 'This course has no modules yet' })}
-        options={(course?.modules ?? []).map(({ id, position, title: name }) => ({
-          value: id,
-          label: `${position}. ${name}`,
-        }))}
-        onValueChange={setModuleId}
-      />
+      {trackId === undefined && (
+        <ModuleChoice value={moduleId} error={error?.field('moduleId')} onChange={setModuleId} />
+      )}
       <FormError>{error?.summary}</FormError>
     </Dialog>
   );

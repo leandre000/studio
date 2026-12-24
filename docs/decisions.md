@@ -167,11 +167,9 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Taking text out takes it off the weekly ring.** The ring shows what is there at the end of the week, so pasting and deleting does not fill it.
 
-**Some of the approved home screen is not there yet.** Reviewers' comments come with feedback in Phase 2, and so does Pulse.
-
 **A celebration shows on the home page, once for everything new.** The biggest thing is the title and the rest is a short list, so a student who was away does not click through ten screens. In Calm mode it waits, and shows if Calm mode is turned off again.
 
-**Two achievements cannot be earned yet.** Revision Champion needs the reviews of Phase 2, and First Publication the publishing of Phase 4. They are shown as goals, with how to earn them.
+**One achievement cannot be earned yet.** Revision Champion is shown as a goal, with how to earn it, but nothing counts for it so far.
 
 **Achievements are noticed when the home page is opened.** Once earned they stay, even if the text or the photos are removed later.
 
@@ -271,7 +269,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Not tried in a real classroom yet.** Before the first real session, test the connection of the place where it is held (OI-09). Sessions for staff only come with the Learning Space.
 
-**The load tests are in `e2e/load`, and run on one computer.** `pnpm --filter @studio/e2e load classroom.js` needs k6. On 23 December 2026, on the computer it was built on: with 60 students writing and one on the class screen, new words were there after 0.74 seconds for 95 of 100 looks. With 2,000 reviews waiting and 15 reviewers, the queue answered 95 of 100 times within 0.25 seconds. That says that the program is fast enough, not that the free plans of Vercel and Neon are. The same tests have to run on the test site before the pilot, for 30 minutes.
+**The load tests are in `e2e/load`, and run on one computer.** `pnpm --filter @studio/e2e load classroom.js` needs k6. On 23 December 2026, on the computer it was built on: with 60 students writing and one on the class screen, new words were there after 0.74 seconds for 95 of 100 looks. With 2,000 reviews waiting and 15 reviewers, the queue answered 95 of 100 times within 0.25 seconds. That says that the program is fast enough, not that the free plans of Vercel and Neon are. The same tests have to run on production's own configuration before the pilot. All results are in `docs/performance.md`.
 
 **A course lead changes the courses that students of their cohorts take.** The documents say "own" courses without saying what makes a course somebody's own. Administrators change every course. **Provisional**, awaiting the course leads.
 
@@ -296,3 +294,53 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **The starter tracks belong to nobody.** They are examples on the test site (OI-08), and only administrators change them. Everybody else who writes lessons changes their own.
 
 **Looking at who finished the mandatory lessons is written in the audit log.** The list says nothing about optional lessons or answers. To students and funders, nothing of the Learning Space exists: the answer is "not found", and not "you may not".
+
+**The practice queue lives in the browser.** The documents plan a cohort of made-up students in the database. The practice queue is the real queue with four made-up pieces of work instead, and it never asks or tells the API anything. So nothing of it can reach a real queue, analytics or an export (FR-SLS-006). It is gone when the page closes. After each decision it says what we would have done, and why.
+
+**An answer is judged when somebody presses "Check my answer".** On the approved screen it happens on choosing one. With a keyboard, that would send every answer on the way to the one that is meant.
+
+**A certificate for staff is made when they ask for it, and nothing is kept.** It says which lessons somebody finished and when, and no answers. Nobody else can get it or hears about it (FR-SLS-008). It says that it is not an accredited qualification, because nobody has decided that it is.
+
+**A live session for staff has no class.** Any member of staff can plan one, and all staff can join (FR-SLS-009). Its files come from the published lessons for staff. Staff have no workbook, so they work on an exercise on paper or together and press "I am done". There is no writing to share, so nobody can be shown on the class screen. The host sees who is there, and the page says so before they press.
+
+**Every screen needs a code of its own.** A session can have several (FR-LIV-011), and they all show the same. Different contents on different screens are not built.
+
+**Sounds and vibration are two switches in the settings.** Both are off (FR-ENG-008). The sounds are made in the browser, so there are no files. iPhones and iPads cannot vibrate from a website, and the switch says so there.
+
+**A paper is a copy of the work on the day it was sent in.** Changes in the workbook after that do not reach it, so what staff approved is what people read. It is kept in the database as cleaned text, and not as an HTML file in the file storage as in TDB 4.2, so that one rule decides who can read it.
+
+**A paper that needs a change comes back.** The documents name the statuses but no way back. Staff write what has to change, and the student puts the paper together again. The new one takes the place of the old one.
+
+**The link of a paper or a portfolio can be copied again.** _Provisional, C4._ TDB 5.3 keeps only a hash, so a link could be seen once. Students lose links, and a new one breaks those already sent. So the link is also kept encrypted, with the same key as the codes for two-step sign-in, and only its owner gets it.
+
+**"Only me" stops the sharing, and the approval stays.** Choosing it for a published paper breaks its link at once. Publishing again makes a new link.
+
+**The funders of RCIL can read papers for "everyone who sees my portfolio".** The approved screen does not say so to the student, so ours does, before they choose.
+
+**The PDF is made with pdfkit.** The documents name React PDF, which cannot make a tagged PDF, and a screen reader needs the tags (NFR-ACC-001).
+
+**A copy without a name waits for an administrator.** _Provisional, C5._ When the author is erased, the paper leaves the internet at once. The name goes, and so do the pictures, but the text can still say who wrote it. So somebody reads it before it is public again.
+
+**Reports are made at once.** _Provisional, C12._ They hold a handful of totals, so the table of waiting exports in TDB 4.2 is not needed. An administrator decides which funder sees which report, and can take it back.
+
+**Course leads write down when RCIL uses a paper.** They name the research brief or the community initiative (FR-ANL-007). Only an approved paper can have such a record. Its author sees it. Funders see the number of papers used, once there is one, in place of "findings used in RCIL field projects" on the approved screen. If the paper goes, so does the record.
+
+**On a phone, Feedback and Portfolio are under "You".** The round bar at the bottom has room for five.
+
+**The browser tests run once for the same files.** A change is tested in its pull request. When exactly those files are merged, the browser tests are not repeated, because GitHub's free minutes are few. Everything else runs again. If something else was merged in between, all of it runs.
+
+**ZAP and the load tests are started by hand.** The documents want ZAP on every merge. It takes about 10 minutes of GitHub's free ones each time, and Vercel does not allow scans of the site. So `pnpm --filter @studio/e2e scan` runs it against a local copy. Do it before every release.
+
+**There is one image for the API and one for the website, from one file.** `docker/Dockerfile`. NFR-MNT-003 says "a single containerised build". They start apart, so that each can have the size it needs.
+
+**Nothing is deleted after a period yet.** _Awaiting OI-03._ The periods in SRS 6.2 are not approved, and the shortest is counted in years. The job that deletes has to be there before the pilot ends.
+
+**Made-up people come only with `TEST_DATA_ONLY`.** The script that prepares a database adds the demo content and its people only then, so production starts empty.
+
+**The self-assessments of security and accessibility were written by who wrote the code.** They say so. Both need a person from outside.
+
+**Pulse names the outcome, and not the evidence.** The approved screen shows a photo, the title of the evidence and what the reviewer wrote. The title and the note can name people or places, so the class sees the first name, the course and the outcome. It shows what was verified after the student said yes, for 30 days.
+
+**Whoever wants to see Pulse shares as well.** There is one switch for both. The course lead opens it for the cohort first, on the page Students. How many cheered is shown only to the one they cheered on, so that nobody compares (no leaderboards, FR-ENG-005).
+
+**"Revision Champion" counts requests for a change whose newer version was verified.** Five of them earn it.

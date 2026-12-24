@@ -30,10 +30,10 @@ const view = z.strictObject({
   /** The one that is open, or else the last one. */
   exercise: exerciseFacts
     .extend({
-      /** Your answer is this section of your workbook. Null until you start. */
-      answer: z
-        .strictObject({ workbookId: z.uuid(), sectionId: z.uuid(), done: z.boolean() })
-        .nullable(),
+      /** You said that you are done. */
+      done: z.boolean(),
+      /** Your answer is this section of your workbook. Null until you start, and for staff. */
+      answer: z.strictObject({ workbookId: z.uuid(), sectionId: z.uuid() }).nullable(),
     })
     .nullable(),
 });
@@ -170,10 +170,10 @@ export class LiveController {
     method: 'PUT',
     path: '/api/v1/live/exercises/:id/done',
     summary: 'Say that you are done with an exercise, or that you go on',
-    access: 'workbook.edit',
+    access: 'live.join',
     params: byId,
     body: done,
-    errors: ['FEATURE_DISABLED', 'NOT_FOUND'],
+    errors: [...LIVE],
   })
   async done(@Req() request: Request): Promise<void> {
     const { id } = inputOf(request, 'params', byId);

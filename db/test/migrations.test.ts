@@ -34,20 +34,27 @@ async function describeSchema(): Promise<string[]> {
   return rows.map((row) => row.line);
 }
 
-it('[NFR-MNT-002] migrates up, down and up again to the same schema', async () => {
-  const applied = await migrate(db.migratorUrl, 'up');
-  expect(applied.length).toBeGreaterThan(0);
-  const first = await describeSchema();
+/** Every migration runs three times, and there are more of them with every version. */
+const MIGRATING_MS = 30_000;
 
-  await migrate(db.migratorUrl, 'down', applied.length);
-  const { rows } = await db.admin.query(
-    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`,
-  );
-  expect(rows).toEqual([]);
+it(
+  '[NFR-MNT-002] migrates up, down and up again to the same schema',
+  async () => {
+    const applied = await migrate(db.migratorUrl, 'up');
+    expect(applied.length).toBeGreaterThan(0);
+    const first = await describeSchema();
 
-  await migrate(db.migratorUrl, 'up');
-  expect(await describeSchema()).toEqual(first);
-});
+    await migrate(db.migratorUrl, 'down', applied.length);
+    const { rows } = await db.admin.query(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`,
+    );
+    expect(rows).toEqual([]);
+
+    await migrate(db.migratorUrl, 'up');
+    expect(await describeSchema()).toEqual(first);
+  },
+  MIGRATING_MS,
+);
 
 it('seeds the six courses, and seeding again keeps changed settings', async () => {
   await runSeed(db.migratorUrl, 'reference');

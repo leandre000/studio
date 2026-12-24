@@ -94,7 +94,7 @@ test('[FR-AUTH-004] a forgotten password is replaced from an emailed link', asyn
   await expectStudentHome(page, person);
 });
 
-test('says so when the studio cannot be reached', async ({ page }) => {
+test('[NFR-REL-005] says so when the studio cannot be reached', async ({ page }) => {
   await page.route('**/api/v1/**', (route) => route.abort());
   await signIn(page, 'aline@example.test');
   await expect(page.getByText('We could not reach the studio')).toBeVisible();
@@ -115,7 +115,7 @@ for (const [path, action] of Object.entries(SCREENS)) {
   });
 }
 
-test('every page has the security headers', async ({ request }) => {
+test('[NFR-SEC-003] every page has the security headers', async ({ request }) => {
   const headers = (await request.get('/sign-in')).headers();
   expect(headers['content-security-policy']).toContain("default-src 'self'");
   expect(headers['content-security-policy']).not.toContain('unsafe');

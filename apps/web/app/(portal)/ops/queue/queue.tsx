@@ -8,9 +8,10 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Waking } from '../../../../components/waking.tsx';
 import { useLoaded } from '../../../../lib/hooks.ts';
-import { getQueue, getReview, timeLeft, type QueueItem } from '../../../../lib/review.ts';
+import { timeLeft, type QueueItem } from '../../../../lib/review.ts';
 import { NO_FILTERS, type Filters } from './filters.ts';
 import { Decide } from './decide.tsx';
+import { useQueueSource } from './source.ts';
 import { Work } from './work.tsx';
 
 const FilterDialog = dynamic(async () => (await import('./filter-dialog.tsx')).FilterDialog);
@@ -99,6 +100,7 @@ const isTyping = ({ target }: KeyboardEvent) =>
 
 export function ReviewQueue() {
   const toast = useToast();
+  const { getQueue, practice } = useQueueSource();
   const [openId, setOpenId] = useState(useSearchParams().get('item'));
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [isFiltering, setIsFiltering] = useState(false);
@@ -174,7 +176,9 @@ export function ReviewQueue() {
   return (
     <>
       <header className="border-line flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-5 py-3 md:px-7">
-        <h1 className="flex-1 text-2xl leading-8 font-extrabold">Evidence queue</h1>
+        <h1 className="flex-1 text-2xl leading-8 font-extrabold">
+          {practice ? 'Practice queue' : 'Evidence queue'}
+        </h1>
         <div className="hidden items-center gap-4 lg:flex">
           {hasShortcuts && (
             <span className="s-small s-muted">
@@ -189,17 +193,19 @@ export function ReviewQueue() {
           <div className="border-line flex items-center gap-1 border-b p-3">
             {count('mine', 'Mine', queue?.open.mine)}
             {count('all', 'All', queue?.open.all)}
-            <span className="ml-auto">
-              <Button
-                variant="ghost"
-                icon={<SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden />}
-                onClick={() => {
-                  setIsFiltering(true);
-                }}
-              >
-                Filter{filtersOn > 0 && ` (${filtersOn})`}
-              </Button>
-            </span>
+            {!practice && (
+              <span className="ml-auto">
+                <Button
+                  variant="ghost"
+                  icon={<SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden />}
+                  onClick={() => {
+                    setIsFiltering(true);
+                  }}
+                >
+                  Filter{filtersOn > 0 && ` (${filtersOn})`}
+                </Button>
+              </span>
+            )}
           </div>
           {!queue && <Waking error={error} />}
           {queue?.items.length === 0 && (
@@ -294,8 +300,9 @@ export function ReviewQueue() {
             onBack={() => {
               setOpenId(null);
             }}
-            onDecided={(action) => {
-              toast({ kind: 'success', title: DONE[action] });
+            onDecided={(action, item) => {
+              const detail = practice?.hintFor(item, action);
+              toast({ kind: 'success', title: DONE[action], ...(detail && { detail }) });
               setRound((before) => before + 1);
               if (action === 'feedback') return;
               const at = inOrder.findIndex(({ id }) => id === openId);
@@ -348,9 +355,10 @@ function OpenReview({
   round: number;
   hasShortcuts: boolean;
   onBack: () => void;
-  onDecided: (action: ReviewAction) => void;
+  onDecided: (action: ReviewAction, item: QueueItem) => void;
   onChanged: () => void;
 }) {
+  const { getReview } = useQueueSource();
   const { data: review, error } = useLoaded(getReview, id, round);
   return (
     <>

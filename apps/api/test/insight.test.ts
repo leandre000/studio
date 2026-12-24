@@ -89,7 +89,7 @@ beforeAll(async () => {
 });
 afterAll(() => api.close());
 
-describe('[FR-ANL-001] [FR-MIL-003] the students somebody looks after', () => {
+describe('[FR-ANL-001] [FR-MIL-003] [FR-REV-008] the students somebody looks after', () => {
   it('come with their milestones, how they are doing, and why', async () => {
     const [found, ...others] = await roster();
     expect(others).toEqual([]);
@@ -198,4 +198,50 @@ describe('[FR-ANL-002] [FR-ANL-003] [FR-ANL-004] [FR-ANL-005] [FR-ANL-006] analy
     expect((await analytics()).reviewers).toHaveLength(1);
     expect((await analytics('', 'admin')).reviewers).toHaveLength(2);
   });
+});
+
+it('[J10] [FR-ANL-001] counts a class of 21 as 18 on track and 3 to talk to, and evidence as activity', async () => {
+  const [cohort] = await sql<{ id: string }>(
+    `INSERT INTO cohorts (id, name, starts_on)
+     VALUES (gen_random_uuid(), 'Class of 21', now() - interval '60 days') RETURNING id`,
+  );
+  const id = cohort?.id ?? '';
+  // The last three joined nine days ago and have done nothing since.
+  await sql(
+    `WITH people AS (
+       INSERT INTO users (id, email, full_name)
+       SELECT gen_random_uuid(), n || '@class.example.test', 'Student ' || n
+         FROM generate_series(1, 21) AS n RETURNING id, email)
+     INSERT INTO enrollments (id, user_id, cohort_id, course_version_id, created_at)
+     SELECT gen_random_uuid(), p.id, $1, v.id,
+            now() - CASE WHEN split_part(p.email, '@', 1)::int > 18 THEN interval '9 days'
+                         ELSE interval '1 day' END
+       FROM people p, course_versions v JOIN courses c ON c.id = v.course_id
+      WHERE c.code = 'RES 202'`,
+    [id],
+  );
+  const everyone = async () =>
+    (await roster('admin')).filter(({ fullName }) => fullName.startsWith('Student '));
+  const counts = async () => {
+    const found = (await everyone()).map(({ health }) => health);
+    const count = (health: string) => found.filter((one) => one === health).length;
+    return [count('on_track'), count('needs_conversation'), count('at_risk')];
+  };
+  expect(await counts()).toEqual([18, 3, 0]);
+
+  const flagged = (await everyone()).filter(({ health }) => health !== 'on_track');
+  expect(flagged.map(({ reasons }) => reasons)).toEqual(
+    Array(3).fill([{ kind: 'quiet', days: 9 }]),
+  );
+  await sql(
+    `WITH made AS (
+       INSERT INTO artifacts (id, owner_id, enrollment_id, title, status)
+       SELECT gen_random_uuid(), user_id, id, 'Counts', 'draft' FROM enrollments
+        WHERE user_id = $1 RETURNING id)
+     INSERT INTO artifact_versions (id, artifact_id, version_no, file_name, file_type, size_bytes,
+                                    storage_key, state, sha256)
+     SELECT id, id, 1, 'c.csv', 'csv', 1, 'test/' || id, 'ready', '' FROM made`,
+    [flagged[0]?.id],
+  );
+  expect(await counts()).toEqual([19, 2, 0]);
 });

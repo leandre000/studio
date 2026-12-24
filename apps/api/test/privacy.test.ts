@@ -269,7 +269,9 @@ describe("a person's data [FR-ADM-007][NFR-CMP-002]", () => {
     );
     // Who issued a code or changed a setting, by ID alone.
     expect(rows.map(({ name }) => name).sort()).toEqual([
+      'adoptions',
       'projection_tokens',
+      'reports',
       'service_principals',
       'settings',
     ]);

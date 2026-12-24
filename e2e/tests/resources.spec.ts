@@ -1,8 +1,8 @@
-import { checkPage, expect, test } from './fixtures.ts';
+import { checkPage, expect, nameOf, test } from './fixtures.ts';
 import { addPerson, joinCourse, openAs } from './people.ts';
 import { isDrawn, pdfWith } from './pdf.ts';
 
-test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them', async ({
+test('[J24] [FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them', async ({
   page,
   browser,
 }) => {
@@ -16,7 +16,7 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
   const dialog = page.getByRole('dialog', { name: 'Add a teaching file' });
   await dialog.getByRole('button', { name: 'Add the file' }).click();
   await expect(dialog.getByText('Choose a file first.')).toBeVisible();
-  await dialog.getByLabel('The teaching file').setInputFiles({
+  await dialog.getByLabel('The file').setInputFiles({
     name: `${title}.pdf`,
     mimeType: 'application/pdf',
     buffer: pdfWith(['Drop the frame', 'Count every plant']),
@@ -49,9 +49,7 @@ test('[FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student reads them
   await expect.poll(() => isDrawn(studentPage)).toBe(true);
   const download = studentPage.waitForEvent('download');
   await viewer.getByRole('button', { name: `Download ${title}` }).click();
-  // WebKit 27 on Linux writes an underscore where the name has a space.
-  const fileName = (await download).suggestedFilename().replace('_', ' ');
-  expect(fileName).toBe(`${title}.pdf`);
+  expect(await nameOf(download)).toBe(`${title}.pdf`);
   await studentPage.context().close();
 
   await row.getByRole('button', { name: `Remove ${title}` }).click();

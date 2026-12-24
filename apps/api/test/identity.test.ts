@@ -129,7 +129,7 @@ describe('[FR-AUTH-001] signing in', () => {
     expect(await actionsAbout(id)).toEqual(['auth.sign_in']);
   });
 
-  it('keeps only a hash of the token, and logs neither it nor the password', async () => {
+  it('[NFR-SEC-001] keeps only a hash of the token, and logs neither it nor the password', async () => {
     const { id, email } = await addPerson('student');
     const { cookie } = await signedIn(email);
     const token = cookie.split('=')[1] ?? '';
@@ -167,6 +167,19 @@ describe('[FR-AUTH-001] signing in', () => {
       });
       expect(response.get('Set-Cookie')).toBeUndefined();
     }
+  });
+
+  it('[NFR-SEC-006] lets 75 people behind one address in at the same time', async () => {
+    const people = await Promise.all(Array.from({ length: 75 }, () => addPerson('student')));
+    const answers = await Promise.all(
+      people.map(({ email }) =>
+        request(api.server)
+          .post('/api/v1/auth/login')
+          .set('Origin', APP_ORIGIN)
+          .send({ email, password: PASSWORD }),
+      ),
+    );
+    expect(answers.map(({ status }) => status)).toEqual(people.map(() => 204));
   });
 
   it('replaces the session that was there before', async () => {
@@ -411,7 +424,7 @@ describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
     expect((await verify(waiting, { code: await codeAt(secret) })).status).toBe(400);
   });
 
-  it('keeps the secret and the recovery codes unreadable in the database', async () => {
+  it('[NFR-SEC-004] keeps the secret and the recovery codes unreadable in the database', async () => {
     const { id, email } = await addPerson('reviewer');
     const { secret, codes } = await setUp(await signedIn(email));
     const [user] = await run<{ mfa_secret_enc: Buffer }>(
@@ -511,12 +524,13 @@ describe('your own account', () => {
       mfaEnabled: false,
       appearance: { theme: 'system', calmMode: false, reduceEffects: false, dataSaver: false },
     });
-    expect((await change(browser, { theme: 'light' })).status).toBe(204);
+    expect(await session(browser)).toMatchObject({ appearance: { sound: false, haptics: false } });
+    expect((await change(browser, { theme: 'light', haptics: true })).status).toBe(204);
     expect((await change(browser, { fullName: ' Keza ', dataSaver: true })).status).toBe(204);
     expect((await change(browser, {})).status).toBe(204);
     expect(await session(browser)).toMatchObject({
       user: { id, fullName: 'Keza' },
-      appearance: { theme: 'light', calmMode: false, reduceEffects: false, dataSaver: true },
+      appearance: { theme: 'light', calmMode: false, dataSaver: true, haptics: true, sound: false },
     });
     expect(await actionsAbout(id)).toEqual(['auth.sign_in', 'user.changed_own_name']);
   });

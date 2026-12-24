@@ -5,20 +5,24 @@ import { newId } from '../ids.ts';
 import { queueEmail } from '../outbox.ts';
 import type { SecretBox } from '../secret-box.ts';
 
-/** One piece of evidence, or a section of a workbook. */
+/** One piece of evidence, a section of a workbook, or a paper. */
 export type About =
   | {
       artifactId: string;
       /** For staff only. */
       reviewItemId?: string;
     }
-  | { sectionId: string; workbookId: string; isForStaff: boolean };
+  | { sectionId: string; workbookId: string; isForStaff: boolean }
+  | { paperId: string; isForStaff: boolean };
 
-/** Where a notification leads: to the review or the conversation, or beside the text. */
+/** Where a notification leads: to the review or the conversation, beside the text, or to a paper. */
 export function pathOf(about: About): string {
   if ('sectionId' in about) {
     const { sectionId, workbookId, isForStaff } = about;
     return `${isForStaff ? '/ops/cohorts' : '/studio/workbook'}/${workbookId}?comments=${sectionId}`;
+  }
+  if ('paperId' in about) {
+    return about.isForStaff ? `/ops/publications?paper=${about.paperId}` : '/studio/portfolio';
   }
   return about.reviewItemId === undefined
     ? `/studio/feedback?about=${about.artifactId}`
@@ -61,7 +65,9 @@ export async function tell(
       kind,
       ...('sectionId' in about
         ? { section_id: about.sectionId }
-        : { artifact_id: about.artifactId, review_item_id: about.reviewItemId ?? null }),
+        : 'paperId' in about
+          ? { publication_id: about.paperId }
+          : { artifact_id: about.artifactId, review_item_id: about.reviewItemId ?? null }),
     })
     // Ten comments beside one section are one piece of news, until it is read.
     .onConflict((conflict) => conflict.doNothing())

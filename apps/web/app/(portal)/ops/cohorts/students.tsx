@@ -15,6 +15,7 @@ import { countOf, dayInKigali } from '../../../../lib/courses.ts';
 import { useLoaded } from '../../../../lib/hooks.ts';
 import { cohortsOf, getStudents, inCohort, whyOf, type Student } from '../../../../lib/insight.ts';
 import { findSection } from '../../../../lib/portals.ts';
+import { PulseSwitches } from './pulse-switches.tsx';
 import { getAssignedSections, type AssignedSection } from '../../../../lib/workbook.ts';
 
 const COLUMNS: Column<Student>[] = [
@@ -134,7 +135,8 @@ const GivenSections = ({ sections }: { sections: AssignedSection[] }) => (
 /** Whom somebody looks after, and who might need a talk (FR-ANL-001, FR-MIL-003). */
 export function Students() {
   const { data, error } = useLoaded(getStudents, '');
-  const mayComment = can(usePortalSession().session.roles, 'workbook.comment');
+  const { roles } = usePortalSession().session;
+  const mayComment = can(roles, 'workbook.comment');
   const { data: given } = useLoaded(mayComment ? getAssignedSections : NOTHING_GIVEN, '');
   const [cohortId, setCohortId] = useState('');
   if (!data || !given) {
@@ -180,6 +182,7 @@ export function Students() {
           };
         })}
       />
+      {can(roles, 'pulse.open') && <PulseSwitches cohortId={cohortId} />}
     </div>
   );
 }

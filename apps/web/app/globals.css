@@ -86,6 +86,20 @@
   outline-offset: 2px;
 }
 
+/* Above everything, and out of sight until it has the focus. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 60;
+}
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+#page:focus {
+  outline: none;
+}
+
 /* The portals. A rail beside the page, or a row above it on a phone. */
 .rail-link {
   display: flex;
@@ -111,6 +125,18 @@
   background: var(--blue-500);
   color: var(--text-on-bright);
   box-shadow: 0 4px 0 var(--blue-600);
+}
+/* Colours of the person's own replace ours, so a background cannot show where somebody is. */
+@media (forced-colors: active) {
+  .rail-link,
+  .queue-row,
+  .filter-chip,
+  .s-btn {
+    &:is([aria-current], [aria-pressed='true'], [aria-checked='true']) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
 }
 
 .bubble {
@@ -711,6 +737,12 @@
   border-color: var(--blue-500);
   color: var(--link);
 }
+/* The background gets lighter under a mouse, and blue on it would be hard to read. */
+@media (hover: hover) {
+  .s-btn[aria-pressed='true']:hover {
+    color: var(--text);
+  }
+}
 
 /* Comments beside a text. */
 .comment-mark {
@@ -829,6 +861,10 @@
 .queue-row[aria-current] {
   background: color-mix(in srgb, var(--blue-500) 18%, transparent);
   box-shadow: inset 4px 0 0 var(--blue-500);
+}
+/* The colour of the badge on top of the colour of the row would be too close to its words. */
+.queue-row[aria-current] .s-badge {
+  background: var(--bg-deep);
 }
 .queue-row [data-standing='late'] {
   color: var(--st-revision);
@@ -1277,4 +1313,118 @@ kbd {
 }
 .projection .class-bar rect {
   stroke: #050b18;
+}
+
+/* Lessons for staff. */
+.lesson-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.lesson-row:hover {
+  background: var(--glass);
+}
+.lesson-row[aria-current='true'] {
+  background: color-mix(in srgb, var(--blue-500) 18%, transparent);
+  font-weight: 700;
+}
+.option {
+  display: flex;
+  position: relative;
+  gap: 16px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 20px 10px 58px;
+  border: 2px solid var(--glass-border);
+  border-radius: 14px;
+}
+.option:hover {
+  background: var(--glass);
+}
+/* As large as the whole answer, with its circle on the left. */
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 12px;
+  appearance: none;
+  cursor: pointer;
+}
+.option input::before {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: 18px;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  content: '';
+}
+.option input:checked::before {
+  border: 7px solid var(--link);
+}
+.option[data-right] {
+  border-color: var(--st-verified);
+  background: var(--st-verified-bg);
+}
+.option[data-right] svg {
+  color: var(--st-verified);
+}
+.lesson-editor .writing[contenteditable='true'] {
+  min-height: 240px;
+}
+
+/* Pulse: one piece of news at a time on a phone, and a quiet list on wider screens. */
+.pulse-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.pulse-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.pulse-star {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #6d32d6;
+  box-shadow: 0 6px 0 #4a1e9e;
+  color: #facc15;
+}
+@media (max-width: 767px) {
+  html:has(.pulse-feed) {
+    scroll-snap-type: y proximity;
+  }
+  .pulse-card {
+    justify-content: center;
+    min-height: calc(100svh - 220px);
+    scroll-snap-align: center;
+  }
+}
+@media (min-width: 768px) {
+  .pulse-card {
+    flex-direction: row;
+  }
+  .pulse-star {
+    flex-shrink: 0;
+    width: 88px;
+    height: 88px;
+  }
 }

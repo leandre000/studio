@@ -26,6 +26,7 @@ export class NotificationsService {
         .select(['n.id', 'n.kind', 'n.artifact_id', 'n.review_item_id', 'n.read_at'])
         .select(['n.created_at', 'a.title', 's.id as section_id', 's.title as section_title'])
         .select(['m.title as module_title', 's.workbook_id', 'w.owner_id'])
+        .select(['p.id as paper_id', 'p.title as paper_title', 'p.author_id'])
         .orderBy('n.created_at', 'desc')
         .orderBy('n.id', 'desc')
         .limit(MOST_SHOWN)
@@ -48,7 +49,7 @@ export class NotificationsService {
     return this.#database.as(identity, (trx) => unread(trx, identity.userId));
   }
 
-  async markRead(identity: Identity, { artifactId, sectionId }: ReadNow): Promise<void> {
+  async markRead(identity: Identity, { artifactId, sectionId, paperId }: ReadNow): Promise<void> {
     await this.#database.as(identity, async (trx) => {
       let mine = trx
         .updateTable('notifications')
@@ -56,6 +57,7 @@ export class NotificationsService {
         .where('user_id', '=', identity.userId)
         .where('read_at', 'is', null);
       if (artifactId !== undefined) mine = mine.where('artifact_id', '=', artifactId);
+      if (paperId !== undefined) mine = mine.where('publication_id', '=', paperId);
       if (sectionId !== undefined) mine = mine.where('section_id', '=', sectionId);
       await mine.execute();
     });
@@ -100,7 +102,7 @@ export class NotificationsService {
   }
 }
 
-/** What it is about, and where to open it. The joins below leave one of the two empty. */
+/** What it is about, and where to open it. The joins below find one of the three. */
 function whatOf(
   row: {
     artifact_id: string | null;
@@ -111,6 +113,9 @@ function whatOf(
     module_title: string | null;
     workbook_id: string | null;
     owner_id: string | null;
+    paper_id: string | null;
+    paper_title: string | null;
+    author_id: string | null;
   },
   userId: string,
 ): { title: string; href: string } {
@@ -121,6 +126,10 @@ function whatOf(
       title: `${row.module_title ?? ''}: ${row.section_title ?? ''}`,
       href: pathOf({ sectionId, workbookId, isForStaff }),
     };
+  }
+  if (row.paper_id !== null) {
+    const isForStaff = row.author_id !== userId;
+    return { title: row.paper_title ?? '', href: pathOf({ paperId: row.paper_id, isForStaff }) };
   }
   if (artifactId === null) throw new Error('A notification about nothing');
   return {
@@ -139,8 +148,11 @@ const about = (trx: Transaction<DB>, userId: string) =>
     .leftJoin('workbook_sections as s', 's.id', 'n.section_id')
     .leftJoin('workbooks as w', 'w.id', 's.workbook_id')
     .leftJoin('modules as m', 'm.id', 'w.module_id')
+    .leftJoin('publications as p', 'p.id', 'n.publication_id')
     .where('n.user_id', '=', userId)
-    .where((eb) => eb.or([eb('a.id', 'is not', null), eb('s.id', 'is not', null)]));
+    .where((eb) =>
+      eb.or([eb('a.id', 'is not', null), eb('s.id', 'is not', null), eb('p.id', 'is not', null)]),
+    );
 
 async function unread(trx: Transaction<DB>, userId: string): Promise<number> {
   const { count } = await about(trx, userId)

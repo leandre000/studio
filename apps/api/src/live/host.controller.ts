@@ -22,10 +22,17 @@ const time = z.iso.datetime();
 export const liveSession = z.strictObject({
   id: z.uuid(),
   title: z.string(),
-  courseCode: z.enum(COURSE_CODES),
-  moduleTitle: z.string(),
-  cohortName: z.string(),
+  /** Null when the session is for staff (FR-SLS-009). */
+  classOf: z
+    .strictObject({
+      courseCode: z.enum(COURSE_CODES),
+      moduleTitle: z.string(),
+      cohortName: z.string(),
+    })
+    .nullable(),
   hostName: z.string(),
+  /** Whether you can open the host console. */
+  canRun: z.boolean(),
   mode: z.enum(LIVE_MODES),
   status: z.enum(LIVE_STATUSES),
   startsAt: time,
@@ -40,6 +47,8 @@ export const liveFile = z.strictObject({
 export const liveSlides = z.strictObject({ id: z.uuid(), title: z.string(), page: z.int() });
 
 const choices = z.strictObject({
+  /** Files of the lessons for staff, for a session that is for staff. */
+  staffFiles: z.array(liveFile.extend({ track: z.string() })),
   /** The cohorts you look after, with the modules their students take. */
   cohorts: z.array(
     z.strictObject({
@@ -60,8 +69,13 @@ const choices = z.strictObject({
 const files = z.array(z.uuid()).max(20);
 const newSession = z.strictObject({
   title: z.string().trim().min(1, 'Give it a title').max(200),
-  cohortId: z.uuid('Choose a cohort'),
-  moduleId: z.uuid('Choose a module'),
+  /** Leave it out when the session is for staff. */
+  for: z
+    .strictObject({
+      cohortId: z.uuid('Choose a cohort'),
+      moduleId: z.uuid('Choose a module'),
+    })
+    .nullable(),
   startsAt: time,
   mode: z.enum(LIVE_MODES),
   resourceIds: files,
@@ -114,8 +128,8 @@ const console = z.strictObject({
       counts: z.strictObject({ not_started: count, writing: count, done: count }),
     }),
   ),
-  /** How many students could join. */
-  expected: count,
+  /** How many students could join. Null when the session is for staff. */
+  expected: count.nullable(),
   participants: z.array(
     z.strictObject({
       userId: z.uuid(),

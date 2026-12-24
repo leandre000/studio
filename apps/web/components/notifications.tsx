@@ -2,7 +2,16 @@
 
 import type { NotificationKind } from '@studio/shared';
 import { Button } from '@studio/ui';
-import { CircleCheck, Clock, Inbox, MessageCircle, RotateCcw, type LucideIcon } from 'lucide-react';
+import {
+  CircleCheck,
+  Clock,
+  FileCheck,
+  FileX,
+  Inbox,
+  MessageCircle,
+  RotateCcw,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAction, useLoaded } from '../lib/hooks.ts';
 import { getNotifications } from '../lib/notifications.ts';
 import { momentInKigali } from '../lib/review.ts';
@@ -17,6 +26,10 @@ const KINDS: Record<NotificationKind, { text: string; icon: LucideIcon }> = {
   new_feedback: { text: 'A new message for you', icon: MessageCircle },
   review_assigned: { text: 'A review for you', icon: Inbox },
   review_due: { text: 'A student still waits for an answer', icon: Clock },
+  paper_waiting: { text: 'A paper waits for your approval', icon: FileCheck },
+  paper_approved: { text: 'Your paper is approved. Choose who can read it', icon: FileCheck },
+  paper_returned: { text: 'Your paper needs a change', icon: RotateCcw },
+  paper_removed: { text: 'Your paper was taken down', icon: FileX },
 };
 
 /** Everything somebody was told, the newest first (FR-NTF-001). */
@@ -39,7 +52,7 @@ export function Notifications() {
       {data?.items.length === 0 && (
         <div className="flex flex-col gap-1">
           <h2 className="s-h3">Nothing new</h2>
-          <p className="s-muted">Decisions and messages about evidence will be listed here.</p>
+          <p className="s-muted">Decisions and messages about your work will be listed here.</p>
         </div>
       )}
       <ul className="flex flex-col gap-2">

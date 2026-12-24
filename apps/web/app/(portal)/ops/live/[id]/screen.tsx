@@ -62,18 +62,22 @@ export function ClassScreen({ data, onChanged }: Parts) {
       {shown && !shown.showsName && (
         <p className="s-small s-muted">{shown.fullName} has not agreed to show a name.</p>
       )}
-      <Select
-        label={shown ? 'Show another student' : 'Show a student'}
-        value=""
-        placeholder={`Choose from ${sharing.length} sharing`}
-        {...(sharing.length === 0 && {
-          disabledReason: shown ? 'Nobody else shares now' : 'Nobody shares yet. Students decide.',
-        })}
-        options={sharing.map(({ userId, fullName }) => ({ value: userId, label: fullName }))}
-        onValueChange={(userId) => {
-          if (userId) show({ show: 'spotlight', userId });
-        }}
-      />
+      {session.classOf && (
+        <Select
+          label={shown ? 'Show another student' : 'Show a student'}
+          value=""
+          placeholder={`Choose from ${sharing.length} sharing`}
+          {...(sharing.length === 0 && {
+            disabledReason: shown
+              ? 'Nobody else shares now'
+              : 'Nobody shares yet. Students decide.',
+          })}
+          options={sharing.map(({ userId, fullName }) => ({ value: userId, label: fullName }))}
+          onValueChange={(userId) => {
+            if (userId) show({ show: 'spotlight', userId });
+          }}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         {screen !== 'blank' && (
           <Button
@@ -119,8 +123,8 @@ export function ScreenCodes({ data: { session, codes }, onChanged }: Parts) {
         </>
       ) : (
         <p className="s-muted">
-          Show the class screen on any computer, without signing in there. The code stops working
-          when the session ends.
+          Show the class screen on any computer, without signing in there. A second room gets a code
+          of its own. All codes stop working when the session ends.
         </p>
       )}
       {connected > 0 && <p>{countOf(connected, 'screen')} connected</p>}

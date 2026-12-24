@@ -63,7 +63,7 @@ export function ClassList({ data }: { data: LiveConsole }) {
   const isLive = session.status === 'live';
   return (
     <section className="s-card s-card--flat flex min-w-0 flex-col gap-4 p-5">
-      <h2 className="s-h3">Class</h2>
+      <h2 className="s-h3">{session.classOf ? 'Class' : 'Who is here'}</h2>
       {progress.length > 0 && (
         <ProgressBar
           counts={{
@@ -76,7 +76,7 @@ export function ClassList({ data }: { data: LiveConsole }) {
       {participants.length === 0 ? (
         <p className="s-muted">
           {session.status === 'scheduled' || isLive
-            ? `${countOf(expected, 'student')} can join${isLive ? ' now' : ' once you start'}.`
+            ? `${expected === null ? 'All staff' : countOf(expected, 'student')} can join${isLive ? ' now' : ' once you start'}.`
             : 'Nobody joined.'}
         </p>
       ) : (

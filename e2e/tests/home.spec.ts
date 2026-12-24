@@ -81,7 +81,7 @@ test('[J8] [FR-ENG-002] [FR-ENG-003] a verified outcome is celebrated once', asy
   await expect(moment).toBeHidden();
 });
 
-test('[J16] [FR-ENG-004] Calm mode hides everything playful, and effects can be off', async ({
+test('[J16] [FR-ENG-004] [FR-ENG-010] [NFR-USE-006] Calm mode hides everything playful, and effects can be off', async ({
   page,
 }) => {
   const person = await addPerson('student');
@@ -105,6 +105,10 @@ test('[J16] [FR-ENG-004] Calm mode hides everything playful, and effects can be 
   }
   await expect(page.getByRole('progressbar', { name: 'Words this week' })).toBeHidden();
   await expect(page.getByRole('dialog')).toBeHidden();
+  // Nothing shines through the bar of the phone, now that what is behind it is not blurred.
+  const bar = page.locator('.s-nav');
+  await expect(bar).toHaveCSS('backdrop-filter', 'none');
+  await expect(bar).not.toHaveCSS('background-color', /rgba|\//);
   await checkPage(page);
 
   // Turned off again, the celebration was only waiting, and it stays still.

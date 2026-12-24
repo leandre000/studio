@@ -70,4 +70,4 @@ Each deployment lets only our site send and read files from a browser. It then u
 - Uploaded files are not in the nightly backup. They are test files. Real files need a copy with a second provider (C14).
 - The free Neon database sleeps after 5 minutes without use, so the first page after a pause is slow.
 - The API runs as short-lived copies. Limits on requests per address are counted in each copy, not across them. Account locks are in the database, so they always hold.
-- Live sessions (Phase 2) need connections that stay open. Check then whether Vercel can hold them, or move the API to a server that is always on.
+- Live sessions ask for news every few seconds instead of keeping a connection open, because Vercel ends connections. That uses its monthly calls ([limits](vendor-limits.md)).

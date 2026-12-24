@@ -51,6 +51,9 @@ const currentSession = z.object({
     calmMode: z.boolean(),
     reduceEffects: z.boolean(),
     dataSaver: z.boolean(),
+    pulse: z.boolean(),
+    sound: z.boolean(),
+    haptics: z.boolean(),
   }),
 });
 const sessionList = z.object({
@@ -211,7 +214,8 @@ export class AuthController {
         )
         .leftJoin('user_prefs', 'user_prefs.user_id', 'users.id')
         .select(['users.id', 'email', 'full_name', 'mfa_enabled', 'accepted_at'])
-        .select(['theme', 'calm_mode', 'reduce_effects', 'data_saver'])
+        .select(['theme', 'calm_mode', 'reduce_effects', 'data_saver', 'pulse_opt_in'])
+        .select(['sound', 'haptics'])
         .where('users.id', '=', identity.userId)
         .executeTakeFirstOrThrow(),
     );
@@ -228,6 +232,9 @@ export class AuthController {
         calmMode: row.calm_mode ?? false,
         reduceEffects: row.reduce_effects ?? false,
         dataSaver: row.data_saver ?? false,
+        pulse: row.pulse_opt_in ?? false,
+        sound: row.sound ?? false,
+        haptics: row.haptics ?? false,
       },
     };
   }

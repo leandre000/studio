@@ -5,6 +5,7 @@ import {
   expectStaffHome,
   expectStudentHome,
   newestLinkFor,
+  openAs,
   openSettings,
   PASSWORD,
   setUpTwoStep,
@@ -54,7 +55,7 @@ test('[J14] staff see what their role allows', async ({ page }) => {
 test('a funder lands on impact', async ({ page }) => {
   await signIn(page, (await addPerson('funder')).email);
   await acceptPrivacy(page);
-  await expect(page.getByRole('heading', { name: 'No results yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Read their work' })).toBeVisible();
 });
 
 test('settings keep a new name and theme', async ({ page }) => {
@@ -94,6 +95,44 @@ test('settings keep a new name and theme', async ({ page }) => {
   await expect(mail).not.toBeChecked();
 });
 
+test('[FR-ENG-008] sounds and vibration are off until somebody asks for them', async ({ page }) => {
+  await page.addInitScript(() => {
+    const given = { taps: 0, tones: 0 };
+    Object.assign(window, { given });
+    Object.defineProperty(navigator, 'vibrate', {
+      value: () => {
+        given.taps += 1;
+        return true;
+      },
+    });
+    const start: unknown = Reflect.get(OscillatorNode.prototype, 'start');
+    OscillatorNode.prototype.start = function (...when) {
+      given.tones += 1;
+      if (typeof start === 'function') Reflect.apply(start, this, when);
+    };
+  });
+  const given = () =>
+    page.evaluate(() => (window as unknown as { given: { taps: number; tones: number } }).given);
+  await openAs(page, await addPerson('student'), '/studio/settings');
+  const press = () => page.getByRole('button', { name: 'Dark' }).click();
+  await expect(page.getByRole('switch', { name: 'Sounds' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Vibration' })).not.toBeChecked();
+  await press();
+  expect(await given()).toEqual({ taps: 0, tones: 0 });
+  await page.getByRole('switch', { name: 'Vibration' }).click();
+  await expect(async () => {
+    await press();
+    expect((await given()).taps).toBeGreaterThan(0);
+  }).toPass();
+  expect((await given()).tones).toBe(0);
+  await page.getByRole('switch', { name: 'Sounds' }).click();
+  await expect(async () => {
+    await press();
+    expect((await given()).tones).toBeGreaterThan(0);
+  }).toPass();
+  await checkPage(page);
+});
+
 test('[FR-AUTH-009] settings sign out other devices', async ({ page, browser }) => {
   const person = await addPerson('student');
   const other = await browser.newPage();
@@ -103,7 +142,7 @@ test('[FR-AUTH-009] settings sign out other devices', async ({ page, browser }) 
   await signIn(page, person.email);
   await expectStudentHome(page, person);
   await openSettings(page);
-  await expect(page.getByText('This device')).toBeVisible();
+  await expect(page.getByText('This device', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out everywhere else' }).click();
   await expect(page.getByRole('button', { name: 'Sign out device' })).toHaveCount(0);
   await other.reload();
@@ -147,4 +186,15 @@ test('[FR-AUTH-005] a student can turn two-step sign-in on and off', async ({ pa
   await page.getByLabel('Your password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Turn it off' }).click();
   await expect(page.getByRole('link', { name: 'Turn on' })).toBeVisible();
+});
+
+test('on a phone, the pages that do not fit in the bar are under "You"', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAs(page, await addPerson('student'), '/studio/settings');
+  await page
+    .getByRole('navigation', { name: 'More' })
+    .getByRole('link', { name: 'Portfolio' })
+    .click();
+  await expect(page.getByText('Your finished work will live here')).toBeVisible();
+  await checkPage(page);
 });

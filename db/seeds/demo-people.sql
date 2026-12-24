@@ -37,6 +37,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM users WHERE id = '019b0000-0000-7000-8000-00000000d001') THEN
     RETURN;
   END IF;
+  UPDATE cohorts SET pulse_open = true WHERE id = cohort;
   SELECT v.id INTO version_id FROM course_versions v JOIN courses c ON c.id = v.course_id
    WHERE c.code = 'RES 202' AND v.version_no = 1;
 
@@ -57,6 +58,8 @@ BEGIN
     INSERT INTO user_roles (user_id, role) VALUES (person, 'student');
     INSERT INTO enrollments (id, user_id, cohort_id, course_version_id)
     VALUES (person, person, cohort, version_id);
+    INSERT INTO user_prefs (user_id, pulse_opt_in, pulse_since)
+    VALUES (person, true, now() - interval '30 days');
 
     -- One piece of evidence each: 14 wait, 4 are verified, and 3 need a change.
     artifact := person;

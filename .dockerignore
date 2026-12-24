@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/storybook-static
+**/test-results
+**/*.log
+**/.env*
+.git
+docs

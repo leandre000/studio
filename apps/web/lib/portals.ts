@@ -235,6 +235,12 @@ const FUNDER: Portal = {
   ],
 };
 
+/** What a student's phone has at the bottom. The rest is one step away, under "You". */
+const PHONE_BAR = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
+const STUDENT_SECTIONS = STUDENT.groups.flatMap(({ sections }) => sections);
+export const IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => PHONE_BAR.includes(href));
+export const NOT_IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => !PHONE_BAR.includes(href));
+
 /** The portal someone lands in. With several roles, the staff one, which shows the most. */
 export function portalFor(roles: readonly Role[]): Portal {
   if (can(roles, 'learning.use')) return STAFF;
@@ -268,6 +274,7 @@ export function sectionHrefOf(href: string): string {
   if (href.startsWith('/studio/evidence/')) return '/studio/evidence';
   if (href.startsWith('/studio/live')) return '/studio';
   if (href.startsWith('/ops/builder/')) return '/ops/builder';
+  if (/^\/(ops\/learn|admin\/learning)(\/|$)/.test(href)) return '/ops/learn';
   if (href.startsWith('/ops/live/')) return '/ops/live';
   if (/^\/ops\/(cohorts|students)\//.test(href)) return '/ops/cohorts';
   return isWorkbook(href) ? '/studio/workbook' : href;

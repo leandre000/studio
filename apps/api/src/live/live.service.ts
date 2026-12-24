@@ -75,10 +75,24 @@ export class LiveService {
         slides: row.status === 'live' && row.mode === 'presentation' ? slidesOf(row, files) : null,
         files,
         exercise: exercise
-          ? { ...exercise, answer: await this.#answerTo(trx, identity.userId, exercise.id) }
+          ? {
+              ...exercise,
+              answer: await this.#answerTo(trx, identity.userId, exercise.id),
+              done: await this.#isDone(trx, identity.userId, exercise.id),
+            }
           : null,
       };
     });
+  }
+
+  async #isDone(trx: Transaction<DB>, userId: string, exerciseId: string): Promise<boolean> {
+    const row = await trx
+      .selectFrom('exercise_responses')
+      .where('exercise_id', '=', exerciseId)
+      .where('user_id', '=', userId)
+      .select('done_at')
+      .executeTakeFirst();
+    return row?.done_at instanceof Date;
   }
 
   async #answerTo(trx: Transaction<DB>, userId: string, exerciseId: string) {
@@ -87,11 +101,9 @@ export class LiveService {
       .innerJoin('workbook_sections as s', 's.id', 'r.section_id')
       .where('r.exercise_id', '=', exerciseId)
       .where('r.user_id', '=', userId)
-      .select(['s.id', 's.workbook_id', 'r.done_at'])
+      .select(['s.id', 's.workbook_id'])
       .executeTakeFirst();
-    return row
-      ? { workbookId: row.workbook_id, sectionId: row.id, done: row.done_at !== null }
-      : null;
+    return row ? { workbookId: row.workbook_id, sectionId: row.id } : null;
   }
 
   async join(identity: Identity, id: string): Promise<void> {
@@ -196,17 +208,16 @@ export class LiveService {
         .where('x.id', '=', exerciseId)
         .select(['s.module_id', 's.status', 'x.title', 'x.closed_at'])
         .executeTakeFirst();
-      if (!exercise) throw new Problem('NOT_FOUND');
+      // Staff have no workbook, so there is nothing to write in here.
+      if (!exercise?.module_id) throw new Problem('NOT_FOUND');
       const answer = await this.#answerTo(trx, identity.userId, exerciseId);
       if (!answer && (exercise.status !== 'live' || exercise.closed_at)) {
         throw new Problem('LIVE_NOT_ACTIVE', { detail: 'This exercise is closed' });
       }
-      return { ...exercise, answer };
+      return { title: exercise.title, moduleId: exercise.module_id, answer };
     });
-    if (place.answer) {
-      return { workbookId: place.answer.workbookId, sectionId: place.answer.sectionId };
-    }
-    const workbookId = await this.#workbooks.open(identity, place.module_id);
+    if (place.answer) return place.answer;
+    const workbookId = await this.#workbooks.open(identity, place.moduleId);
     return this.#as(identity, async (trx) => {
       // Two devices at once take turns, so there is one section.
       await trx
@@ -216,7 +227,7 @@ export class LiveService {
         .forUpdate()
         .execute();
       const already = await this.#answerTo(trx, identity.userId, exerciseId);
-      if (already) return { workbookId: already.workbookId, sectionId: already.sectionId };
+      if (already) return already;
       const sectionId = newId();
       await trx
         .insertInto('workbook_sections')
@@ -249,7 +260,28 @@ export class LiveService {
         .where('exercise_id', '=', exerciseId)
         .where('user_id', '=', identity.userId)
         .executeTakeFirst();
-      if (numUpdatedRows === 0n) throw new Problem('NOT_FOUND');
+      if (numUpdatedRows > 0n) return;
+      // Students start an answer first. For staff, being done is all there is to say.
+      const training = await trx
+        .selectFrom('exercises as x')
+        .innerJoin('live_sessions as s', 's.id', 'x.session_id')
+        .innerJoin('live_participants as p', 'p.session_id', 's.id')
+        .where('p.user_id', '=', identity.userId)
+        .where('x.id', '=', exerciseId)
+        .where('s.cohort_id', 'is', null)
+        .select(['s.status', 'x.closed_at'])
+        .executeTakeFirst();
+      if (!training) throw new Problem('NOT_FOUND');
+      if (training.status !== 'live' || training.closed_at) throw new Problem('LIVE_NOT_ACTIVE');
+      await trx
+        .insertInto('exercise_responses')
+        .values({
+          exercise_id: exerciseId,
+          user_id: identity.userId,
+          done_at: isDone ? sql<Date>`now()` : null,
+        })
+        .onConflict((conflict) => conflict.columns(['exercise_id', 'user_id']).doNothing())
+        .execute();
     });
   }
 }

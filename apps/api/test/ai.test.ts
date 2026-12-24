@@ -74,7 +74,7 @@ describe('[J23] AI in this version', () => {
     }
   });
 
-  it('[FR-AIR-006] has no address that makes a service account or calls an AI', async () => {
+  it('[FR-AIR-004] [FR-AIR-006] has no address that makes a service account or calls an AI', async () => {
     const response = await request(api.server).get('/api/v1/openapi.json').expect(200);
     const paths = Object.keys((response.body as { paths: object }).paths);
     expect(paths.filter((path) => /\/ai\b|principal|service/.test(path))).toEqual([

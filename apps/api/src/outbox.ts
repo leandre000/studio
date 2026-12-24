@@ -18,7 +18,11 @@ export interface EmailTemplates {
   evidence_verified: { title: string; link: string };
   revision_requested: { title: string; link: string };
   new_feedback: { title: string; link: string };
+  paper_approved: { title: string; link: string };
+  paper_returned: { title: string; link: string };
+  paper_removed: { title: string; link: string };
   /** For staff. */
+  paper_waiting: { title: string; link: string };
   review_assigned: { title: string; link: string };
   /** `others` is how many more pieces of evidence are due as well. */
   review_due: { title: string; others: number; link: string };

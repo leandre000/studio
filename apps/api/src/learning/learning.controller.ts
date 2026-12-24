@@ -162,6 +162,8 @@ const version = z.strictObject({
 export type TrackVersion = z.infer<typeof version>;
 const change = z.strictObject({ revision: z.int().min(0), content });
 const revised = z.strictObject({ revision: z.int() });
+/** The file itself: it is made for this person, and nothing of it is kept. */
+const certificate = z.strictObject({ pdf: z.base64() });
 const publication = z.strictObject({ revision: z.int().min(0) });
 
 /** Staff only. To anybody else, nothing of it exists (FR-SLS-001). */
@@ -201,6 +203,23 @@ export class LearningController {
   })
   async read(@Req() request: Request): Promise<Track> {
     return this.#learning.read(callerOf(request).identity, inputOf(request, 'params', byId).id);
+  }
+
+  @Endpoint({
+    method: 'GET',
+    path: '/api/v1/learning/tracks/:id/certificate',
+    summary: 'Your certificate for lessons that you finished. Nobody else can get it',
+    access: 'learning.use',
+    hidden: true,
+    params: byId,
+    response: certificate,
+    rateLimits: [{ by: 'account', limit: 30, windowSeconds: 3600 }],
+    errors: ['PREREQUISITE_UNMET'],
+  })
+  async certificate(@Req() request: Request): Promise<{ pdf: string }> {
+    const { id } = inputOf(request, 'params', byId);
+    const pdf = await this.#learning.certificate(callerOf(request).identity, id);
+    return { pdf: pdf.toString('base64') };
   }
 
   @Endpoint({

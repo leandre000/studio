@@ -211,6 +211,33 @@ beforeAll(async () => {
     people.reviewerA.id,
     people.leadB.id,
   ]);
+  // Aline's paper waits for approval. Her portfolio shows one piece of evidence.
+  await db.admin.query(
+    `INSERT INTO publications (id, author_id, enrollment_id, title, content, status)
+     VALUES ($1, $1, $1, 'Wetlands', '{}', 'pending_approval')`,
+    [people.aline.id],
+  );
+  await db.admin.query(
+    `INSERT INTO adoptions (id, publication_id, kind, title, adopted_on, recorded_by)
+     VALUES ($1, $1, 'research_brief', 'Brief 4', '2027-03-02', $1)`,
+    [people.aline.id],
+  );
+  await db.admin.query('INSERT INTO portfolios (id, student_id, slug) VALUES ($1, $1, $2)', [
+    people.aline.id,
+    'green-river-1',
+  ]);
+  await db.admin.query('INSERT INTO portfolio_items VALUES ($1, $1)', [people.aline.id]);
+  // One report about everybody, released to the funder, and one about cohort B.
+  await db.admin.query(
+    `INSERT INTO reports (id, title, cohort_id, starts_on, ends_on, created_by, pdf_key, csv_key)
+     VALUES ($1, 'All', NULL, '2026-01-01', '2026-02-01', $1, 'a', 'a'),
+            ($2, 'B', $3, '2026-01-01', '2026-02-01', $2, 'b', 'b')`,
+    [people.admin.id, people.leadB.id, cohortB],
+  );
+  await db.admin.query(
+    'INSERT INTO report_releases (report_id, funder_id, released_by) VALUES ($1, $2, $1)',
+    [people.admin.id, people.funder.id],
+  );
   await db.admin.query(`INSERT INTO celebrations VALUES ($1, 'achievement:first_500_words')`, [
     people.aline.id,
   ]);
@@ -295,6 +322,8 @@ describe('every table', () => {
     learning_tracks: { reviewerA: 1, leadB: 1, admin: 1, unassigned: 1 },
     learning_versions: { reviewerA: 1, leadB: 2, admin: 2, unassigned: 1 },
     lesson_progress: { reviewerA: 1 },
+    // Only its functions, which show it to students who said yes (FR-ENG-005).
+    pulse_cheers: '-',
     quiz_attempts: { reviewerA: 1 },
     live_frames: { aline: 1 },
     live_participants: { aline: 1, reviewerA: 1, admin: 1 },
@@ -307,6 +336,14 @@ describe('every table', () => {
     notification_prefs: { aline: 1 },
     outcomes: { aline: 1, eric: 1, reviewerA: 1, leadB: 2, admin: 2, funder: 1, unassigned: 1 },
     password_resets: '-',
+    // A reviewer has no part in papers, and LeadB leads another cohort (FR-PUB-003).
+    publications: { aline: 1, admin: 1 },
+    adoptions: { aline: 1, admin: 1 },
+    portfolios: { aline: 1, admin: 1 },
+    portfolio_items: { aline: 1, admin: 1 },
+    // A funder sees what was released to them, and nothing else (FR-PUB-008).
+    reports: { leadB: 1, admin: 2, funder: 1 },
+    report_releases: { admin: 1, funder: 1 },
     projection_tokens: { reviewerA: 1, admin: 1 },
     review_items: { aline: 1, reviewerA: 1, leadB: 1, admin: 1 },
     schema_migrations: '-',

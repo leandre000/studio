@@ -37,6 +37,8 @@ import { ProfileController } from './identity/profile.controller.ts';
 import { UsersController } from './identity/users.controller.ts';
 import { HomeController } from './home/home.controller.ts';
 import { HomeService } from './home/home.service.ts';
+import { PulseController } from './home/pulse.controller.ts';
+import { PulseService } from './home/pulse.service.ts';
 import { HealthController } from './health.controller.ts';
 import { AnalyticsService } from './insight/analytics.service.ts';
 import { InsightController } from './insight/insight.controller.ts';
@@ -60,6 +62,15 @@ import { PrivacyService } from './privacy/privacy.service.ts';
 import { ProblemFilter } from './problem.filter.ts';
 import { RateLimits } from './rate-limits.ts';
 import { requestContext } from './request-context.ts';
+import { ImpactService } from './publishing/impact.service.ts';
+import { PapersController } from './publishing/papers.controller.ts';
+import { PapersService } from './publishing/papers.service.ts';
+import { PortfolioService } from './publishing/portfolio.service.ts';
+import { PublicController } from './publishing/public.controller.ts';
+import { PublicService } from './publishing/public.service.ts';
+import { PaperRenderer } from './publishing/renderer.ts';
+import { ReportsController } from './publishing/reports.controller.ts';
+import { ReportsService } from './publishing/reports.service.ts';
 import { ResourcesController } from './resources/resources.controller.ts';
 import { resourceQueue } from './resources/resource-queue.ts';
 import { ResourcesService } from './resources/resources.service.ts';
@@ -152,6 +163,25 @@ export async function createApp({
       sender.wake();
     },
   });
+  const publishing = {
+    database,
+    box,
+    uploads,
+    appOrigin: config.APP_ORIGIN,
+    render: () => {
+      renderer.wake();
+    },
+  };
+  const renderer = new PaperRenderer({
+    ...publishing,
+    logger,
+    sendEmail: () => {
+      sender.wake();
+    },
+    removeFiles: () => {
+      remover.wake();
+    },
+  });
   let document: object | undefined;
 
   const app = await NestFactory.create<NestExpressApplication>(
@@ -184,8 +214,12 @@ export async function createApp({
         HostController,
         LiveController,
         ProjectionController,
+        PapersController,
+        PublicController,
+        ReportsController,
         NotificationsController,
         HomeController,
+        PulseController,
         InsightController,
         ...controllers,
       ],
@@ -203,6 +237,9 @@ export async function createApp({
             removeFiles: () => {
               remover.wake();
             },
+            renderPapers: () => {
+              renderer.wake();
+            },
           }),
         },
         { provide: CohortsService, useValue: new CohortsService(database) },
@@ -211,6 +248,7 @@ export async function createApp({
         { provide: CoursesService, useValue: courses },
         { provide: BuilderService, useValue: new BuilderService(database) },
         { provide: HomeService, useValue: new HomeService(database, courses) },
+        { provide: PulseService, useValue: new PulseService(database) },
         { provide: StudentsService, useValue: new StudentsService(database) },
         { provide: AnalyticsService, useValue: new AnalyticsService(database) },
         { provide: EvidenceService, useValue: evidence },
@@ -220,6 +258,11 @@ export async function createApp({
         { provide: ResourcesService, useValue: new ResourcesService(database, uploads) },
         { provide: LearningService, useValue: new LearningService(database) },
         { provide: AuthoringService, useValue: new AuthoringService(database, uploads) },
+        { provide: PapersService, useValue: new PapersService(publishing) },
+        { provide: PortfolioService, useValue: new PortfolioService(publishing) },
+        { provide: PublicService, useValue: new PublicService(publishing) },
+        { provide: ReportsService, useValue: new ReportsService(database, uploads) },
+        { provide: ImpactService, useValue: new ImpactService(publishing) },
         { provide: NotificationsService, useValue: new NotificationsService(database) },
         { provide: SourcesService, useValue: new SourcesService(database) },
         { provide: CommentsService, useValue: new CommentsService(review) },
@@ -253,6 +296,7 @@ export async function createApp({
         resolve(
           clock
             .idle()
+            .then(() => renderer.idle())
             .then(() => Promise.all([sender.idle(), checker.idle(), remover.idle()]))
             .then(() => undefined),
         );
@@ -298,8 +342,8 @@ export async function createApp({
     .once(
       'close',
       () =>
-        void Promise.all([sender.stop(), checker.stop(), remover.stop()]).then(() =>
-          database.close(),
+        void Promise.all([sender.stop(), checker.stop(), remover.stop(), renderer.stop()]).then(
+          () => database.close(),
         ),
     );
 
@@ -313,6 +357,7 @@ export async function createApp({
   sender.wake();
   checker.wake();
   remover.wake();
+  renderer.wake();
   listEndpoints(app);
   return app;
 }

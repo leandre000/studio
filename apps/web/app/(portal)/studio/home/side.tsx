@@ -98,7 +98,7 @@ export function ReadyForPortfolio({ artifacts }: { artifacts: Dashboard['readyFo
       <ul className="mt-2 flex flex-col">
         {artifacts.map(({ id, title }) => (
           <li key={id}>
-            <LaterLink href="/studio/evidence" className="flex min-h-12 items-center font-bold">
+            <LaterLink href="/studio/portfolio" className="flex min-h-12 items-center font-bold">
               {title}
             </LaterLink>
           </li>

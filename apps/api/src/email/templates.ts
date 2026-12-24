@@ -91,6 +91,28 @@ const CONTENT: {
     paragraphs: [`There is a new message about “${title}”.`],
     button: { label: 'Read it', link },
   }),
+  paper_approved: ({ title, link }) => ({
+    subject: 'Your paper is approved',
+    paragraphs: [`“${title}” is approved. Now you choose who can read it.`],
+    button: { label: 'Choose who can read it', link },
+  }),
+  paper_returned: ({ title, link }) => ({
+    subject: 'One change before your paper goes out',
+    paragraphs: [`Your course lead asks for a change to “${title}”. Then you can send it again.`],
+    button: { label: 'See what to change', link },
+  }),
+  paper_removed: ({ title, link }) => ({
+    subject: 'Your paper is no longer online',
+    paragraphs: [
+      `An administrator took “${title}” offline. Its link has stopped working. Your workbook and your evidence are unchanged.`,
+    ],
+    button: { label: 'Open your portfolio', link },
+  }),
+  paper_waiting: ({ title, link }) => ({
+    subject: 'A paper for you to approve',
+    paragraphs: [`“${title}” is ready, and waits for your approval.`],
+    button: { label: 'Read the paper', link },
+  }),
   review_assigned: ({ title, link }) => ({
     subject: 'A review for you',
     paragraphs: [`“${title}” is waiting for your review.`],

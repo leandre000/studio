@@ -1,0 +1,172 @@
+DELETE /api/v1/artifacts/{id}: student
+DELETE /api/v1/auth/sessions/{id}: student, reviewer, course_lead, admin, funder
+DELETE /api/v1/auth/sessions: student, reviewer, course_lead, admin, funder
+DELETE /api/v1/course-versions/{id}: course_lead, admin
+DELETE /api/v1/learning/versions/{id}: course_lead, admin
+DELETE /api/v1/live/projection-tokens/{id}: reviewer, course_lead, admin
+DELETE /api/v1/live/sessions/{id}/share: student, reviewer, course_lead, admin
+DELETE /api/v1/me/portfolio/items/{artifactId}: student
+DELETE /api/v1/me/portfolio/link: student
+DELETE /api/v1/publications/{id}/adoptions/{adoptionId}: course_lead, admin
+DELETE /api/v1/reports/{id}/releases/{funderId}: admin
+DELETE /api/v1/resources/{id}: reviewer, course_lead, admin
+DELETE /api/v1/sources/{id}: student
+DELETE /api/v1/users/{id}/mfa: admin
+DELETE /api/v1/users/{id}: admin
+GET /api/v1/ai/status: admin
+GET /api/v1/analytics: reviewer, course_lead, admin
+GET /api/v1/artifacts/{id}/download-url: student, reviewer, course_lead, admin, funder
+GET /api/v1/artifacts/{id}: student, reviewer, course_lead, admin, funder
+GET /api/v1/artifacts: student
+GET /api/v1/audit-log: admin
+GET /api/v1/auth/session: student, reviewer, course_lead, admin, funder
+GET /api/v1/auth/sessions: student, reviewer, course_lead, admin, funder
+GET /api/v1/cohorts: admin
+GET /api/v1/course-versions/{id}: course_lead, admin
+GET /api/v1/course-versions: course_lead, admin
+GET /api/v1/courses/{code}: student, reviewer, course_lead, admin, funder
+GET /api/v1/courses: student, reviewer, course_lead, admin, funder
+GET /api/v1/impact: reviewer, course_lead, admin, funder
+GET /api/v1/learning/authoring: course_lead, admin
+GET /api/v1/learning/completion: course_lead, admin
+GET /api/v1/learning/tracks/{id}/certificate: reviewer, course_lead, admin
+GET /api/v1/learning/tracks/{id}: reviewer, course_lead, admin
+GET /api/v1/learning/tracks: reviewer, course_lead, admin
+GET /api/v1/learning/versions/{id}: course_lead, admin
+GET /api/v1/live/choices: reviewer, course_lead, admin
+GET /api/v1/live/projection/slides: everybody
+GET /api/v1/live/projection: everybody
+GET /api/v1/live/sessions/{id}/console: reviewer, course_lead, admin
+GET /api/v1/live/sessions/{id}/projection: reviewer, course_lead, admin
+GET /api/v1/live/sessions/{id}: student, reviewer, course_lead, admin
+GET /api/v1/live/sessions: student, reviewer, course_lead, admin
+GET /api/v1/me/dashboard: student
+GET /api/v1/me/engagement: student
+GET /api/v1/me/feedback: student
+GET /api/v1/me/portfolio: student
+GET /api/v1/me/pulse: student
+GET /api/v1/notification-prefs: student, reviewer, course_lead, admin, funder
+GET /api/v1/notifications/unread: student, reviewer, course_lead, admin, funder
+GET /api/v1/notifications: student, reviewer, course_lead, admin, funder
+GET /api/v1/openapi.json: everybody
+GET /api/v1/outcomes/coverage: student
+GET /api/v1/peer-drafts/{id}: student
+GET /api/v1/peer-drafts: student
+GET /api/v1/public/papers/{token}/pdf: everybody
+GET /api/v1/public/papers/{token}: everybody
+GET /api/v1/public/portfolios/{slug}/{token}: everybody
+GET /api/v1/publications/{id}/pdf: student, reviewer, course_lead, admin, funder
+GET /api/v1/publications/{id}: student, reviewer, course_lead, admin, funder
+GET /api/v1/publications: course_lead, admin
+GET /api/v1/pulse/cohorts: course_lead, admin
+GET /api/v1/reports/released: course_lead, admin, funder
+GET /api/v1/reports/{id}: course_lead, admin, funder
+GET /api/v1/reports: course_lead, admin
+GET /api/v1/resources/{id}/download-url: student, reviewer, course_lead, admin, funder
+GET /api/v1/resources: student, reviewer, course_lead, admin, funder
+GET /api/v1/review/items/{id}: reviewer, course_lead, admin
+GET /api/v1/review/queue: reviewer, course_lead, admin
+GET /api/v1/review/staff: course_lead, admin
+GET /api/v1/settings: admin
+GET /api/v1/sources: student
+GET /api/v1/students/{id}: reviewer, course_lead, admin
+GET /api/v1/students: reviewer, course_lead, admin
+GET /api/v1/users: admin
+GET /api/v1/workbook-sections/assigned: reviewer, course_lead
+GET /api/v1/workbooks/{id}/comments: student, reviewer, course_lead, admin, funder
+GET /api/v1/workbooks/{id}/sections/{sectionId}/versions/{versionId}: student
+GET /api/v1/workbooks/{id}/sections/{sectionId}/versions: student
+GET /api/v1/workbooks/{id}: student, reviewer, course_lead, admin, funder
+GET /api/v1/workbooks: student
+GET /healthz: everybody
+GET /readyz: everybody
+PATCH /api/v1/artifacts/{id}/peer-review: course_lead, admin
+PATCH /api/v1/artifacts/{id}: student
+PATCH /api/v1/live/exercises/{id}: reviewer, course_lead, admin
+PATCH /api/v1/live/sessions/{id}: reviewer, course_lead, admin
+PATCH /api/v1/me: student, reviewer, course_lead, admin, funder
+PATCH /api/v1/notification-prefs: student, reviewer, course_lead, admin, funder
+PATCH /api/v1/publications/{id}/visibility: student
+PATCH /api/v1/users/{id}: admin
+PATCH /api/v1/workbook-comments/{id}: student, reviewer, course_lead, admin, funder
+PATCH /api/v1/workbooks/{id}/sections/{sectionId}: student
+POST /api/v1/artifacts/upload-slot: student
+POST /api/v1/artifacts/{id}/confirm: student
+POST /api/v1/artifacts/{id}/submit: student
+POST /api/v1/audit-log/export: admin
+POST /api/v1/auth/email/change: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/email/verify: everybody
+POST /api/v1/auth/invitations/accept: everybody
+POST /api/v1/auth/invitations/find: everybody
+POST /api/v1/auth/login: everybody
+POST /api/v1/auth/logout: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/mfa/confirm: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/mfa/enroll: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/mfa/off: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/mfa/verify: student, reviewer, course_lead, admin, funder
+POST /api/v1/auth/password/forgot: everybody
+POST /api/v1/auth/password/reset: everybody
+POST /api/v1/auth/privacy/accept: student, reviewer, course_lead, admin, funder
+POST /api/v1/cohorts: admin
+POST /api/v1/comments: student, reviewer, course_lead, admin, funder
+POST /api/v1/course-versions/{id}/publish: course_lead, admin
+POST /api/v1/course-versions: course_lead, admin
+POST /api/v1/learning/tracks/{id}/draft: course_lead, admin
+POST /api/v1/learning/tracks/{id}/lessons/{partId}/complete: reviewer, course_lead, admin
+POST /api/v1/learning/tracks/{id}/questions/{partId}/attempt: reviewer, course_lead, admin
+POST /api/v1/learning/tracks/{id}/retire: course_lead, admin
+POST /api/v1/learning/tracks: course_lead, admin
+POST /api/v1/learning/versions/{id}/publish: course_lead, admin
+POST /api/v1/live/exercises/{id}/answer: student
+POST /api/v1/live/projection: everybody
+POST /api/v1/live/sessions/{id}/end: reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/exercises: reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/join: student, reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/leave: student, reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/mode: reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/projection-token: reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/screen: reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/share: student, reviewer, course_lead, admin
+POST /api/v1/live/sessions/{id}/start: reviewer, course_lead, admin
+POST /api/v1/live/sessions: reviewer, course_lead, admin
+POST /api/v1/me/celebrations: student
+POST /api/v1/me/portfolio/link: student
+POST /api/v1/notifications/read: student, reviewer, course_lead, admin, funder
+POST /api/v1/peer-drafts/{id}/feedback: student
+POST /api/v1/publications/preview: student
+POST /api/v1/publications/{id}/adoptions: course_lead, admin
+POST /api/v1/publications/{id}/approve: course_lead, admin
+POST /api/v1/publications/{id}/return: course_lead, admin
+POST /api/v1/publications/{id}/revoke: student, reviewer, course_lead, admin, funder
+POST /api/v1/publications: student
+POST /api/v1/reports/{id}/releases: admin
+POST /api/v1/reports: course_lead, admin
+POST /api/v1/resources/upload-slot: reviewer, course_lead, admin
+POST /api/v1/resources/{id}/confirm: reviewer, course_lead, admin
+POST /api/v1/review/batch: reviewer, course_lead, admin
+POST /api/v1/review/items/{id}/assign: course_lead, admin
+POST /api/v1/review/items/{id}/decision: reviewer, course_lead, admin
+POST /api/v1/sources: student
+POST /api/v1/users/bulk-invite: admin
+POST /api/v1/users/{id}/export: admin
+POST /api/v1/users/{id}/invitations: admin
+POST /api/v1/users: admin
+POST /api/v1/workbook-comments/{id}/replies: student, reviewer, course_lead, admin, funder
+POST /api/v1/workbooks/{id}/comments: reviewer, course_lead
+POST /api/v1/workbooks/{id}/heartbeat: student
+POST /api/v1/workbooks/{id}/sections/{sectionId}/versions/{versionId}/restore: student
+POST /api/v1/workbooks: student
+PUT /api/v1/artifacts/{id}: student
+PUT /api/v1/cohorts/{id}/pulse: course_lead, admin
+PUT /api/v1/cohorts/{id}/staff: admin
+PUT /api/v1/cohorts/{id}/students/{userId}: admin
+PUT /api/v1/cohorts/{id}: admin
+PUT /api/v1/course-versions/{id}: course_lead, admin
+PUT /api/v1/learning/versions/{id}: course_lead, admin
+PUT /api/v1/live/exercises/{id}/done: student, reviewer, course_lead, admin
+PUT /api/v1/live/sessions/{id}/state: student, reviewer, course_lead, admin
+PUT /api/v1/me/portfolio/items/{artifactId}: student
+PUT /api/v1/me/pulse/cheers: student
+PUT /api/v1/settings: admin
+PUT /api/v1/sources/{id}: student
+PUT /api/v1/workbooks/{id}/sections/{sectionId}/reviewer: course_lead, admin

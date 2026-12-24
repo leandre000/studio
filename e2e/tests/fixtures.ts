@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Download, type Page } from '@playwright/test';
 
 export { expect };
 
@@ -66,6 +66,10 @@ export const test = base.extend<{ quiet: undefined }>({
     { auto: true },
   ],
 });
+
+/** WebKit 27 on Linux writes an underscore where a file's name has a space. */
+export const nameOf = async (download: Promise<Download>): Promise<string> =>
+  (await download).suggestedFilename().replaceAll('_', ' ');
 
 /** Accessibility, thumb-sized controls and no sideways scrolling (TDB 3.8, 3.13). */
 export async function checkPage(page: Page): Promise<void> {

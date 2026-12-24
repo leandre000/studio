@@ -1,0 +1,236 @@
+/* A paper, set like something printed, in both themes. Georgia is on almost every device. */
+.paper {
+  --paper-font: Georgia, 'Times New Roman', serif;
+
+  background: transparent;
+  font-size: 18px;
+  line-height: 31px;
+  overflow-wrap: anywhere;
+}
+.paper :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--paper-font);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.paper section {
+  margin-top: 40px;
+}
+.paper h2 {
+  font-size: 28px;
+}
+.paper h3 {
+  margin-top: 24px;
+  font-size: 22px;
+}
+.paper :is(h4, h5, h6) {
+  font-size: 18px;
+}
+.paper .paper__title {
+  margin-bottom: 16px;
+  font-size: clamp(32px, 5vw, 48px);
+}
+.paper section > div > div {
+  margin-top: 12px;
+  font-family: var(--paper-font);
+}
+.paper section > div > div > * + * {
+  margin-top: 16px;
+}
+.paper :is(ul, ol) {
+  padding-left: 24px;
+}
+.paper ul {
+  list-style: disc;
+}
+.paper ol {
+  list-style: decimal;
+}
+.paper blockquote {
+  padding-left: 16px;
+  border-left: 4px solid var(--blue-500);
+}
+.paper a {
+  color: var(--link);
+  text-decoration: underline;
+}
+.paper :is(code, pre) {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.paper table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font: 450 15px/22px var(--font-sans);
+}
+.paper :is(th, td) {
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border);
+  text-align: left;
+  overflow-wrap: normal;
+}
+.paper__references li + li {
+  margin-top: 12px;
+}
+.paper .paper__evidence ol {
+  padding: 0;
+  list-style: none;
+}
+.paper__evidence li {
+  display: flex;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 16px;
+  line-height: 24px;
+}
+.paper__evidence img {
+  max-height: 420px;
+  margin-top: 12px;
+  border-radius: 12px;
+}
+.paper :target {
+  background: var(--st-peer-bg);
+}
+.paper-link {
+  color: var(--text);
+  font:
+    700 22px/30px Georgia,
+    'Times New Roman',
+    serif;
+}
+.paper-link:hover {
+  text-decoration: underline;
+}
+/* A sheet on a desk, where a paper is read inside the studio. */
+.desk {
+  padding: 24px;
+  border-radius: var(--r-card);
+  background: var(--bg-deep);
+}
+.desk .paper {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 72px);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 8px 32px rgb(15 23 42 / 0.18);
+}
+@media (max-width: 640px) {
+  .desk {
+    padding: 8px;
+  }
+}
+
+/* The way from finished work to a paper (FR-PUB-002). */
+.golden {
+  border: 1px solid color-mix(in srgb, var(--gold-400) 60%, transparent);
+  border-radius: var(--r-hero);
+  background: var(--surface);
+  box-shadow: 0 0 48px rgb(250 204 21 / 0.12);
+}
+.s-btn.gold {
+  border-color: transparent;
+  background: var(--grad-gold);
+  box-shadow: 0 4px 0 #b97a00;
+  color: var(--ink-900);
+}
+/* Twelve seconds, then it rests. */
+.s-btn.gold[data-calls] {
+  animation: gold-glow 2.4s var(--ease-soft) 5;
+}
+@keyframes gold-glow {
+  50% {
+    box-shadow:
+      0 4px 0 #b97a00,
+      0 0 32px rgb(250 204 21 / 0.6);
+  }
+}
+.sheet-small {
+  rotate: 2deg;
+  padding: 32px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgb(5 9 20 / 0.35);
+}
+.gathering {
+  position: relative;
+  display: grid;
+  height: 380px;
+  overflow: hidden;
+  place-items: center;
+  perspective: 1200px;
+}
+.gathering__page {
+  width: 210px;
+  height: 290px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgb(5 9 20 / 0.35);
+  animation: page-turn 600ms var(--ease-out) 1000ms both;
+}
+.gathering__part {
+  position: absolute;
+  max-width: 260px;
+  padding: 10px 16px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--grad-gold);
+  color: var(--ink-900);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: fly-in 900ms var(--ease-soft) both;
+}
+.gathering__part:nth-of-type(4n + 1) {
+  --from: -320px, -150px;
+}
+.gathering__part:nth-of-type(4n + 2) {
+  --from: 320px, -110px;
+
+  animation-delay: 80ms;
+}
+.gathering__part:nth-of-type(4n + 3) {
+  --from: -300px, 130px;
+
+  animation-delay: 160ms;
+}
+.gathering__part:nth-of-type(4n) {
+  --from: 300px, 150px;
+
+  animation-delay: 240ms;
+}
+@keyframes fly-in {
+  from {
+    transform: translate(var(--from));
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: rotateY(-90deg);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .paper section {
+    break-inside: auto;
+  }
+  .paper :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  .paper :is(img, table, .paper__evidence li) {
+    break-inside: avoid;
+  }
+}

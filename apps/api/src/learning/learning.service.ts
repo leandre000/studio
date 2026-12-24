@@ -6,6 +6,7 @@ import type { Database } from '../database.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
+import { certificatePdf } from './certificate.ts';
 import { filesOf } from './files.ts';
 import type { Answer, Completion, Track, Tracks } from './learning.controller.ts';
 
@@ -102,6 +103,35 @@ export class LearningService {
         })),
       };
     });
+  }
+
+  /** For the person alone, whether the lessons were mandatory or not (FR-SLS-008). */
+  async certificate(identity: Identity, trackId: string): Promise<Buffer> {
+    const facts = await this.#database.as(identity, async (trx) => {
+      const { content } = await contentOf(trx, trackId);
+      const finished = await trx
+        .selectFrom('lesson_progress')
+        .where('user_id', '=', identity.userId)
+        .where(
+          'lesson_id',
+          'in',
+          content.lessons.map(({ id }) => id),
+        )
+        .orderBy('completed_at', 'desc')
+        .select('completed_at')
+        .execute();
+      const [last] = finished;
+      if (!last || finished.length < content.lessons.length) {
+        throw new Problem('PREREQUISITE_UNMET', { detail: 'Finish every lesson first' });
+      }
+      const { full_name } = await trx
+        .selectFrom('users')
+        .where('id', '=', identity.userId)
+        .select('full_name')
+        .executeTakeFirstOrThrow();
+      return { content, name: full_name, finishedAt: last.completed_at };
+    });
+    return certificatePdf(facts);
   }
 
   async complete(identity: Identity, trackId: string, lessonId: string): Promise<void> {

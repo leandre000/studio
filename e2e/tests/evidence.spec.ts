@@ -32,7 +32,7 @@ async function add(
   await expect(dialog).toBeHidden();
 }
 
-test('[FR-EVD-001] [FR-EVD-002] [FR-EVD-006] [FR-EVD-008] a student adds a table and a photo', async ({
+test('[J6] [J24] [FR-EVD-001] [FR-EVD-002] [FR-EVD-006] [FR-EVD-008] a student adds a table and a photo', async ({
   page,
 }) => {
   await openBoard(page);
@@ -79,7 +79,9 @@ test('[FR-EVD-001] [FR-EVD-002] [FR-EVD-006] [FR-EVD-008] a student adds a table
   await expect(picture).toBeVisible();
 });
 
-test('[FR-EVD-004] [FR-EVD-005] a file that is not what it says is explained', async ({ page }) => {
+test('[J6] [FR-EVD-004] [FR-EVD-005] a file that is not what it says is explained', async ({
+  page,
+}) => {
   await openBoard(page);
   await page.getByLabel('Files to add').setInputFiles(csv('macro.xlsm', 'x'));
   await expect(page.getByText(/type of file we cannot take/).first()).toBeVisible();
@@ -91,7 +93,9 @@ test('[FR-EVD-004] [FR-EVD-005] a file that is not what it says is explained', a
   await expect(card.getByText(/does not match its name/)).toBeVisible();
 });
 
-test('[FR-EVD-009] [FR-EVD-010] a newer file waits beside the verified one', async ({ page }) => {
+test('[J27] [FR-EVD-009] [FR-EVD-010] a newer file waits beside the verified one', async ({
+  page,
+}) => {
   const person = await openBoard(page);
   await add(page, csv('counts.csv', 'plot\nold'));
   await expect(cardOf(page, 'counts').getByText('Draft')).toBeVisible();

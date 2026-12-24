@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@studio/ui';
-import { CloudOff } from 'lucide-react';
+import { CircleCheck, CloudOff } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -14,6 +14,7 @@ import {
   isOver,
   joinSession,
   leaveSession,
+  setDone,
   startAnswer,
   whenInKigali,
   type LiveFile,
@@ -86,6 +87,36 @@ function StartWriting({ exerciseId, onStarted }: { exerciseId: string; onStarted
   );
 }
 
+/** Staff have no workbook. They work on paper or together, and say when they are done. */
+function StaffDone({
+  exercise,
+  onChanged,
+}: {
+  exercise: NonNullable<LiveView['exercise']>;
+  onChanged: () => void;
+}) {
+  const { pending, run } = useChange(onChanged);
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button
+        variant={exercise.done ? 'secondary' : 'primary'}
+        aria-pressed={exercise.done}
+        loading={pending}
+        icon={<CircleCheck size={20} strokeWidth={1.75} aria-hidden />}
+        onClick={() => {
+          run(() => setDone(exercise.id, !exercise.done));
+        }}
+      >
+        {exercise.done ? 'Done. Tap to go on' : 'I am done'}
+      </Button>
+      <p className="s-small s-muted">
+        Work on paper, or together. Your host sees that you are here, and whether you are done.
+      </p>
+    </div>
+  );
+}
+
+const OVER_FOR_STAFF = 'This session is over. The exercise and the files stay here.';
 const WAITING: Record<LiveView['session']['status'], (when: string) => string> = {
   scheduled: (when) => `This session starts on ${when}. Keep this page open, and you are in.`,
   live: () => 'You are in. Your host has not opened an exercise yet.',
@@ -93,7 +124,8 @@ const WAITING: Record<LiveView['session']['status'], (when: string) => string> =
   cancelled: () => 'This session was cancelled.',
 };
 
-export function Classroom({ id }: { id: string }) {
+/** `home` is the list that somebody comes from, and goes back to. */
+export function Classroom({ id, home }: { id: string; home: string }) {
   const router = useRouter();
   const { data: view, error, reload } = usePolled(getLiveView, id, pace);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -113,12 +145,13 @@ export function Classroom({ id }: { id: string }) {
     void leaveSession(id)
       .catch(() => undefined)
       .finally(() => {
-        router.push('/studio/live');
+        router.push(home);
       });
   };
   const answer = exercise?.answer;
-  const says =
-    !exercise && !slides ? WAITING[session.status] : isLive ? undefined : WAITING[session.status];
+  const waiting =
+    session.classOf || session.status !== 'ended' ? WAITING[session.status] : () => OVER_FOR_STAFF;
+  const says = isLive && (exercise ?? slides) ? undefined : waiting;
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[760px] flex-col gap-6 px-5 pt-5 pb-10">
       <header className="flex items-center gap-4">
@@ -131,7 +164,7 @@ export function Classroom({ id }: { id: string }) {
             Leave
           </Button>
         ) : (
-          <GhostLink href="/studio/live">All sessions</GhostLink>
+          <GhostLink href={home}>All sessions</GhostLink>
         )}
       </header>
       {error && (
@@ -147,11 +180,11 @@ export function Classroom({ id }: { id: string }) {
       )}
       {slides && <FollowSlides host={slides} />}
       {exercise &&
-        (answer ? (
+        (answer && session.classOf ? (
           <Answer
             key={answer.sectionId}
             sessionId={id}
-            course={session.courseCode}
+            course={session.classOf.courseCode}
             exercise={exercise}
             answer={answer}
             // Nothing is sent while leaving, even before the studio knows.
@@ -161,9 +194,14 @@ export function Classroom({ id }: { id: string }) {
         ) : (
           <section className="flex flex-col gap-4">
             <ExerciseText exercise={exercise} />
-            {isLive && me && exercise.closedAt === null && (
-              <StartWriting exerciseId={exercise.id} onStarted={reload} />
-            )}
+            {isLive &&
+              me &&
+              exercise.closedAt === null &&
+              (session.classOf ? (
+                <StartWriting exerciseId={exercise.id} onStarted={reload} />
+              ) : (
+                <StaffDone exercise={exercise} onChanged={reload} />
+              ))}
           </section>
         ))}
       <Files files={files} />

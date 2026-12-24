@@ -25,9 +25,10 @@ const inbox = z.strictObject({
   ),
 });
 const readNow = z.strictObject({
-  /** Only what is about this evidence, or beside this section. With neither, everything. */
+  /** Only what is about this evidence, this section or this paper. With none, everything. */
   artifactId: z.uuid().optional(),
   sectionId: z.uuid().optional(),
+  paperId: z.uuid().optional(),
 });
 const prefs = z.strictObject({
   /** Decisions and messages about evidence. */

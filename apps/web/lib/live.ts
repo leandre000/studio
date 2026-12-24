@@ -12,10 +12,11 @@ import { inKigali } from './courses.ts';
 export interface LiveSession {
   id: string;
   title: string;
-  courseCode: CourseCode;
-  moduleTitle: string;
-  cohortName: string;
+  /** Null when the session is for staff. */
+  classOf: { courseCode: CourseCode; moduleTitle: string; cohortName: string } | null;
   hostName: string;
+  /** Whether this person can open the host console. */
+  canRun: boolean;
   mode: LiveMode;
   status: LiveStatus;
   startsAt: string;
@@ -66,7 +67,8 @@ export interface LiveConsole {
   slides: LiveSlides | null;
   files: LiveFile[];
   exercises: (Exercise & { counts: ProgressCounts })[];
-  expected: number;
+  /** Null when the session is for staff. */
+  expected: number | null;
   participants: Participant[];
   codes: { id: string; createdAt: string; opened: boolean }[];
 }
@@ -77,7 +79,7 @@ export interface LiveView {
   slides: LiveSlides | null;
   files: LiveFile[];
   exercise:
-    (Exercise & { answer: { workbookId: string; sectionId: string; done: boolean } | null }) | null;
+    (Exercise & { done: boolean; answer: { workbookId: string; sectionId: string } | null }) | null;
 }
 
 export interface Projection {
@@ -95,6 +97,8 @@ export interface Projection {
 }
 
 export interface LiveChoices {
+  /** Files of the lessons for staff. */
+  staffFiles: (LiveFile & { track: string })[];
   cohorts: {
     id: string;
     name: string;
@@ -104,8 +108,8 @@ export interface LiveChoices {
 
 export interface SessionPlan {
   title: string;
-  cohortId: string;
-  moduleId: string;
+  /** Null for a session that is for staff. */
+  for: { cohortId: string; moduleId: string } | null;
   startsAt: string;
   mode: LiveMode;
   resourceIds: string[];
@@ -121,6 +125,9 @@ export type NewExercise = Pick<Exercise, 'title' | 'prompt' | 'wordTarget' | 'mi
 };
 
 const of = (id: string, rest = '') => `/live/sessions/${id}${rest}`;
+
+export const STAFF_ONLY = 'Staff only';
+export const audienceOf = ({ classOf }: LiveSession): string => classOf?.cohortName ?? STAFF_ONLY;
 
 export const getLiveSessions = () => callApi<{ sessions: LiveSession[] }>('GET', '/live/sessions');
 export const getLiveChoices = () => callApi<LiveChoices>('GET', '/live/choices');
