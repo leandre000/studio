@@ -12,6 +12,10 @@ test('[FR-STU-001] [FR-CRS-001] a student follows the journey into a course', as
   await expect(page.getByRole('link', { name: /Research Paper.*Opens later/ })).toBeVisible();
   await checkPage(page);
 
+  // On a wide screen the map lies over the whole page, but not over the button.
+  await page.getByRole('link', { name: 'Open RES 202' }).click();
+  await expect(page.getByRole('heading', { name: 'Field Surveys & Data Methods' })).toBeVisible();
+  await page.goBack();
   await page.getByRole('link', { name: /Field Surveys.*12 outcomes/ }).click();
   await expect(page.getByRole('heading', { name: 'Field Surveys & Data Methods' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Journey' })).toHaveAttribute('aria-current', 'page');
