@@ -148,6 +148,7 @@ POST /api/v1/review/items/{id}/assign: course_lead, admin
 POST /api/v1/review/items/{id}/decision: reviewer, course_lead, admin
 POST /api/v1/sources: student
 POST /api/v1/users/bulk-invite: admin
+POST /api/v1/users/links: admin
 POST /api/v1/users/{id}/export: admin
 POST /api/v1/users/{id}/invitations: admin
 POST /api/v1/users: admin

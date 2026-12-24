@@ -1609,3 +1609,117 @@ kbd {
     flex: 1 1 280px;
   }
 }
+
+.first-step,
+.found-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  color: var(--text);
+  text-decoration: none;
+}
+.first-step {
+  height: 100%;
+  background: var(--glass);
+}
+.found-link {
+  min-height: 48px;
+  font-weight: 650;
+}
+.first-step:hover,
+.found-link:hover {
+  background: var(--glass-strong);
+}
+.first-step__number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--blue-500);
+  color: var(--text-on-bright);
+  font-weight: 800;
+}
+
+@media (width < 420px) {
+  .logo-alone .logo-words {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* Invitations to hand over. On paper, two people share a page, to cut apart. */
+.sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  padding: 20px;
+  border-radius: var(--r-control);
+  background: var(--glass);
+}
+.sheet__logo {
+  display: none;
+}
+.sheet__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body:has(.sheets) {
+    > *:not(:has(.sheets)),
+    .s-scrim,
+    .s-dialog__title,
+    .s-dialog__text,
+    .s-dialog__actions,
+    .s-dialog__close {
+      display: none !important;
+    }
+    .s-dialog {
+      position: static;
+      width: auto;
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      background: none;
+      box-shadow: none;
+      transform: none;
+      animation: none;
+    }
+    .sheet {
+      flex-wrap: nowrap;
+      min-height: 118mm;
+      border-bottom: 1px dashed #777;
+      border-radius: 0;
+      background: none;
+      break-inside: avoid;
+      * {
+        color: #000;
+      }
+    }
+    .sheet__logo {
+      display: block;
+      align-self: flex-start;
+      order: 1;
+      width: 40mm;
+      height: 10mm;
+    }
+  }
+}

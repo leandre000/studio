@@ -23,6 +23,7 @@ import {
 } from '../lib/portals.ts';
 import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
+import { FinderButton } from './finder-button.tsx';
 import { Logo } from './logo.tsx';
 import { NewsBell, NewsLink, NewsProvider } from './news.tsx';
 import { PortalSessionContext } from './portal-session.tsx';
@@ -168,11 +169,17 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
 
 /** On a phone, above every page: where you are, what is new, and how it looks. */
 function PhoneBar({ portal }: { portal: Portal }) {
+  const hasFinder = morePageOf(portal) !== undefined;
   return (
     <header className="relative z-10 flex items-center gap-2 px-5 pt-3 pb-1 md:hidden">
-      <LaterLink href={portal.home} className="text-text mr-auto flex min-h-12 items-center">
+      <LaterLink
+        href={portal.home}
+        // Three buttons leave room only for the letters.
+        className={`text-text mr-auto flex min-h-12 items-center ${hasFinder ? 'logo-alone' : ''}`}
+      >
         <Logo />
       </LaterLink>
+      {hasFinder && <FinderButton />}
       <NewsBell />
       <ThemeSwitch />
     </header>
@@ -293,6 +300,7 @@ function StaffFrame({ portal, session, children }: FrameProps) {
         <div className="px-2 pb-4">
           <Logo name={portal.name} />
         </div>
+        <FinderButton inMenu />
         <RailLinks portal={portal} session={session} />
         <div className="mt-auto flex shrink-0 flex-col gap-1">
           <NewsLink />

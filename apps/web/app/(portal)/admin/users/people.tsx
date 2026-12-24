@@ -2,7 +2,7 @@
 
 import { MFA_REQUIRED_ROLES } from '@studio/shared';
 import { Badge, Button, DataTable, Input, type Column } from '@studio/ui';
-import { Upload } from 'lucide-react';
+import { QrCode, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import { Avatar } from '../../../../components/avatar.tsx';
@@ -20,6 +20,7 @@ import { CohortList } from './cohort-list.tsx';
 import { InviteOne } from './invite-one.tsx';
 
 const ListDialog = dynamic(async () => (await import('./list-dialog.tsx')).ListDialog);
+const HandOver = dynamic(async () => (await import('./hand-over.tsx')).HandOver);
 const PersonDialog = dynamic(async () => (await import('./person-dialog.tsx')).PersonDialog);
 
 const never = () => false;
@@ -103,6 +104,7 @@ export function People() {
   const cohorts = useWatched(getCohorts, never);
   const [isListOpen, setIsListOpen] = useState(false);
   const [managed, setManaged] = useState<Member>();
+  const [handed, setHanded] = useState<Member | 'cohort'>();
   if (!cohorts.data) return <Waking error={cohorts.error} />;
 
   const reload = () => {
@@ -135,6 +137,14 @@ export function People() {
             }}
           >
             Invite from a CSV
+          </Button>
+          <Button
+            icon={<QrCode size={18} strokeWidth={1.75} aria-hidden />}
+            onClick={() => {
+              setHanded('cohort');
+            }}
+          >
+            Hand over invitations
           </Button>
         </div>
         <FormError>{error?.message}</FormError>
@@ -185,8 +195,21 @@ export function People() {
             setManaged(undefined);
             reload();
           }}
+          onHandOver={() => {
+            setHanded(managed);
+            setManaged(undefined);
+          }}
           onClose={() => {
             setManaged(undefined);
+          }}
+        />
+      )}
+      {handed && (
+        <HandOver
+          cohorts={cohorts.data.cohorts}
+          {...(handed !== 'cohort' && { person: handed })}
+          onClose={() => {
+            setHanded(undefined);
           }}
         />
       )}

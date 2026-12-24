@@ -75,3 +75,28 @@ test('[FR-ANL-001] [FR-ANL-002] [FR-ANL-003] the overview and analytics show the
   );
   await checkPage(page);
 });
+
+test('staff find a student or a page from anywhere', async ({ page, isMobile }) => {
+  const cohort = await addCohort();
+  const student = await addStudent(cohort);
+  const reviewer = await addPerson('reviewer');
+  await joinStaff(reviewer, 'reviewer', cohort);
+  await openAs(page, reviewer, '/ops');
+  await expect(page.getByRole('heading', { name: 'Your first three steps' })).toBeVisible();
+  if (isMobile) await page.getByRole('button', { name: 'Find' }).click();
+  else await page.keyboard.press('Control+K');
+  const field = page.getByRole('searchbox', { name: 'Page or student' });
+  await expect(field).toBeFocused();
+  await expect(page.getByRole('list', { name: 'Found' }).getByText('People')).toHaveCount(0);
+  await field.fill(student.fullName.slice(0, 10));
+  await expect(page.getByRole('link', { name: student.fullName })).toBeVisible();
+  await checkPage(page);
+  await field.press('Enter');
+  await expect(page.getByRole('heading', { name: student.fullName })).toBeVisible();
+
+  await page.goto('/ops');
+  await page.getByRole('button', { name: 'Hide this' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Cohort health' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your first three steps' })).toHaveCount(0);
+});

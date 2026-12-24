@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import type { Section } from '../lib/portals.ts';
 
 /** A page that has nothing in it yet, over the landscape. */
-export function EmptySection({ section }: { section: Section }) {
+export function EmptySection({ section, children }: { section: Section; children?: ReactNode }) {
   const [title, text] = section.empty;
   return (
     <>
@@ -15,6 +16,7 @@ export function EmptySection({ section }: { section: Section }) {
         <div className="relative flex max-w-[560px] flex-col items-center gap-3 text-center">
           <h2 className="s-h1">{title}</h2>
           <p className="s-body-lg">{text}</p>
+          {children && <div className="w-full pt-6">{children}</div>}
         </div>
       </div>
     </>

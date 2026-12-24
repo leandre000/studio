@@ -51,6 +51,7 @@ const ACTION_NAMES = new Map([
   ['user.changed_own_name', 'Changed their own name'],
   ['users.invited', 'Person invited'],
   ['users.invited_again', 'Person invited again'],
+  ['users.link_given', 'Link to hand over made'],
   ['users.renamed', 'Person renamed'],
   ['users.roles_changed', 'Roles changed'],
   ['users.email_change_requested', 'New email asked for'],

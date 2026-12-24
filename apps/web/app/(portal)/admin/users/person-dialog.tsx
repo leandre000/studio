@@ -16,9 +16,11 @@ const sameList = (one: readonly string[], other: readonly string[]) =>
 function AccountActions({
   person,
   onChanged,
+  onHandOver,
 }: {
   person: Member;
   onChanged: (title: string) => void;
+  onHandOver: () => void;
 }) {
   const isOff = person.status === 'deactivated';
   const resend = useAction(async () => {
@@ -42,6 +44,11 @@ function AccountActions({
             Send the invitation again
           </Button>
         )}
+        {(person.status === 'invited' || person.status === 'active') && (
+          <Button onClick={onHandOver}>
+            {person.status === 'invited' ? 'Hand over a link' : 'Link for a new password'}
+          </Button>
+        )}
         {person.mfaEnabled && (
           <Button loading={reset.pending} onClick={reset.run}>
             Reset two-step sign-in
@@ -60,11 +67,13 @@ export function PersonDialog({
   person,
   cohorts,
   onChanged,
+  onHandOver,
   onClose,
 }: {
   person: Member;
   cohorts: Cohort[];
   onChanged: () => void;
+  onHandOver: () => void;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -158,7 +167,7 @@ export function PersonDialog({
       <FormError>{error?.field('roles') ?? error?.field('courses') ?? error?.summary}</FormError>
       {!isMe && (
         <>
-          <AccountActions person={person} onChanged={done} />
+          <AccountActions person={person} onChanged={done} onHandOver={onHandOver} />
           <PersonData
             person={person}
             onErased={() => {

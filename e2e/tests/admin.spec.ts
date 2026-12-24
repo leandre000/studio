@@ -50,6 +50,23 @@ test('[FR-ADM-003] an administrator makes a cohort, invites a student and turns 
   await expect(managing).toBeHidden();
   await person.getByRole('button', { name: `Manage ${student}` }).click();
   await expect(managing.getByRole('checkbox', { name: /^RES 202/ })).toBeChecked();
+
+  // [FR-AUTH-002] For somebody whom an email does not reach.
+  await managing.getByRole('button', { name: 'Hand over a link' }).click();
+  const handing = page.getByRole('dialog', { name: `A link for ${student}` });
+  await handing.getByRole('button', { name: 'Make a new link' }).click();
+  await expect(handing.getByRole('img', { name: `Code for ${student}` })).toBeVisible();
+  await checkPage(page);
+  await handing.getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'Hand over invitations' }).click();
+  const all = page.getByRole('dialog', { name: 'Invitations to hand over' });
+  await all.getByLabel('Cohort').click();
+  await page.getByRole('option', { name: cohort }).click();
+  await all.getByRole('button', { name: 'Make the links' }).click();
+  await expect(all.getByRole('list', { name: 'Links' })).toContainText(student);
+  await all.getByRole('button', { name: 'Close' }).first().click();
+
+  await person.getByRole('button', { name: `Manage ${student}` }).click();
   await managing.getByRole('button', { name: 'Turn the account off' }).click();
   await expect(person).toContainText('Turned off');
 });
