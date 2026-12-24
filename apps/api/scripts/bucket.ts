@@ -111,7 +111,9 @@ export class Lock {
     const salt = locked.subarray(MARK.length, MARK.length + SALT);
     const iv = locked.subarray(MARK.length + SALT, LOCK_BYTES - TAG);
     const tag = locked.subarray(LOCK_BYTES - TAG, LOCK_BYTES);
-    const decipher = createDecipheriv('aes-256-gcm', this.#keyFor(salt), iv);
+    const decipher = createDecipheriv('aes-256-gcm', this.#keyFor(salt), iv, {
+      authTagLength: TAG,
+    });
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(locked.subarray(LOCK_BYTES)), decipher.final()]);
   }
