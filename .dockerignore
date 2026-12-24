@@ -8,3 +8,6 @@
 **/.env*
 .git
 docs
+docker/*
+!docker/Dockerfile
+**/zz-*
