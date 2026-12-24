@@ -13,6 +13,7 @@ import {
   getResources,
   placeOf,
   removeResource,
+  NOT_SCANNED,
   stateOf,
   type Resource,
   type Resources,
@@ -115,13 +116,10 @@ export function TeachingFiles() {
           </Button>
         )}
       </header>
-      {data.uploadsOpen && data.testDataOnly && (
+      {data.uploadsOpen && data.scanning !== 'on' && (
         <p className="flex items-start gap-3 rounded-2xl bg-(--disc) p-4">
           <Info size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
-          <span>
-            <strong>Test data only.</strong> Files are not scanned here yet, so please add nothing
-            real.
-          </span>
+          <span>{NOT_SCANNED[data.scanning]}</span>
         </p>
       )}
       {!data.uploadsOpen && (

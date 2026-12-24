@@ -59,6 +59,8 @@ const schema = z.object({
   CLAMAV_HOST: optionalText,
   /** Allows uploads without a scanner. Never where real people's files can come in (FR-EVD-005). */
   TEST_DATA_ONLY: flag.default(false),
+  /** Without a scanner, students add only photos and CSV tables (docs/decisions.md). */
+  SAFE_FILES_ONLY: flag.default(false),
   /** The commit that is running, set when deploying. */
   RELEASE: optionalText,
   /** How many proxies sit in front of the API, so the client address can be trusted. */

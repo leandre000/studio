@@ -69,7 +69,7 @@ export class ResourcesService {
     const reach = reachOf(identity.roles, 'resource.manage');
     return {
       uploadsOpen: this.#uploads.areOpen,
-      testDataOnly: this.#uploads.testDataOnly,
+      scanning: this.#uploads.scanning,
       maxMegabytes: most,
       resources: rows.map((row) => ({
         id: row.id,

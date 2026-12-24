@@ -104,7 +104,7 @@ export class AuthoringService {
       revision: version.revision,
       content: version.content,
       uploadsOpen: this.#uploads.areOpen,
-      testDataOnly: this.#uploads.testDataOnly,
+      scanning: this.#uploads.scanning,
       maxMegabytes: most,
       files,
     };

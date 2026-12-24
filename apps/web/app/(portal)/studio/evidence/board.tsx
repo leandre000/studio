@@ -12,7 +12,7 @@ import { ApiError } from '../../../../lib/api.ts';
 import { getPathway } from '../../../../lib/courses.ts';
 import {
   getBoard,
-  problemWith,
+  problemWithEvidence,
   sendEvidence,
   startReplacement,
   type Board,
@@ -71,7 +71,7 @@ export function EvidenceBoard() {
   const choose = (files: Iterable<File>) => {
     const good: File[] = [];
     for (const file of files) {
-      const problem = problemWith(file);
+      const problem = problemWithEvidence(file, board.scanning);
       if (problem) toast({ kind: 'problem', title: 'Not added', detail: problem });
       else good.push(file);
     }
@@ -150,12 +150,21 @@ export function EvidenceBoard() {
         )}
       </header>
 
-      {board.uploadsOpen && board.testDataOnly && (
+      {board.uploadsOpen && board.scanning !== 'on' && (
         <p className="flex items-start gap-3 rounded-2xl bg-(--disc) p-4">
           <Info size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
           <span>
-            <strong>Test data only.</strong> Files are not scanned here yet, so please add nothing
-            real, and nothing about real people.
+            {board.scanning === 'test_data' ? (
+              <>
+                <strong>Test data only.</strong> Files are not scanned here yet, so please add
+                nothing real, and nothing about real people.
+              </>
+            ) : (
+              <>
+                <strong>Photos and CSV tables.</strong> Other types of files will follow later. Save
+                a spreadsheet as CSV before you add it.
+              </>
+            )}
           </span>
         </p>
       )}
@@ -192,7 +201,11 @@ export function EvidenceBoard() {
         ))}
         {canAdd && (
           <div className="flex flex-col gap-5">
-            <Dropzone isFirst={board.artifacts.length === 0} onFiles={choose} />
+            <Dropzone
+              scanning={board.scanning}
+              isFirst={board.artifacts.length === 0}
+              onFiles={choose}
+            />
             {[...sending].map(([id, one]) => (
               <UploadCard key={id} {...one} />
             ))}
@@ -223,6 +236,7 @@ export function EvidenceBoard() {
         <DetailsDialog
           key={open.id}
           evidence={open}
+          scanning={board.scanning}
           canReplace={board.uploadsOpen && !sending.has(open.id)}
           onReplace={async (file) => {
             void send(await startReplacement(open.id, file), file);

@@ -1,3 +1,4 @@
+import type { Scanning } from '@studio/shared';
 import { ProgressRing } from '@studio/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Picture } from '../../../../components/picture.tsx';
@@ -6,8 +7,10 @@ import { megabytes } from '../../../../lib/evidence.ts';
 /** Files can be dropped anywhere on the page. This shows where they go (FR-EVD-001). */
 export function Dropzone({
   isFirst,
+  scanning,
   onFiles,
 }: {
+  scanning: Scanning;
   isFirst: boolean;
   onFiles: (files: Iterable<File>) => void;
 }) {
@@ -49,7 +52,9 @@ export function Dropzone({
       <p>
         {isFirst
           ? 'Your first photo from the field belongs here.'
-          : 'Photos, CSV, R scripts, notes or slides'}
+          : scanning === 'safe_files'
+            ? 'Photos or CSV tables'
+            : 'Photos, CSV, R scripts, notes or slides'}
       </p>
     </div>
   );

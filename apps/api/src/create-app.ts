@@ -146,6 +146,7 @@ export async function createApp({
     storage,
     scanner,
     testDataOnly: config.TEST_DATA_ONLY,
+    safeFilesOnly: config.SAFE_FILES_ONLY,
     checkFiles: () => {
       checker.wake();
     },

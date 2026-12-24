@@ -2,11 +2,13 @@ import {
   fileTypeOf,
   isPicture,
   MAX_EVIDENCE_BYTES,
+  studentsMayAdd,
   type ArtifactStatus,
   type CourseCode,
   type CoverageState,
   type FileType,
   type Rejection,
+  type Scanning,
   type VersionState,
 } from '@studio/shared';
 import { callApi } from './api.ts';
@@ -47,7 +49,7 @@ export interface Evidence {
 
 export interface Board {
   uploadsOpen: boolean;
-  testDataOnly: boolean;
+  scanning: Scanning;
   artifacts: Evidence[];
 }
 
@@ -139,6 +141,15 @@ export function problemWith(file: File, maxMegabytes = MAX_EVIDENCE_BYTES / MEGA
     return `${file.name} is larger than ${maxMegabytes} MB.`;
   }
   return undefined;
+}
+
+/** The same for a student's evidence, which can be fewer types of files. */
+export function problemWithEvidence(file: File, scanning: Scanning) {
+  const type = fileTypeOf(file.name);
+  if (scanning === 'safe_files' && !(type && studentsMayAdd(type, scanning))) {
+    return `${file.name} cannot be added for now. Photos and CSV tables are fine. Save a spreadsheet as CSV first.`;
+  }
+  return problemWith(file);
 }
 
 export const isPhoto = (file: File): boolean => {

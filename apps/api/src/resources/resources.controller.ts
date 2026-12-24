@@ -5,6 +5,7 @@ import {
   MAX_RESOURCE_MB,
   REJECTIONS,
   RESOURCE_KINDS,
+  SCANNING,
   VERSION_STATES,
 } from '@studio/shared';
 import type { Request } from 'express';
@@ -62,8 +63,8 @@ const resource = z.strictObject({
 const listQuery = z.strictObject({ moduleId: z.uuid().optional() });
 const list = z.strictObject({
   uploadsOpen: z.boolean(),
-  /** True where files are not scanned, so only made-up ones may be used. */
-  testDataOnly: z.boolean(),
+  /** What keeps uploads safe. */
+  scanning: z.enum(SCANNING),
   maxMegabytes: z.int(),
   resources: z.array(resource),
 });

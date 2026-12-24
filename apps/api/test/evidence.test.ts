@@ -263,11 +263,30 @@ describe('[FR-EVD-005] checking', () => {
       return answer.body as EvidenceList;
     };
     expect(await isOpen({})).toMatchObject({ uploadsOpen: false });
-    expect(await isOpen(storage.env)).toMatchObject({ uploadsOpen: false, testDataOnly: false });
+    expect(await isOpen(storage.env)).toMatchObject({ uploadsOpen: false });
     expect(await isOpen({ ...storage.env, TEST_DATA_ONLY: 'true' })).toMatchObject({
       uploadsOpen: true,
-      testDataOnly: true,
+      scanning: 'test_data',
     });
+    expect(await isOpen({ ...storage.env, SAFE_FILES_ONLY: 'true' })).toMatchObject({
+      uploadsOpen: true,
+      scanning: 'safe_files',
+    });
+  });
+
+  it('takes only photos and tables from students while files are not scanned', async () => {
+    const other = await startTestApi({ env: { ...storage.env, SAFE_FILES_ONLY: 'true' } });
+    const start = (name: string) =>
+      request(other.server)
+        .post('/api/v1/artifacts/upload-slot')
+        .set({ 'x-test-role': 'student', 'x-csrf-token': TEST_CSRF, origin: APP_ORIGIN })
+        .send({ ...about(), file: { name, size: 10 } });
+    const refused = await start('notes.pdf');
+    expect(refused.body).toMatchObject({ code: 'FILE_REJECTED' });
+    // This one gets past the types. The course is not in this database.
+    const table = await start('counts.csv');
+    expect((table.body as { code?: string }).code).not.toBe('FILE_REJECTED');
+    await other.close();
   });
 });
 
