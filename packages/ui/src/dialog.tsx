@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { Dialog as Radix } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { startTransition, type ReactNode } from 'react';
 import { IconButton } from './button.tsx';
 
 export interface DialogProps {
@@ -26,10 +26,19 @@ export function Dialog({
   wide,
   children,
   actions,
+  onOpenChange,
   ...rest
 }: DialogProps) {
+  const change = (open: boolean) => {
+    if (!open) onOpenChange?.(false);
+    // On a slow phone the button shows first that it was pressed, and the window follows.
+    else
+      startTransition(() => {
+        onOpenChange?.(true);
+      });
+  };
   return (
-    <Radix.Root {...rest}>
+    <Radix.Root {...rest} onOpenChange={change}>
       {trigger && <Radix.Trigger asChild>{trigger}</Radix.Trigger>}
       <Radix.Portal>
         <Radix.Overlay className="s-scrim" />
