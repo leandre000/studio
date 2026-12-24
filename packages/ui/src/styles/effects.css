@@ -4,7 +4,7 @@
 [data-effects='reduced'] *::before,
 [data-effects='reduced'] *::after {
   animation: none !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
   backdrop-filter: none !important;
 }
 [data-effects='reduced'] :is(.s-btn, .s-card--lifted):hover {
@@ -21,7 +21,7 @@
 }
 /* The bounce becomes a short colour fade (TDB 3.13, rule 5). */
 [data-effects='reduced'] .s-nav__item {
-  transition-duration: var(--dur-fast) !important;
+  transition: color var(--dur-fast) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -29,13 +29,13 @@
   *::before,
   *::after {
     animation: none !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
   :is(.s-btn, .s-card--lifted):hover {
     transform: none;
   }
   .s-nav .s-nav__item {
-    transition-duration: var(--dur-fast) !important;
+    transition: color var(--dur-fast) !important;
   }
 }
 

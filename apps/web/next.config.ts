@@ -13,6 +13,14 @@ const config: NextConfig = {
   images: { unoptimized: true },
   // Each page loads only the parts of these that it uses.
   experimental: { optimizePackageImports: ['@studio/ui', 'radix-ui'] },
+  // Pages get their headers in proxy.ts, which these files do not pass.
+  // eslint-disable-next-line @typescript-eslint/require-await -- Next.js asks for a promise.
+  headers: async () => [
+    {
+      source: '/_next/static/:path*',
+      headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }],
+    },
+  ],
   // The browser only ever talks to this site, so the session cookie stays first-party (TDB 1.5).
   // eslint-disable-next-line @typescript-eslint/require-await -- Next.js asks for a promise.
   rewrites: async () => [

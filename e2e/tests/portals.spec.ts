@@ -44,7 +44,7 @@ test('[J14] staff see what their role allows', async ({ page }) => {
   await acceptPrivacy(page);
   await expectStaffHome(page);
   await checkPage(page);
-  await expect(page.getByRole('link', { name: 'Queue' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Queue', exact: true })).toBeVisible();
   for (const name of HIDDEN_FROM_REVIEWERS) {
     await expect(page.getByRole('link', { name })).toHaveCount(0);
   }
