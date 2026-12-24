@@ -95,7 +95,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The studio has a smaller file of the Inter font.** Every page needs it before its words have their final look, and the whole one is 73 KB. `packages/ui/src/styles/inter-latin-studio.woff2` (35 KB) has the letters of English, French and Kinyarwanda and the weights 400 to 800, which are all the studio uses. A text with other letters loads the whole font as well. It was cut from `inter-latin-opsz-normal.woff2` of `@fontsource-variable/inter` with `fonttools varLib.instancer <file> wght=400:800 -o small.ttf`, then `pyftsubset small.ttf --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC,U+2212 --flavor=woff2 --layout-features=kern,ccmp,tnum --name-IDs=0,1,2,13,14`. Its licence is the SIL OFL 1.1 too, and stands beside it. The speed check found this on GitHub's computers: one with Inter installed never loads the file.
 
-**The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
+**The test site's API runs on Vercel, not Render.** Leandre chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
 

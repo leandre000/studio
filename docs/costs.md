@@ -16,4 +16,4 @@ One row per service. Prices are copied from the vendors' own pages on **23 Decem
 
 **Fixed costs a month, before use:** API $7 to $25, scanner $85 and website $20 are **$112 to $130**. The database comes on top. The smallest one, a quarter of a computing unit that never sleeps, is about 182 unit hours, or $19 a month. The scanner is most of it, so ask first whether it can run on a server that RCIL has already.
 
-Pascal or the CTO approves the budget. See `DECISIONS-PENDING.md`.
+Leandre or the CTO approves the budget. See `DECISIONS-PENDING.md`.

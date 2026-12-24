@@ -57,7 +57,7 @@ Date: 22 December 2026. Source: "Learning Studio: document conflicts and open is
 | OI-07 | No AI provider is chosen. | Applied | SRS 8.2; `docs/decisions.md` | None |
 | OI-08 | Three starter tracks; only "Protecting student data" is mandatory. Owner names are blanks to fill in. | Open | SRS 8.2; TDB 4.6, App. C R21; Prompt 4.19 | None |
 | OI-09 | Plan for 60 people and one projector, about 0.5 Mbit/s each way plus slides. Venue tested before the Phase 2 build; slides offered as an offline PDF. | Open | SRS 7, 8.2; TDB 3.14, 7.4, 11 Phase 2; Prompt 4.17, Part 13 | None |
-| OI-10 | Pascal approved the redesigned studio screens as the look to build from on 22 December 2026. The 20 screens drawn afterwards wait for review by Pascal. The product owner name is a blank to fill in. | Open | SRS Document Control, 4.1, 8.2; TDB 3.1, 3.2, 3.4, 3.8, 11 Phase 0; Prompt 4.2, 4.3, 4.10, 4.11, 4.15, 4.16, Part 13 | UI-15 amended |
+| OI-10 | Leandre approved the redesigned studio screens as the look to build from on 22 December 2026. The 20 screens drawn afterwards wait for review by Leandre. The product owner name is a blank to fill in. | Open | SRS Document Control, 4.1, 8.2; TDB 3.1, 3.2, 3.4, 3.8, 11 Phase 0; Prompt 4.2, 4.3, 4.10, 4.11, 4.15, 4.16, Part 13 | UI-15 amended |
 
 ## Where items affected each other
 
@@ -84,7 +84,7 @@ Date: 22 December 2026. Source: "Learning Studio: document conflicts and open is
 10. **Knock-on schema.** `review_items.enrollment_id`, `artifacts.verified_version`, `workbook_versions.retained_reason`, `report_releases`, and `email_changes` were added so the rules above can be enforced.
 11. **Event stream (C22).** With notifications moved to Phase 2, the Phase 1 upload screen polls for the scan result.
 12. **Restored backups (C6).** Erasures are run again after a restore, otherwise a restore would bring erased people back.
-13. **Revision author.** The rows say "Pascal, edited by Claude". Change this if another name should stand there.
+13. **Revision author.** The rows say "Leandre, edited by Claude". Change this if another name should stand there.
 14. **Approved screens (OI-10).** Three written rules were changed to match them: the light-theme focus ring is #0B6EA8, Revision Needed text on the dark theme is #FF7A7A, and illustrations are filled instead of line drawings. The numbers on the screens, such as a cohort of 24, are examples.
 
 ## Repairs made while rebuilding the files

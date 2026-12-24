@@ -1,6 +1,6 @@
 # Brief for the penetration test
 
-For whoever offers or does the independent test before the pilot (NFR-SEC-007, C9). _Provisional: Pascal decides about the cost and the company._
+For whoever offers or does the independent test before the pilot (NFR-SEC-007, C9). _Provisional: Leandre decides about the cost and the company._
 
 ## What it is
 
