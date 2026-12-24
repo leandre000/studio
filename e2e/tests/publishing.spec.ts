@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { checkPage, expect, test } from './fixtures.ts';
+import { checkPage, expect, nameOf, test } from './fixtures.ts';
 import {
   addCohort,
   addPerson,
@@ -83,7 +83,7 @@ test('[J12] [FR-PUB-004] a paper is approved, published with a link, and taken b
   await checkPage(stranger);
   const file = stranger.waitForEvent('download');
   await stranger.getByRole('button', { name: 'Download the PDF' }).click();
-  expect((await file).suggestedFilename()).toBe(`${title}.pdf`);
+  expect(await nameOf(file)).toBe(`${title}.pdf`);
 
   await page.getByRole('button', { name: 'Stop sharing' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Stop sharing' }).click();
@@ -209,5 +209,5 @@ test('[J29] [FR-PUB-007] a report reaches the funder it was released to', async 
   await openAs(other, funder, '/impact');
   const file = other.waitForEvent('download');
   await other.getByRole('button', { name: `Download the report: ${title}` }).click();
-  expect((await file).suggestedFilename()).toBe(`${title}.pdf`);
+  expect(await nameOf(file)).toBe(`${title}.pdf`);
 });

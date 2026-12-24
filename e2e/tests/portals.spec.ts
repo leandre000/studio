@@ -142,7 +142,7 @@ test('[FR-AUTH-009] settings sign out other devices', async ({ page, browser }) 
   await signIn(page, person.email);
   await expectStudentHome(page, person);
   await openSettings(page);
-  await expect(page.getByText('This device')).toBeVisible();
+  await expect(page.getByText('This device', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out everywhere else' }).click();
   await expect(page.getByRole('button', { name: 'Sign out device' })).toHaveCount(0);
   await other.reload();

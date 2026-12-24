@@ -194,8 +194,10 @@ test('[FR-NTF-001] a student sees what is new, and marks it as read', async ({ p
   const news = page.getByRole('link', { name: /^New: A new message for you/ });
   await expect(news).toHaveCount(2);
   await checkPage(page);
-  // Opening one reads that one.
+  // Opening one reads that one. Leaving the page earlier would cut that off.
+  const read = page.waitForResponse('**/api/v1/notifications/read');
   await news.first().click();
+  expect((await read).status()).toBe(204);
   await expect(page.getByText('Very clear')).toBeVisible();
   // A phone has the bell on the home page only.
   await page.goto('/studio');

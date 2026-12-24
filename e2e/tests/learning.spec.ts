@@ -1,4 +1,4 @@
-import { checkPage, expect, test } from './fixtures.ts';
+import { checkPage, expect, nameOf, test } from './fixtures.ts';
 import { addPerson, openAs } from './people.ts';
 
 const word = () => crypto.randomUUID().slice(0, 8);
@@ -96,7 +96,7 @@ test('[J21] [FR-SLS-002] [FR-SLS-004] [FR-SLS-008] a course lead writes lessons,
   await checkPage(page);
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download your certificate' }).click();
-  expect((await file).suggestedFilename()).toBe(`Certificate, ${title}.pdf`);
+  expect(await nameOf(file)).toBe(`Certificate, ${title}.pdf`);
 });
 
 test('[J21] [FR-SLS-001] a student finds no Learning Space', async ({ page }) => {

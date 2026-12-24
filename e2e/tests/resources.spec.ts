@@ -1,4 +1,4 @@
-import { checkPage, expect, test } from './fixtures.ts';
+import { checkPage, expect, nameOf, test } from './fixtures.ts';
 import { addPerson, joinCourse, openAs } from './people.ts';
 import { isDrawn, pdfWith } from './pdf.ts';
 
@@ -49,9 +49,7 @@ test('[J24] [FR-EVD-012] [FR-EVD-013] a reviewer adds slides, and a student read
   await expect.poll(() => isDrawn(studentPage)).toBe(true);
   const download = studentPage.waitForEvent('download');
   await viewer.getByRole('button', { name: `Download ${title}` }).click();
-  // WebKit 27 on Linux writes an underscore where the name has a space.
-  const fileName = (await download).suggestedFilename().replace('_', ' ');
-  expect(fileName).toBe(`${title}.pdf`);
+  expect(await nameOf(download)).toBe(`${title}.pdf`);
   await studentPage.context().close();
 
   await row.getByRole('button', { name: `Remove ${title}` }).click();
