@@ -118,3 +118,10 @@ export async function prepareForOffline(isComplete: boolean): Promise<void> {
     // The browser does not allow it here. The studio then needs a connection.
   }
 }
+
+/** For staff and funders, whose pages need a connection: at least a page that says so. */
+export async function prepareForNoConnection(): Promise<void> {
+  if (process.env.NODE_ENV === 'development' || !('serviceWorker' in navigator)) return;
+  // The browser may not allow it here.
+  await navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+}

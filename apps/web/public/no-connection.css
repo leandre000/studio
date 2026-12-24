@@ -1,0 +1,45 @@
+/* The service worker keeps this for the page without a connection, so it needs nothing else. */
+:root {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+}
+[data-theme='blue'] {
+  --bg: #0d3c6b;
+}
+[data-theme='light'] {
+  --bg: #ffffff;
+  --text: #0f172a;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    450 18px/28px 'Inter',
+    system-ui,
+    sans-serif;
+}
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 72px 20px;
+}
+h1 {
+  margin: 24px 0 8px;
+  font-size: 34px;
+  line-height: 40px;
+}
+a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  background: #1cb0f6;
+  color: #0f172a;
+  font-weight: 700;
+  text-decoration: none;
+}
+a:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}

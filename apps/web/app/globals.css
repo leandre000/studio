@@ -57,6 +57,21 @@
   --road: #dcebf7;
   --roadline: #a9c4db;
 }
+[data-theme='blue'] {
+  --sky: linear-gradient(180deg, #0a2f57 0%, #11508c 55%, #2b7fc4 100%);
+  --h1a: #1a5c99;
+  --h1b: #216aac;
+  --h2a: #2f7d3b;
+  --h2b: #3b9147;
+  --h3a: #1779ba;
+  --h3b: #1f8bcd;
+  --t1: #75d64b;
+  --t2: #a4e986;
+  --trunk: #0b2a49;
+  --disc: #1b588e;
+  --road: #17528a;
+  --roadline: #5c93c6;
+}
 
 @theme inline {
   --color-bg: var(--bg);
@@ -137,6 +152,34 @@
       outline-offset: -2px;
     }
   }
+}
+
+.theme-menu {
+  position: absolute;
+  z-index: 40;
+  padding: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--raised);
+  box-shadow: 0 16px 40px rgb(4 12 28 / 0.32);
+}
+.theme-choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
+}
+.theme-choice:is(:hover, [aria-pressed='true']) {
+  background: var(--glass-strong);
+}
+[data-theme='light'] .theme-choice:is(:hover, [aria-pressed='true']) {
+  background: var(--bg-deep);
 }
 
 .bubble {
@@ -566,7 +609,7 @@
 }
 .evidence-table {
   margin: 14px 16px;
-  font: 13px/28px var(--font-mono);
+  font: 14px/28px var(--font-mono);
   white-space: nowrap;
 }
 .evidence-table :is(th, td) {
@@ -1426,5 +1469,143 @@ kbd {
     flex-shrink: 0;
     width: 88px;
     height: 88px;
+  }
+}
+
+/* The smallest phones have room for the letters only. */
+@media (width < 350px) {
+  .logo-words {
+    display: none;
+  }
+}
+
+/* The page behind "More" on a phone. */
+.more-link {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 650;
+  line-height: 22px;
+  text-decoration: none;
+}
+.more-link:hover {
+  background: var(--raised);
+}
+
+/* The first page, for everybody. */
+.landing-h1 {
+  font-size: clamp(40px, 7vw, 72px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.landing-h2 {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.landing-courses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 20px;
+  padding-top: 40px;
+}
+.landing-courses li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  line-height: 22px;
+  text-align: center;
+}
+.landing-course {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 10px;
+  border: 5px solid var(--blue-500);
+  border-radius: 50%;
+  background: var(--disc);
+}
+@media (min-width: 768px) {
+  .landing-courses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .landing-courses {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* A phone with the studio on it, beside the first words where there is room. */
+.landing-phone {
+  display: none;
+  position: absolute;
+  top: 84px;
+  right: max(40px, calc(50% - 520px));
+  width: 312px;
+  overflow: hidden;
+  border: 10px solid #0a1020;
+  border-radius: 46px;
+  background: var(--bg);
+  box-shadow: 0 32px 64px rgb(4 12 28 / 0.4);
+}
+.landing-phone img {
+  display: none;
+  width: 100%;
+  height: auto;
+}
+[data-theme='blue'] .landing-phone__blue,
+[data-theme='dark'] .landing-phone__dark,
+[data-theme='light'] .landing-phone__light {
+  display: block;
+}
+@media (min-width: 1024px) {
+  .landing-phone {
+    display: block;
+  }
+}
+
+/* Above a live session: beside each other, and on a phone in two short rows of buttons. */
+.console-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.console-head__title,
+.console-head__mode {
+  grid-column: 1 / -1;
+}
+.console-head__mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media (width < 640px) {
+  .console-head .s-btn {
+    width: 100%;
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 640px) {
+  .console-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .console-head__title {
+    flex: 1 1 280px;
   }
 }

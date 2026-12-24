@@ -7,10 +7,13 @@ const IS_DEV = process.env.NODE_ENV === 'development';
 /** Security headers for every page (TDB 5.4). The API sets its own. */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64');
+  // This page is kept as a plain file, so its one script cannot carry the nonce.
+  const isPlainFile = request.nextUrl.pathname === '/no-connection.html';
+  const ownScripts = isPlainFile ? '' : ` 'nonce-${nonce}' 'strict-dynamic'`;
   const policy = [
     "default-src 'self'",
     // React's development build needs eval.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self'${ownScripts}${IS_DEV ? " 'unsafe-eval'" : ''}`,
     // With a sample, the browser tests can say which style was refused.
     `style-src 'self' 'report-sample' ${IS_DEV ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     `img-src 'self' data: blob: ${STORAGE}`,

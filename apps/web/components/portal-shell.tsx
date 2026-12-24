@@ -2,20 +2,21 @@
 
 import { BottomNav, loadToastList, ToastProvider } from '@studio/ui';
 import { setNonce } from 'get-nonce';
-import { User } from 'lucide-react';
+import { LayoutGrid, User } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { showAppearance } from '../lib/appearance.ts';
-import { keepOnDevice, prepareForOffline } from '../lib/offline.ts';
+import { keepOnDevice, prepareForNoConnection, prepareForOffline } from '../lib/offline.ts';
 import { useSessionHere } from '../lib/hooks.ts';
 import {
-  IN_PHONE_BAR,
   isPortalPage,
   isFullScreen,
   newsOf,
   portalFor,
   sectionHrefOf,
+  morePageOf,
+  phoneBarOf,
   settingsOf,
   visibleGroups,
   type Portal,
@@ -23,8 +24,9 @@ import {
 import { nextPage, type Session } from '../lib/session.ts';
 import { Avatar } from './avatar.tsx';
 import { Logo } from './logo.tsx';
-import { NewsLink, NewsProvider } from './news.tsx';
+import { NewsBell, NewsLink, NewsProvider } from './news.tsx';
 import { PortalSessionContext } from './portal-session.tsx';
+import { ThemeSwitch } from './theme-switch.tsx';
 import { Waking } from './waking.tsx';
 import { LaterLink } from './later-link.tsx';
 
@@ -35,7 +37,12 @@ const LiveBar = dynamic(async () => (await import('./live-bar.tsx')).LiveBar);
 const pagesOf = (session: Session): string[] => {
   const portal = portalFor(session.roles);
   const sections = visibleGroups(portal, session.roles).flatMap((group) => group.sections);
-  return [...sections.map((section) => section.href), settingsOf(portal), newsOf(portal) ?? ''];
+  return [
+    ...sections.map((section) => section.href),
+    settingsOf(portal),
+    newsOf(portal),
+    morePageOf(portal),
+  ].filter((page) => page !== undefined);
 };
 
 /** Signed in completely, and on a page this person's roles give them. */
@@ -123,8 +130,8 @@ interface FrameProps {
 function RailLinks({ portal, session }: Omit<FrameProps, 'children'>) {
   const here = sectionHrefOf(usePathname());
   return visibleGroups(portal, session.roles).map(({ title, sections }) => (
-    <div key={title ?? ''} className="flex shrink-0 gap-1 md:flex-col">
-      {title && <p className="s-small s-muted hidden px-3 pt-4 pb-1 md:block">{title}</p>}
+    <div key={title ?? ''} className="flex shrink-0 flex-col gap-1">
+      {title && <p className="s-small s-muted px-3 pt-4 pb-1">{title}</p>}
       {sections.map(({ href, label, caption, icon: Icon }) => (
         <LaterLink
           key={href}
@@ -135,7 +142,7 @@ function RailLinks({ portal, session }: Omit<FrameProps, 'children'>) {
           <Icon size={20} strokeWidth={1.75} aria-hidden />
           <span>
             {label}
-            {caption && <span className="block text-xs leading-4">{caption}</span>}
+            {caption && <span className="s-small block">{caption}</span>}
           </span>
         </LaterLink>
       ))}
@@ -156,6 +163,50 @@ function YouLink({ portal, session }: Omit<FrameProps, 'children'>) {
       <span className="truncate">{name}</span>
       <span className="sr-only">, your settings</span>
     </LaterLink>
+  );
+}
+
+/** On a phone, above every page: where you are, what is new, and how it looks. */
+function PhoneBar({ portal }: { portal: Portal }) {
+  return (
+    <header className="relative z-10 flex items-center gap-2 px-5 pt-3 pb-1 md:hidden">
+      <LaterLink href={portal.home} className="text-text mr-auto flex min-h-12 items-center">
+        <Logo />
+      </LaterLink>
+      <NewsBell />
+      <ThemeSwitch />
+    </header>
+  );
+}
+
+/** What is needed most, within reach of a thumb. */
+function PhoneNav({ portal, session }: Omit<FrameProps, 'children'>) {
+  const path = usePathname();
+  const items = phoneBarOf(portal, session.roles).map(({ href, label, short, icon: Icon }) => ({
+    href,
+    label: short ?? label,
+    icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
+    raised: href === '/studio/workbook',
+  }));
+  const more = morePageOf(portal);
+  const last = more
+    ? { href: more, label: 'More', icon: <LayoutGrid size={24} strokeWidth={1.75} aria-hidden /> }
+    : {
+        href: settingsOf(portal),
+        label: 'You',
+        icon: <User size={24} strokeWidth={1.75} aria-hidden />,
+      };
+  const here = sectionHrefOf(path);
+  // Every other page of the staff is reached through "More".
+  const isListed = items.some(({ href }) => href === here);
+  return (
+    <div className="md:hidden">
+      <BottomNav
+        current={more && !isListed ? more : here}
+        link={LaterLink}
+        items={[...items, last]}
+      />
+    </div>
   );
 }
 
@@ -194,14 +245,9 @@ function StudentFrame({ portal, session, children }: FrameProps) {
         {children}
       </main>
     );
-  const items = IN_PHONE_BAR.map(({ href, label, icon: Icon }) => ({
-    href,
-    label,
-    icon: <Icon size={24} strokeWidth={1.75} aria-hidden />,
-    raised: href === '/studio/workbook',
-  }));
   return (
-    <div className="bg-night flex min-h-dvh">
+    <div className="bg-night flex min-h-dvh flex-col md:flex-row">
+      <PhoneBar portal={portal} />
       <nav
         aria-label="Main"
         className="s-card sticky top-4 my-4 ml-4 hidden h-[calc(100dvh-32px)] w-60 shrink-0 flex-col gap-1 overflow-y-auto rounded-[28px] px-3 py-5 md:flex"
@@ -210,8 +256,9 @@ function StudentFrame({ portal, session, children }: FrameProps) {
           <Logo name={portal.name} />
         </div>
         <RailLinks portal={portal} session={session} />
-        <div className="flex shrink-0 gap-1 md:mt-auto md:flex-col">
+        <div className="mt-auto flex shrink-0 flex-col gap-1">
           <NewsLink />
+          <ThemeSwitch inMenu />
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
@@ -222,45 +269,41 @@ function StudentFrame({ portal, session, children }: FrameProps) {
         <StudioGuide userId={session.user.id} here={here} />
       )}
       {isSettled && !path.startsWith('/studio/live') && <LiveBar />}
-      <div className="md:hidden">
-        <BottomNav
-          current={here}
-          link={LaterLink}
-          items={[
-            ...items,
-            {
-              href: settingsOf(portal),
-              label: 'You',
-              icon: <User size={24} strokeWidth={1.75} aria-hidden />,
-            },
-          ]}
-        />
-      </div>
+      <PhoneNav portal={portal} session={session} />
     </div>
   );
 }
 
-/** Calm and dense: a dark rail in both themes, which scrolls sideways on a phone. */
+/** Calm and dense: a dark rail beside the page in every theme. */
 function StaffFrame({ portal, session, children }: FrameProps) {
+  useEffect(() => {
+    const later = setTimeout(() => void prepareForNoConnection(), PREPARE_AFTER_MS);
+    return () => {
+      clearTimeout(later);
+    };
+  }, []);
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
+      <PhoneBar portal={portal} />
       <nav
         aria-label="Main"
-        data-theme="dark"
-        className="border-line sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto bg-(--bg-deep) px-3 py-2 [--rail-link-height:48px] md:h-dvh md:w-[244px] md:flex-col md:overflow-x-visible md:overflow-y-auto md:border-r md:py-4"
+        data-rail
+        className="border-line text-text sticky top-0 z-10 hidden h-dvh w-[244px] shrink-0 flex-col gap-1 overflow-y-auto border-r bg-(--bg-deep) px-3 py-4 [--rail-link-height:48px] md:flex"
       >
-        <div className="hidden px-2 pb-4 md:block">
+        <div className="px-2 pb-4">
           <Logo name={portal.name} />
         </div>
         <RailLinks portal={portal} session={session} />
-        <div className="flex shrink-0 gap-1 md:mt-auto md:flex-col">
+        <div className="mt-auto flex shrink-0 flex-col gap-1">
           <NewsLink />
+          <ThemeSwitch inMenu />
           <YouLink portal={portal} session={session} />
         </div>
       </nav>
-      <main {...PAGE} className="flex min-w-0 flex-1 flex-col">
+      <main {...PAGE} className="flex min-w-0 flex-1 flex-col pb-28 md:pb-0">
         {children}
       </main>
+      <PhoneNav portal={portal} session={session} />
     </div>
   );
 }
