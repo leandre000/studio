@@ -555,6 +555,35 @@ describe('the clock', () => {
         appOrigin: APP_ORIGIN,
       }).text,
     }));
+  it('[NFR-CMP-002] deletes what has been kept long enough, and nothing else', async () => {
+    const now = Date.now();
+    const day = 24 * HOUR;
+    const person = userIdFor('student');
+    const session = (days: number) =>
+      sql(
+        `INSERT INTO sessions (id, user_id, token_hash, csrf_secret, expires_at)
+         VALUES (gen_random_uuid(), $1, decode(md5(random()::text), 'hex'), 'x', $2)`,
+        [person, new Date(now + days * day)],
+      );
+    await sql('DELETE FROM sessions');
+    for (const days of [-31, -29, 1]) await session(days);
+    const count = async (from: string) =>
+      (await sql<{ n: number }>(`SELECT count(*)::int AS n FROM ${from}`)).rows[0]?.n;
+    const works = [await count('artifacts'), await count('users'), await count('audit_log')];
+
+    await lookAt(now);
+    expect(await count('sessions')).toBe(2);
+
+    // Thirteen months later, everything that only served for a while is gone. The work is not.
+    await lookAt(now + 400 * day);
+    for (const table of ['sessions', 'invitations', 'audit_ip', 'notifications']) {
+      expect(await count(table), table).toBe(0);
+    }
+    expect([await count('artifacts'), await count('users'), await count('audit_log')]).toEqual(
+      works,
+    );
+  });
+
   /** A second piece of evidence that waits. */
   const addAnother = async () => {
     const id = '019b0000-0000-7000-8000-00000000a009';
