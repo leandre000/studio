@@ -1,17 +1,40 @@
-export function Logo({ name = 'RCIL' }: { name?: string }) {
+import { LOGO } from '@studio/shared';
+
+/** The letters of RCIL's logo, in the colours that can be read on the theme. */
+function LogoLetters({ className = '' }: { className?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <svg aria-hidden width="44" height="44" viewBox="0 0 40 40" fill="none">
-        <rect width="40" height="40" rx="12" fill="var(--blue-500)" />
-        <g stroke="var(--ink-900)" strokeLinecap="round">
-          <path d="M6 28c5-9 9-9 14-3s9 5 14-4" strokeWidth="3" />
-          <path d="M9 33c4-4 7-4 11-1s7 2 11-2" strokeWidth="2.4" opacity=".6" />
-        </g>
-        <circle cx="27" cy="11" r="3.4" fill="var(--ink-900)" />
-      </svg>
-      <p className="text-base leading-5 font-bold">
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${LOGO.width} ${LOGO.height}`}
+      className={`shrink-0 text-(--logo) ${className}`}
+    >
+      <path fill="currentColor" d={LOGO.letters} />
+      <path fill="var(--rcil-green)" d={LOGO.c} />
+    </svg>
+  );
+}
+
+/** The whole logo, with RCIL's long name. Only where the small letters can be read. */
+export function FullLogo({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      role="img"
+      aria-label="RCIL, Research Companionship and Intelligence Lab"
+      className={`text-(--logo) ${className}`}
+    >
+      <use href="/logo.svg#full" />
+    </svg>
+  );
+}
+
+export function Logo({ name }: { name?: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <LogoLetters className="h-[18px] w-[60px]" />
+      <p className="logo-words whitespace-nowrap text-base leading-5 font-bold">
+        <span className="sr-only">RCIL </span>
         Learning Studio
-        <span className="text-muted block text-xs leading-4 font-semibold">{name}</span>
+        {name && <span className="text-muted s-small block">{name}</span>}
       </p>
     </div>
   );

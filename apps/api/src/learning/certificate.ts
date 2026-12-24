@@ -16,6 +16,7 @@ export async function certificatePdf({
     dateStyle: 'long',
   });
   const pdf = new PdfWriter({ title: `Certificate: ${title}`, author: 'RCIL' });
+  pdf.logo();
   pdf.paragraph([{ text: 'Certificate of completion', bold: true }]);
   pdf.heading(1, title);
   pdf.paragraph([

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { LOGO } from '@studio/shared';
 import PDFDocument from 'pdfkit';
 
 const INK = '#0f172a';
@@ -104,6 +105,27 @@ export class PdfWriter {
       });
       this.#doc.on('error', reject);
     });
+  }
+
+  /** RCIL's letters at the top of the first page. */
+  logo(): void {
+    const doc = this.#doc;
+    const height = 26;
+    const top = doc.y;
+    this.#tag(
+      'Figure',
+      () => {
+        doc
+          .save()
+          .translate(MARGIN, top)
+          .scale(height / LOGO.height);
+        doc.path(LOGO.letters).fill(LOGO.navy, 'even-odd');
+        doc.path(LOGO.c).fill(LOGO.green);
+        doc.restore();
+      },
+      { alt: 'RCIL' },
+    );
+    doc.y = top + height + 24;
   }
 
   heading(level: Level, text: string): void {
