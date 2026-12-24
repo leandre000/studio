@@ -7,6 +7,8 @@
    pnpm db:rollback
    ```
 
+   On the site for real people this is refused, because it deletes what they wrote in the new tables. There, repair the program instead, or use the backup.
+
    What the step added is gone then. If that holds work of students, use the backup made before the deployment instead ([restore](restore-from-backup.md)).
 
 3. Vercel keeps the old version until somebody promotes a new one. After the repair is merged, check with `/healthz` that the new `version` is live. If not, choose **Undo Rollback** in Vercel.

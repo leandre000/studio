@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { migrate, runSeed } from '../src/migrations.ts';
+import { keepForRealPeople, migrate, runSeed } from '../src/migrations.ts';
 import { bootstrapRoles, DATABASE_ROLES } from '../src/roles.ts';
 import { requireEnv } from './env.ts';
 
@@ -33,6 +33,8 @@ await runSeed(addressOf(migrator).href, 'reference');
 if (process.env['TEST_DATA_ONLY'] === 'true') {
   await runSeed(addressOf(migrator).href, 'demo');
   await runSeed(addressOf(migrator).href, 'demo-people');
+} else {
+  await keepForRealPeople(admin.href);
 }
 console.log(applied.length > 0 ? `Applied: ${applied.join(', ')}` : 'Nothing to migrate.');
 

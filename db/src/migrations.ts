@@ -26,6 +26,32 @@ export async function migrate(
   return applied.map((migration) => migration.name);
 }
 
+const REAL = 'Real people use this database.';
+
+/** Set by `keepForRealPeople`. A copy that was restored from a backup does not have it. */
+export async function isForRealPeople(databaseUrl: string): Promise<boolean> {
+  return withClient(databaseUrl, async (client) => {
+    const { rows } = await client.query<{ note: string | null }>(
+      `SELECT obj_description('public'::regnamespace) AS note`,
+    );
+    return rows[0]?.note === REAL;
+  });
+}
+
+/**
+ * Marks a database, so that no script adds made-up people to it or takes tables away.
+ * Refuses one that has made-up people already.
+ */
+export async function keepForRealPeople(adminUrl: string): Promise<void> {
+  await withClient(adminUrl, async (client) => {
+    const { rowCount } = await client.query(
+      `SELECT FROM users WHERE email LIKE '%@demo.invalid' LIMIT 1`,
+    );
+    if (rowCount) throw new Error('This database has made-up people, so it is not for real ones');
+    await client.query(`COMMENT ON SCHEMA public IS '${REAL}'`);
+  });
+}
+
 /** `reference` runs in every environment, and the demo ones never in production. */
 export async function runSeed(
   databaseUrl: string,
@@ -33,10 +59,17 @@ export async function runSeed(
 ): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- `name` is a fixed list
   const sql = await readFile(new URL(`../seeds/${name}.sql`, import.meta.url), 'utf8');
-  const client = new Client({ connectionString: databaseUrl });
+  if (name !== 'reference' && (await isForRealPeople(databaseUrl))) {
+    throw new Error('Real people use this database, so no made-up ones are added');
+  }
+  await withClient(databaseUrl, (client) => client.query(`BEGIN; ${sql}; COMMIT;`));
+}
+
+async function withClient<T>(url: string, work: (client: Client) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: url });
   await client.connect();
   try {
-    await client.query(`BEGIN; ${sql}; COMMIT;`);
+    return await work(client);
   } finally {
     await client.end();
   }
