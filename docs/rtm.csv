@@ -156,7 +156,7 @@
 "NFR-REL-004","Quality","has tests","apps/api/test/workbook.test.ts apps/web/lib/section-sync.test.ts e2e/tests/workbook.spec.ts"
 "NFR-REL-005","Quality","has tests","e2e/tests/accounts.spec.ts"
 "NFR-REL-006","Quality","has tests","e2e/tests/live.spec.ts"
-"NFR-USE-001","Quality","has tests","e2e/tests/accessibility.spec.ts"
+"NFR-USE-001","Quality","has tests","e2e/tests/accessibility.spec.ts e2e/tests/keyboard.spec.ts"
 "NFR-USE-002","Quality","has tests","e2e/tests/pages.spec.ts"
 "NFR-USE-003","Quality","has tests","packages/ui/src/display.stories.tsx"
 "NFR-USE-004","Quality","has tests","e2e/tests/accessibility.spec.ts"
