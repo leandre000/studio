@@ -1,5 +1,5 @@
 export interface Appearance {
-  theme: 'system' | 'dark' | 'light';
+  theme: 'system' | 'blue' | 'dark' | 'light';
   reduceEffects: boolean;
   dataSaver: boolean;
 }

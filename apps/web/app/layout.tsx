@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import './globals.css';
@@ -6,14 +6,10 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'RCIL Learning Studio', template: '%s · RCIL Learning Studio' },
   robots: { index: false },
-  icons: { icon: '/icon-192.png', apple: '/icon-180.png' },
-};
-
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f3f8fd' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f172a' },
-  ],
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, '/icon-192.png'],
+    apple: '/icon-180.png',
+  },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

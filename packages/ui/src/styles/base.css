@@ -77,10 +77,10 @@ textarea {
   font-weight: 500;
 }
 .s-caption {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 18px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
 }
 .s-stat {
   font: 800 40px/44px var(--font-mono);

@@ -10,7 +10,7 @@ export const MFA_REQUIRED_ROLES = [
   'admin',
 ] as const satisfies readonly Role[];
 
-export const THEMES = ['system', 'dark', 'light'] as const;
+export const THEMES = ['system', 'blue', 'dark', 'light'] as const;
 export type Theme = (typeof THEMES)[number];
 
 /**
