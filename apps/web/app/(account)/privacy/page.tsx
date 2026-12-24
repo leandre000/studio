@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Logo } from '../../../components/logo.tsx';
 import { Picture } from '../../../components/picture.tsx';
 import { ThemeSwitch } from '../../../components/theme-switch.tsx';
@@ -26,7 +27,12 @@ const PROMISES = [
   {
     picture: 'copy',
     title: 'Your copy',
-    text: 'Ask for a full export of your work whenever you like.',
+    text: 'Ask for a full export of your work, or have it erased, whenever you like.',
+  },
+  {
+    picture: 'shield',
+    title: 'Where it is kept',
+    text: 'On servers in Germany, not in Rwanda. By accepting, you agree to that.',
   },
 ] as const;
 
@@ -59,6 +65,11 @@ export default function Page() {
               </li>
             ))}
           </ul>
+          <p className="border-line border-t pt-5">
+            <Link href="/policies" target="_blank" className="s-btn s-btn--ghost">
+              Read our policies
+            </Link>
+          </p>
           <AcceptPrivacy />
         </div>
       </main>

@@ -31,6 +31,9 @@ export function Settings() {
         <div className="grid grid-cols-1 gap-6">
           <Profile />
           <InstallCard />
+          <a href="/policies" target="_blank" className="s-btn s-btn--ghost justify-self-start">
+            Read our policies
+          </a>
         </div>
         <div className="grid grid-cols-1 gap-6">
           <Appearance />

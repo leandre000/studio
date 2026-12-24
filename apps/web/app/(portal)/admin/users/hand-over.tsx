@@ -59,7 +59,7 @@ function LinkRow({ one }: { one: HandedLink }) {
           </Button>
           <Button
             variant="ghost"
-            aria-label={`Copy the link of ${one.fullName}`}
+            aria-label={`Only the link, for ${one.fullName}`}
             onClick={() => void copy(one.link, 'Link copied')}
           >
             Only the link

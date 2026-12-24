@@ -7,6 +7,7 @@ import {
   joinCourse,
   joinStaff,
   openAs,
+  openMore,
   queueEvidence,
 } from './people.ts';
 
@@ -58,6 +59,7 @@ test('[FR-ANL-001] [FR-ANL-002] [FR-ANL-003] the overview and analytics show the
   await expect(totals.getByText('waiting for review')).toBeVisible();
   await checkPage(page);
 
+  await openMore(page);
   await page.getByRole('link', { name: 'Analytics' }).click();
   await expect(page.getByRole('heading', { name: 'Outcomes verified, by course' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Dates' }).click();

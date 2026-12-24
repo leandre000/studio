@@ -344,3 +344,17 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Whoever wants to see Pulse shares as well.** There is one switch for both. The course lead opens it for the cohort first, on the page Students. How many cheered is shown only to the one they cheered on, so that nobody compares (no leaderboards, FR-ENG-005).
 
 **"Revision Champion" counts requests for a change whose newer version was verified.** Five of them earn it.
+
+## The pilot, on free plans (25 December 2026)
+
+Leandre decided these for the first month, on 23 and 24 December 2026. They end with the pilot, or when a paid plan starts.
+
+**The API stays on Vercel for now, not Render.** Leandre asked for Render, or the best other free option if Render is too weak. Measured with exactly Render's free size, a class of 30 works, but 30 people who sign in at the same moment wait up to 18 seconds, and the server needs 21 seconds to start after each sleep ([performance.md](performance.md)). `docker/render-api.yaml` is ready for the day it is paid.
+
+**Without a malware scanner, students add only photos and CSV tables.** FR-EVD-005 asks for a scan before real people's files come in, and no free plan has room for the scanner. Every photo is drawn anew from its pixels, which leaves nothing hidden in it, and a table is only text. Staff may add PDFs and slides, because they sign in with two steps, and the page tells them that nothing scans these files. `SAFE_FILES_ONLY` switches this on, and `CLAMAV_HOST` ends it. _Proposed by Claude, and not yet confirmed by Leandre._
+
+**Short policies in plain words, without a lawyer.** The studio is for RCIL's registered students. The texts are at `/policies` ([policies.md](policies.md)). This differs from NFR-CMP-006 and C7, which ask for legal counsel first. Being internal does not by itself take the studio out of Rwanda's Law No. 058/2021, so OI-01 stays open.
+
+**What has expired is deleted every day.** `delete_expired` keeps to the table in SRS 6.2. Two periods are missing there and are our proposal: internet addresses and notifications for twelve months. The erasure of students' work three years after their programme is done by an administrator, because it cannot be undone. The first one is due three years after the first cohort ends.
+
+**Invitations can be handed over.** An administrator can make a link, a code or a printed sheet for somebody whom an email does not reach. The same for a new password. The link works once, is shown once, stops the one before it, and the audit log says who made it, never what it was.

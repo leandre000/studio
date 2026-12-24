@@ -316,9 +316,19 @@ export const expectStudentHome = (page: Page, person: Person) =>
 export const expectStaffHome = (page: Page) =>
   expect(page.getByRole('heading', { name: /^(No cohort yet|Cohort health)$/ })).toBeVisible();
 
+/** On a phone, most pages for staff are behind "More". */
+export async function openMore(page: Page): Promise<void> {
+  const more = page.getByRole('link', { name: 'More', exact: true });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.waitForURL('**/more');
+  }
+}
+
 /** The same page is behind the name in the rail and "You" on a student's phone. */
 export async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('link', { name: /^You$|your settings$/ }).click();
+  await openMore(page);
+  await page.getByRole('link', { name: /^You$|^Your settings|your settings$/ }).click();
   await expect(page.getByRole('heading', { name: 'You', exact: true })).toBeVisible();
 }
 

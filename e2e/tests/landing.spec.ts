@@ -46,6 +46,14 @@ test('[FR-ENG-004] a theme chosen before signing in goes to the account', async 
   await elsewhere.close();
 });
 
+test('[NFR-CMP-001] everybody can read the policies', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Our policies' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5);
+  await checkPage(page);
+});
+
 test('who is signed in goes on from the first page to the studio', async ({ page }) => {
   await openAs(page, await addPerson('student'), '/');
   await page.waitForURL('/studio');

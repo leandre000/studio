@@ -1652,6 +1652,25 @@ kbd {
   }
 }
 
+.policy > div {
+  display: grid;
+  gap: 4px 32px;
+  padding: 16px 0;
+  border-top: 1px solid var(--glass-border);
+}
+.policy dt {
+  font-weight: 700;
+}
+.policy dd {
+  max-width: 68ch;
+  margin: 0;
+}
+@media (min-width: 768px) {
+  .policy > div {
+    grid-template-columns: 260px 1fr;
+  }
+}
+
 /* Invitations to hand over. On paper, two people share a page, to cut apart. */
 .sheets {
   display: flex;

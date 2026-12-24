@@ -167,9 +167,14 @@ export default function Page() {
       <footer className="border-line border-t">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-6 px-5 py-10">
           <FullLogo className="h-[63px] w-[270px]" />
-          <Link href="/sign-in" className="s-btn s-btn--ghost">
-            Sign in
-          </Link>
+          <nav aria-label="More" className="flex flex-wrap gap-2">
+            <Link href="/policies" className="s-btn s-btn--ghost">
+              Our policies
+            </Link>
+            <Link href="/sign-in" className="s-btn s-btn--ghost">
+              Sign in
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>
