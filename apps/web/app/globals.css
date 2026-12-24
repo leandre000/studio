@@ -1652,6 +1652,16 @@ kbd {
   }
 }
 
+.test-site {
+  margin: 0;
+  padding: 4px 16px;
+  background: #facc15;
+  color: #1b1300;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .policy > div {
   display: grid;
   gap: 4px 32px;

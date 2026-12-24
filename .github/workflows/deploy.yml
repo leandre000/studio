@@ -1,0 +1,155 @@
+name: Deploy
+
+# The same steps for the test site and for the site with real people. See docs/infra.md.
+on:
+  workflow_call:
+    inputs:
+      place: { type: string, required: true, description: 'staging or production' }
+      release: { type: string, required: true, description: 'The commit' }
+      site: { type: string, required: true, description: 'The address of the website' }
+      other_sites: { type: string, default: '', description: 'More of them, with commas between' }
+      api: { type: string, required: true, description: 'The address of the API' }
+      server_project: { type: string, required: true, description: 'Its project at Vercel' }
+      web_project: { type: string, required: true, description: "The website's project at Vercel" }
+      storage_endpoint: { type: string, required: true }
+      backup_endpoint: { type: string, default: '', description: 'Where real people are backed up' }
+      test_data_only: { type: boolean, required: true, description: 'Made-up people only' }
+    secrets:
+      DATABASE_URL_ADMIN: { required: false }
+      BACKUP_PASSPHRASE: { required: false }
+      STORAGE_ACCESS_KEY_ID: { required: false }
+      STORAGE_SECRET_ACCESS_KEY: { required: false }
+      BACKUP_STORAGE_ACCESS_KEY_ID: { required: false }
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: { required: false }
+      VERCEL_TOKEN: { required: false }
+      BREVO_API_KEY: { required: false }
+      RESEND_API_KEY: { required: false }
+
+permissions:
+  contents: read
+
+env:
+  RELEASE: ${{ inputs.release }}
+  SITE: ${{ inputs.site }}
+  OTHER_SITES: ${{ inputs.other_sites }}
+  API: ${{ inputs.api }}
+  SERVER_PROJECT: ${{ inputs.server_project }}
+  WEB_PROJECT: ${{ inputs.web_project }}
+  STORAGE_ENDPOINT: ${{ inputs.storage_endpoint }}
+  STORAGE_REGION: eu-central-1
+  STORAGE_BUCKET: uploads
+  TEST_DATA_ONLY: ${{ inputs.test_data_only }}
+  VERCEL_ORG_ID: team_mjB8069uooEuoyvjK8vmOWss
+  VERCEL_TELEMETRY_DISABLED: 1
+
+jobs:
+  deploy:
+    name: Back up, prepare the database, deploy, check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Are the secrets there?
+        id: ready
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          missing=()
+          for name in DATABASE_URL_ADMIN VERCEL_TOKEN BACKUP_PASSPHRASE; do
+            [[ -n ${!name} ]] || missing+=("$name")
+          done
+          if ((${#missing[@]})); then
+            echo "::warning::Nothing was deployed. Add these repository secrets: ${missing[*]}"
+          else
+            echo 'yes=true' >>"$GITHUB_OUTPUT"
+            if [[ -n $STORAGE_ACCESS_KEY_ID && -n $STORAGE_SECRET_ACCESS_KEY ]]; then
+              echo 'storage=true' >>"$GITHUB_OUTPUT"
+            else
+              echo '::warning::The Evidence Board takes no files yet. Add STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY.'
+            fi
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.ready.outputs.yes
+        with:
+          ref: ${{ env.RELEASE }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.ready.outputs.yes
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.ready.outputs.yes
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.ready.outputs.yes
+      # If the new migrations fail on the copy, nothing has been touched yet.
+      - name: Back up first, and try the migrations on that copy
+        if: steps.ready.outputs.yes
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup.sh "$RUNNER_TEMP/backup" --try-migrations
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Anybody can download what a public repository keeps, and this copy, though encrypted, is
+        # not for real people's data. Theirs goes to a private place instead.
+        if: steps.ready.outputs.yes && inputs.test_data_only
+        with:
+          name: backup-before-deploy
+          path: ${{ runner.temp }}/backup
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Keep the backup in a private place
+        if: steps.ready.outputs.yes && !inputs.test_data_only
+        env:
+          PLACE: ${{ inputs.place }}
+          BACKUP_STORAGE_ENDPOINT: ${{ inputs.backup_endpoint }}
+          BACKUP_STORAGE_REGION: eu-central-1
+          BACKUP_STORAGE_BUCKET: uploads
+          BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+          BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+        run: node apps/api/scripts/keep-backup.ts put "$RUNNER_TEMP/backup"
+      - name: Database roles, migrations and reference data
+        if: steps.ready.outputs.yes
+        env:
+          DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+          APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
+        run: node db/scripts/prepare-host.ts
+      - name: File storage
+        # An older version may be deployed with this newer file, and has no such script.
+        if: steps.ready.outputs.storage && hashFiles('apps/api/scripts/prepare-storage.ts') != ''
+        env:
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+        run: node apps/api/scripts/prepare-storage.ts
+      - name: Give the API its secrets
+        if: steps.ready.outputs.yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ env.SERVER_PROJECT }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+          APP_DATABASE_URL_FILE: ${{ runner.temp }}/app-database-url
+        run: node scripts/host-settings.mjs
+      - name: Deploy the API, then the website
+        if: steps.ready.outputs.yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Vercel turns away uploads whose last commit was written by somebody else.
+          rm -rf .git
+          for project in "$SERVER_PROJECT" "$WEB_PROJECT"; do
+            VERCEL_PROJECT_ID=$project pnpm dlx vercel@69.7.0 deploy --prod --yes \
+              --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE" \
+              --env "STORAGE_ENDPOINT=$STORAGE_ENDPOINT" --env "STORAGE_ORIGIN=$STORAGE_ENDPOINT" \
+              --env "STORAGE_REGION=$STORAGE_REGION" --env "STORAGE_BUCKET=$STORAGE_BUCKET" \
+              --env "TEST_DATA_ONLY=$TEST_DATA_ONLY" --env SAFE_FILES_ONLY=true \
+              --env LIVE_ENABLED=true
+          done
+      - name: Is this version live, and does it answer as it should?
+        if: steps.ready.outputs.yes
+        run: scripts/smoke.sh "$SITE" "$API" "$RELEASE" ${OTHER_SITES//,/ }

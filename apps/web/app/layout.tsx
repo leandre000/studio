@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   },
 };
 
+const IS_TEST_SITE = process.env['TEST_DATA_ONLY'] === 'true';
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
@@ -20,7 +22,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Has to run before anything is drawn, so it cannot load later like other scripts. */}
         <script src="/theme.js" nonce={nonce} suppressHydrationWarning />
       </head>
-      <body>{children}</body>
+      <body>
+        {IS_TEST_SITE && (
+          <p className="test-site no-print">
+            Test site. Nothing here is real, and it may be deleted.
+          </p>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

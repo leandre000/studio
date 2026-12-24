@@ -52,6 +52,9 @@ test('[NFR-CMP-001] everybody can read the policies', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5);
   await checkPage(page);
+  // What Render leads to, because it cannot pass on the start page itself.
+  await page.goto('/welcome');
+  await expect(page.getByRole('link', { name: 'Our policies' })).toBeVisible();
 });
 
 test('who is signed in goes on from the first page to the studio', async ({ page }) => {
