@@ -1,0 +1,41 @@
+name: Automatic people on the test site
+
+# An automatic administrator, reviewer, course lead, funder and student go through the whole
+# studio in a browser. After every new version, and with the button "Run workflow". See
+# docs/runbooks/automatic-people.md.
+on:
+  workflow_call:
+    secrets:
+      DATABASE_URL_ADMIN: { required: true }
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once would take away each other's people.
+concurrency:
+  group: robots
+
+jobs:
+  robots:
+    name: Everybody goes through the studio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @studio/e2e exec playwright install --with-deps chromium
+      # No pictures or traces are kept: everybody can read what this repository keeps.
+      - name: Everybody goes through the studio
+        env:
+          # The address in the invitations, so it has to be this one.
+          SITE: https://rcil-studio.onrender.com
+          DATABASE_URL_E2E_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+        run: pnpm --filter @studio/e2e robots
