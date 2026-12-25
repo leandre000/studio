@@ -33,6 +33,8 @@ jobs:
       place: production
       release: ${{ github.sha }}
       site: https://rcil-learning.vercel.app
+      # The address for students. See docs/infra.md.
+      other_sites: https://rcil-learning.onrender.com
       api: https://rcil-learning-api.vercel.app
       server_project: prj_UQmLiXqAVWmPfqcCONO9es6AYB6N
       web_project: prj_x5iuKA5pqknvFQ82q7jBZgd72Fxh

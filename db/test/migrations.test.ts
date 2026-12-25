@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { COURSE_CODES, MILESTONES, ROLES } from '@studio/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { keepForRealPeople, migrate, runSeed } from '../src/migrations.ts';
@@ -112,6 +113,18 @@ it('a database for real people takes no made-up ones', async () => {
     for (const name of ['reference', 'demo', 'demo-people'] as const)
       await runSeed(made.migratorUrl, name);
     await expect(keepForRealPeople(made.adminUrl)).rejects.toThrow('made-up people');
+    // The test site takes them away on every deployment, with their cohort.
+    for (let time = 0; time < 2; time++) await runSeed(made.migratorUrl, 'no-demo-people');
+    const client = new Client({ connectionString: made.adminUrl });
+    await client.connect();
+    const { rows } = await client.query(
+      `SELECT (SELECT count(*)::int FROM users WHERE deleted_at IS NULL) AS people,
+              (SELECT count(*)::int FROM cohorts) AS cohorts,
+              (SELECT count(*)::int FROM artifacts) AS evidence,
+              (SELECT count(*)::int FROM course_versions) AS courses`,
+    );
+    await client.end();
+    expect(rows).toEqual([{ people: 0, cohorts: 0, evidence: 0, courses: 3 }]);
   } finally {
     await made.drop();
   }

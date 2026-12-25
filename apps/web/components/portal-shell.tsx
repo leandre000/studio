@@ -174,8 +174,7 @@ function PhoneBar({ portal }: { portal: Portal }) {
     <header className="relative z-10 flex items-center gap-2 px-5 pt-3 pb-1 md:hidden">
       <LaterLink
         href={portal.home}
-        // Three buttons leave room only for the letters.
-        className={`text-text mr-auto flex min-h-12 items-center ${hasFinder ? 'logo-alone' : ''}`}
+        className="text-text logo-alone mr-auto flex min-h-12 items-center"
       >
         <Logo />
       </LaterLink>

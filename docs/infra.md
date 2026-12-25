@@ -2,17 +2,17 @@
 
 Everything is on free plans ([limits](vendor-limits.md)). There are three separate places, and no key opens two of them.
 
-|                 | Testing                             | The test site                                  | Production                                                 |
-| --------------- | ----------------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
-| For             | Every change, by the tests          | Trying new versions                            | Real students and staff                                    |
-| Data            | Made up, thrown away after each run | Made-up people. A yellow line says "Test site" | Real. Starts empty, and refuses made-up people             |
-| Website         | GitHub's computer                   | https://rcil-studio.vercel.app                 | https://rcil-learning.vercel.app                           |
-| Second address  |                                     | https://rcil-studio.onrender.com               | https://rcil-learning.onrender.com, once it is made        |
-| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app             | https://rcil-learning-api.vercel.app                       |
-| Database, files | A container                         | Neon, project `fragrant-boat-96182417`         | Neon, project `crimson-voice-27675178`                     |
-| A new version   | Every pull request                  | By itself, after each merge that passes CI     | **When somebody presses the button**                       |
-| Backups         |                                     | GitHub, encrypted, 30 days                     | The test site's private bucket at Neon, encrypted, 30 days |
-| Emails          | A stand-in                          | Brevo, or Resend without it                    | Brevo, or Resend without it                                |
+|                 | Testing                             | The test site                                   | Production                                                 |
+| --------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
+| For             | Every change, by the tests          | Trying new versions                             | Real students and staff                                    |
+| Data            | Made up, thrown away after each run | Made-up courses. A yellow line says "Test site" | Real. Starts empty, and refuses made-up people             |
+| Website         | GitHub's computer                   | https://rcil-studio.vercel.app                  | https://rcil-learning.vercel.app                           |
+| Second address  |                                     | https://rcil-studio.onrender.com                | https://rcil-learning.onrender.com                         |
+| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app              | https://rcil-learning-api.vercel.app                       |
+| Database, files | A container                         | Neon, project `fragrant-boat-96182417`          | Neon, project `crimson-voice-27675178`                     |
+| A new version   | Every pull request                  | By itself, after each merge that passes CI      | **When somebody presses the button**                       |
+| Backups         |                                     | GitHub, encrypted, 30 days                      | The test site's private bucket at Neon, encrypted, 30 days |
+| Emails          | A stand-in                          | Brevo, or Resend without it                     | Brevo, or Resend without it                                |
 
 Browsers only talk to the website, which passes `/api/v1` on to the API. Both run in Frankfurt. The whole studio also runs [on a server of your own](own-server.md).
 
@@ -58,7 +58,7 @@ For each address that stands in front, also an own domain at another provider:
 1. Add it to `OTHER_ORIGINS` on the API project, with commas between several. The API refuses changes sent from any address it does not know.
 2. Add it to `other_sites` in the deployment's workflow. File storage then takes files from it, and every deployment checks that it reaches the API, keeps the security headers and does not keep answers.
 
-Links in emails open `APP_ORIGIN`. On the test site that is the address at Render.
+Links in emails open `APP_ORIGIN`. That is the address at Render, on both places.
 
 - Render's traffic counts towards the 5 GB a month that all of the Render workspace shares. Beyond that, Render stops the workspace's services for the rest of the month, or charges if a card is linked.
 - Everyone who comes through it has Render's address on the internet (seen on 23 December 2026). They share the limit on requests per address, and the audit log cannot tell them apart by address.

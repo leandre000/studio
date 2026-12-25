@@ -69,8 +69,21 @@ export async function removeRobots(): Promise<void> {
       [NAMES],
     );
     await client.query('DELETE FROM reports WHERE title LIKE $1', [NAMES]);
+    // Only the API may call erase_published(), so this does the same for them.
+    await client.query(
+      `INSERT INTO files_to_remove (storage_key)
+       SELECT pdf_key FROM publications WHERE author_id = ANY ($1) AND pdf_key IS NOT NULL
+       ON CONFLICT DO NOTHING`,
+      [robots],
+    );
+    await client.query(
+      `DELETE FROM notifications WHERE publication_id IN
+         (SELECT id FROM publications WHERE author_id = ANY ($1))`,
+      [robots],
+    );
+    await client.query('DELETE FROM portfolios WHERE student_id = ANY ($1)', [robots]);
+    await client.query('DELETE FROM publications WHERE author_id = ANY ($1)', [robots]);
     for (const robot of robots) {
-      await client.query('SELECT erase_published($1)', [robot]);
       await client.query('SELECT erase_person($1)', [robot]);
     }
     await client.query('DELETE FROM cohorts WHERE name LIKE $1', [NAMES]);

@@ -55,12 +55,12 @@ export async function keepForRealPeople(adminUrl: string): Promise<void> {
 /** `reference` runs in every environment, and the demo ones never in production. */
 export async function runSeed(
   databaseUrl: string,
-  name: 'reference' | 'demo' | 'demo-people',
+  name: 'reference' | 'demo' | 'demo-people' | 'no-demo-people',
 ): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- `name` is a fixed list
   const sql = await readFile(new URL(`../seeds/${name}.sql`, import.meta.url), 'utf8');
   if (name !== 'reference' && (await isForRealPeople(databaseUrl))) {
-    throw new Error('Real people use this database, so no made-up ones are added');
+    throw new Error('Real people use this database, so made-up ones have no place in it');
   }
   await withClient(databaseUrl, (client) => client.query(`BEGIN; ${sql}; COMMIT;`));
 }

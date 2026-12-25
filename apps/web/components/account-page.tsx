@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Logo } from './logo.tsx';
+import { WelcomeLogo } from './logo.tsx';
 import { ThemeSwitch } from './theme-switch.tsx';
 
 /** The landscape beside the form on a wide screen, above it on a phone. */
@@ -23,13 +23,14 @@ export function AccountPage({
           <use href="/scene.svg#wide" />
         </svg>
         <div className="relative flex flex-col gap-16 px-5 py-8 lg:px-14 lg:py-10">
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/" className="text-text flex min-h-12 items-center">
-              <Logo />
+          <div className="flex items-start justify-between gap-3">
+            <Link href="/" className="flex min-w-0 flex-1">
+              <WelcomeLogo />
             </Link>
             <ThemeSwitch />
           </div>
           <div className="hidden max-w-[560px] flex-col gap-4 lg:flex">
+            <p className="s-h3">Learning Studio</p>
             <p className="s-display">{headline}</p>
             <p className="s-body-lg max-w-[440px]">{line}</p>
           </div>
