@@ -640,7 +640,7 @@ describe('the clock', () => {
     await lookAt(MORNING + 2 * HOUR);
     expect(await written('review_due')).toMatchObject([{ to: 'reviewer' }]);
     expect((await written('review_due'))[0]?.text).toContain(
-      `“Plot map” has no answer yet.\n\nStudents should hear from us within 24 hours. A short message counts as an answer.\n\n${APP_ORIGIN}/ops/queue?item=${id}`,
+      `“Plot map” has no answer yet.\n\nStudents should hear from us within 24 hours. A short message counts as an answer.\n\nOpen the review:\n${APP_ORIGIN}/ops/queue?item=${id}`,
     );
     expect((await inbox('reviewer')).items).toMatchObject([
       { kind: 'review_due', title: 'Plot map', href: `/ops/queue?item=${id}` },

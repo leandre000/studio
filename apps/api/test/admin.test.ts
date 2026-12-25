@@ -171,7 +171,7 @@ describe('[FR-ADM-006] studio settings', () => {
     const data = { title: '<b>$& map</b>', link: 'https://studio.example/x' };
     const { subject, text, html } = writeEmail('new_feedback', 'Aline', data, about);
     expect(subject).toBe('On <b>$& map</b>');
-    expect(text).toContain('One\n\nTwo about <b>$& map</b>\n\nhttps://studio.example/x');
+    expect(text).toContain('One\n\nTwo about <b>$& map</b>\n\nRead it:\nhttps://studio.example/x');
     expect(html).toContain('Two about &lt;b&gt;$&amp; map&lt;/b&gt;');
     expect(writeEmail('review_due', 'Jean', { ...data, others: 0 }, about).text).toContain(
       'within 24 hours',
