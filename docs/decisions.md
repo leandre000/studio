@@ -231,7 +231,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The daily summary is off until somebody turns it on (FR-NTF-003).** It comes in the morning, and only when something waits.
 
-**The test site has made-up people.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor.
+**Made-up people are only for developers.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6 to a computer of a developer, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor. Until 25 December they were on the test site too. Leandre asked for a clean one, so every deployment takes them away there (`no-demo-people.sql`).
 
 **An invited student gets their courses at once.** The approved screen asks for a role and a cohort. A course is needed too, because a student joins a cohort by following a course in it. Courses that come first are shown to the student and are not enforced.
 

@@ -41,5 +41,7 @@ for other in "$@"; do
   status=$(curl -sS -o "$page" -D "$page.headers" -w '%{http_code}' "$other/sign-in")
   [[ $status == 200 ]] || fail "$other/sign-in answered $status"
   grep -qi '^content-security-policy:' "$page.headers" || fail "$other drops the security headers"
+  # Render keeps its own start page, which has to lead to the first page with the logo.
+  curl -sS "$other/" | grep -qE 'url=/welcome|Learn research by doing it' || fail "$other/ does not open the first page"
 done
 echo "$version is live and answers as it should."

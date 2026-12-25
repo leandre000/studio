@@ -153,7 +153,7 @@ test.afterAll(async () => {
 test('a visitor sees the first page with the logo, and the policies', async ({ browser }) => {
   const page = await newDevice(browser, 'visitor');
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Learn research by doing it.' })).toBeVisible();
   await expect(page.getByRole('img', { name: /RCIL/ }).first()).toBeVisible();
   await page.goto('/policies');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

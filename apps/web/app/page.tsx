@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { GoOn } from './go-on.tsx';
 import { InstallApp } from '../components/install-app.tsx';
-import { FullLogo, Logo } from '../components/logo.tsx';
+import { WelcomeLogo } from '../components/logo.tsx';
 import { Picture } from '../components/picture.tsx';
 import { ThemeSwitch } from '../components/theme-switch.tsx';
 
@@ -83,11 +83,12 @@ export default function Page() {
           <use href="/scene.svg#river" />
         </svg>
         <div className="relative mx-auto flex min-h-[600px] max-w-[1120px] flex-col px-5 pt-5 pb-56 md:min-h-[680px] md:pb-72">
-          <div className="flex items-center justify-between gap-3">
-            <Logo />
+          <div className="flex items-start justify-between gap-3">
+            <WelcomeLogo />
             <ThemeSwitch />
           </div>
           <div className="flex max-w-[620px] flex-col items-start gap-6 pt-12 md:pt-24">
+            <p className="s-h2">Learning Studio</p>
             <h1 className="landing-h1">Learn research by doing it.</h1>
             <p className="s-body-lg max-w-[520px]">
               From your first question to a published paper, with RCIL beside you at every step.
@@ -166,7 +167,7 @@ export default function Page() {
       </main>
       <footer className="border-line border-t">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-6 px-5 py-10">
-          <FullLogo className="h-[63px] w-[270px]" />
+          <WelcomeLogo />
           <nav aria-label="More" className="flex flex-wrap gap-2">
             <Link href="/policies" className="s-btn s-btn--ghost">
               Our policies
