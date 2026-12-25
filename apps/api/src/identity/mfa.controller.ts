@@ -106,7 +106,8 @@ export class MfaController {
   })
   async off(@Req() request: Request): Promise<void> {
     const { identity } = callerOf(request);
-    await this.#identity.checkOwnPassword(identity, inputOf(request, 'body', ownPassword).password);
+    const { password } = inputOf(request, 'body', ownPassword);
+    await this.#identity.checkOwnPassword(identity, password, request.ip);
     if (!(await this.#mfa.remove(identity, identity.userId, request.ip))) {
       throw new Problem('FORBIDDEN');
     }

@@ -71,6 +71,8 @@ describe('[FR-EVD-004] files that are not what their name says', () => {
 describe('archives and documents', () => {
   it('accepts ordinary ones', async () => {
     expect(await reasonFor(zipOf(docx), 'docx')).toBe('accepted');
+    const fromTheWeb = { '[Content_Types].xml': '<Types/>', 'word/document2.xml': '<w/>' };
+    expect(await reasonFor(zipOf(fromTheWeb), 'docx')).toBe('accepted');
     expect(await reasonFor(zipOf({ 'plots/a.csv': 'a,b' }), 'zip')).toBe('accepted');
   });
 
@@ -131,6 +133,78 @@ describe('[FR-EVD-011] documents that can run something', () => {
     }
     expect(await reasonFor(packed('1 0 << /JS (x) >>'), 'pdf')).toBe('active_content');
     expect(await reasonFor(packed('1 0 << >>', '/LZWDecode'), 'pdf')).toBe('active_content');
+  });
+
+  it('is not fooled by where a stream seems to start in a PDF', async () => {
+    const script = '7 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj';
+    for (const objects of [
+      // Readers skip a comment, and find an object by its place, also inside of a stream.
+      `%stream\n${script}\n%endstream`,
+      `2 0 obj << /Length 1 >>\nstream\nx\n${script}\nendstream endobj`,
+      `2 0 obj << /Length 1 >>\nstream\nx\n7 0 obj << /S /J#61vaScript >> endobj\nendstream endobj`,
+    ]) {
+      expect(await reasonFor(pdf(objects), 'pdf'), objects).toBe('active_content');
+    }
+    const hidden = deflateSync('1 0 << /S /JavaScript /JS (x) >>');
+    const around = (head: string, gap: string, end = '\nendstream\nendobj') =>
+      Buffer.concat([Buffer.from(`%PDF-1.7\n${head}stream${gap}`), hidden, Buffer.from(end)]);
+    const type = '/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode';
+    for (const file of [
+      around(`5 0 obj << ${type} %obj\n>>\n`, '\n'),
+      around(`5 0 obj << ${type} %stream x\n>>\n`, '\n'),
+      around(`5 0 obj << ${type} >>\n`, ' \r\n'),
+      around(`5 0 obj << ${type} >>\n`, '\r'),
+      around('5 0 obj << /N 1 /First 4 /Filter /FlateDecode >>\n', '\n'),
+    ]) {
+      expect(await reasonFor(file, 'pdf'), file.toString('latin1')).toBe('active_content');
+    }
+    const withoutEnd = around(`5 0 obj << ${type} >>\n`, '\n', '');
+    expect(await reasonFor(withoutEnd, 'pdf')).toBe('unreadable');
+    const outline = '1 0 obj << /Type /Outlines /First 2 0 R /Count 1 >> endobj';
+    expect(await reasonFor(pdf(outline), 'pdf')).toBe('accepted');
+  });
+
+  it('answers soon, also for a file made to keep it busy', async () => {
+    const started = performance.now();
+    const many = 2_000_000;
+    for (const part of ['stream ', 'stream\n', '/First 1', '#', '/First 1111']) {
+      await reasonFor(pdf(part.repeat(many)), 'pdf');
+    }
+    for (const part of ['<w:instrText ', '<w:fldSimple ', '<', '&#', 'DDE', '/oleObject']) {
+      const text = `<w/>${part.repeat(many)}`;
+      const files = { 'word/header1.xml': text, 'word/_rels/a.rels': text };
+      await reasonFor(zipOf({ ...docx, ...files }), 'docx');
+    }
+    expect(performance.now() - started).toBeLessThan(20_000);
+  }, 60_000);
+
+  it('is not fooled by other ways to write the same in an Office document', async () => {
+    const type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const rels = (kind: string, mode: string) => ({
+      'word/_rels/document.xml.rels': `<Relationships><Relationship Id="r1" Type="${type}/${kind}" Target="x" ${mode}/></Relationships>`,
+    });
+    for (const part of [
+      rels('attachedTemplate', 'TargetMode="Extern&#97;l"'),
+      rels('attachedTemplat&#x65;', 'TargetMode="External"'),
+      rels('oleObject', ''),
+      rels('control', ''),
+      { 'word/header1.xml': '<w:fldSimple w:instr=" DDEAUTO c:\\\\x "/>' },
+      { 'word/header1.xml': '<x:instrText>DDE</x:instrText>' },
+      { 'word/header1.xml': '<w:instrText>D&#68;E</w:instrText>' },
+      { 'other/main.xml': '<w:instrText>DDE</w:instrText>' },
+      { 'other/main.xml': `${' '.repeat(100_000)}<w:instrText>DDE</w:instrText>` },
+      { 'other/main.txt': '<?xml version="1.0"?><w:instrText>DDE</w:instrText>' },
+      { 'word/header1.xml': '<!DOCTYPE a [<!ENTITY b "DDE">]><w:instrText>&b;</w:instrText>' },
+    ]) {
+      expect(await reasonFor(zipOf({ ...docx, ...part }), 'docx'), JSON.stringify(part)).toBe(
+        'active_content',
+      );
+    }
+    expect(await reasonFor(zipOf({ ...docx, ...rels('vbaProject', '') }), 'docx')).toBe('macros');
+    const words = { 'word/header1.xml': '<w:instrText>PAGE</w:instrText><w:t>DDE</w:t>' };
+    expect(await reasonFor(zipOf({ ...docx, ...words, ...rels('image', '') }), 'docx')).toBe(
+      'accepted',
+    );
   });
 
   it('refuses documents that hold programs or fetch something when they open', async () => {

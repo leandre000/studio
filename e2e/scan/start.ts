@@ -16,7 +16,8 @@ import { addPeople } from '../signed-in.ts';
 import { API_PORT, APP_ORIGIN, STORAGE_ORIGIN, WEB_PORT } from '../settings.ts';
 import startApi from '../start-api.ts';
 
-const IMAGE = 'ghcr.io/zaproxy/zaproxy:2.17.0';
+const IMAGE =
+  'zaproxy/zap-stable:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af';
 const MINUTES = Number(process.env['MINUTES'] ?? 10);
 const ROLES = (process.env['ROLES'] ?? 'student,admin').split(',');
 const folder = join(import.meta.dirname, 'results');

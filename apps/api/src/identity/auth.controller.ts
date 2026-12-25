@@ -329,7 +329,7 @@ export class AuthController {
   async changeEmail(@Req() request: Request): Promise<void> {
     const input = inputOf(request, 'body', changeEmail);
     const { identity } = callerOf(request);
-    await this.#identity.checkOwnPassword(identity, input.password);
+    await this.#identity.checkOwnPassword(identity, input.password, request.ip);
     await this.#people.changeOwnEmail(identity, input.email, request.ip);
   }
 

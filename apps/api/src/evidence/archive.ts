@@ -14,28 +14,37 @@ const ARCHIVE = /\.(zip|rar|7z|tar|gz|tgz|bz2|xz|iso|cab)$/i;
 const RUNNING_STARTS = ['MZ', '\u007fELF', '\u00cf\u00fa\u00ed\u00fe', '\u00ca\u00fe\u00ba\u00be'];
 
 type Document = 'docx' | 'xlsx' | 'pptx';
-const MAIN_PART: Record<Document, string> = {
-  docx: 'word/document.xml',
-  xlsx: 'xl/workbook.xml',
-  pptx: 'ppt/presentation.xml',
+/** Word on the web calls it document2.xml. */
+const MAIN_PART: Record<Document, RegExp> = {
+  docx: /^word\/document\d*\.xml$/,
+  xlsx: /^xl\/workbook\d*\.xml$/,
+  pptx: /^ppt\/presentation\d*\.xml$/,
 };
 
 /** Reads one entry to its end, so that a size that is not true cannot hide a bomb. */
-async function expand(zip: ZipFile, entry: Entry, room: number, keep?: Buffer[]): Promise<number> {
+async function expand(
+  zip: ZipFile,
+  entry: Entry,
+  room: number,
+  /** Whether the whole part is needed, judged by its start. */
+  isNeeded?: (start: Buffer) => boolean,
+): Promise<{ size: number; whole?: Buffer }> {
   const stream = await zip.openReadStreamPromise(entry);
   let size = 0;
+  let kept: Buffer[] | undefined;
   for await (const chunk of stream as AsyncIterable<Buffer>) {
     if (size === 0) {
       const start = chunk.toString('latin1', 0, 4);
       if (RUNNING_STARTS.some((mark) => start.startsWith(mark))) {
         throw new Rejected('unsafe_archive');
       }
+      if (isNeeded?.(chunk)) kept = [];
     }
     size += chunk.length;
-    if (size > room) throw new Rejected('unsafe_archive');
-    keep?.push(chunk);
+    if (size > (kept ? Math.min(room, MAX_PART_BYTES) : room)) throw new Rejected('unsafe_archive');
+    kept?.push(chunk);
   }
-  return size;
+  return { size, ...(kept && { whole: Buffer.concat(kept) }) };
 }
 
 /** Opens a ZIP file, or an Office document, which is one too, and looks at everything in it. */
@@ -59,22 +68,18 @@ export async function checkArchive(bytes: Buffer, type: 'zip' | Document): Promi
       if (name.endsWith('/')) continue;
       const room = MAX_EXPANDED_BYTES - expanded;
       if (type === 'zip') {
-        expanded += await expand(zip, entry, room);
+        expanded += (await expand(zip, entry, room)).size;
         continue;
       }
       checkOfficeName(name);
-      if (canPointOutside(name)) {
-        const part: Buffer[] = [];
-        expanded += await expand(zip, entry, Math.min(room, MAX_PART_BYTES), part);
-        checkOfficePart(name, Buffer.concat(part));
-      } else {
-        expanded += await expand(zip, entry, room);
-      }
+      const part = await expand(zip, entry, room, (start) => canPointOutside(name, start));
+      expanded += part.size;
+      if (part.whole) checkOfficePart(name, part.whole);
     }
   } catch (error) {
     throw error instanceof Rejected ? error : new Rejected('unreadable');
   }
-  if (type !== 'zip' && !(names.has('[Content_Types].xml') && names.has(MAIN_PART[type]))) {
-    throw new Rejected('wrong_content');
-  }
+  if (type === 'zip') return;
+  const hasMain = [...names].some((name) => MAIN_PART[type].test(name));
+  if (!hasMain || !names.has('[Content_Types].xml')) throw new Rejected('wrong_content');
 }

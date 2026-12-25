@@ -407,6 +407,16 @@ describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
     expect((await verify(await signedIn(email), { recoveryCode: second })).status).toBe(204);
   });
 
+  it('takes a code once, also when it arrives four times at the same moment', async () => {
+    const { email } = await addPerson('reviewer');
+    const { secret, codes } = await setUp(await signedIn(email));
+    for (const body of [{ recoveryCode: codes[0] }, { code: await codeAt(secret, 1) }]) {
+      const browsers = await Promise.all(Array.from({ length: 4 }, () => signedIn(email)));
+      const answers = await Promise.all(browsers.map((browser) => verify(browser, body)));
+      expect(answers.map(({ status }) => status).sort()).toEqual([204, 400, 400, 400]);
+    }
+  });
+
   it('locks after five wrong codes, even when the password is typed again in between', async () => {
     const { id, email } = await addPerson('admin');
     const { secret } = await setUp(await signedIn(email));
@@ -640,6 +650,34 @@ describe('[FR-AUTH-004] resetting a password', () => {
     ]);
   });
 
+  it('uses a link once, also when it is opened four times at the same moment', async () => {
+    const { id, email } = await addPerson('student');
+    await ask(email);
+    const token = await latestToken(id);
+    const passwords = [1, 2, 3, 4].map((number) => `${NEW_PASSWORD} ${number}`);
+    const answers = await Promise.all(passwords.map((password) => reset(token, password)));
+    expect(answers.map(({ status }) => status).sort()).toEqual([204, 404, 404, 404]);
+  });
+
+  it('sends five links an hour, however many copies of the API run, and keeps the last', async () => {
+    const { id, email } = await addPerson('student');
+    // Each API counts for itself, so this asks the database.
+    const askDatabase = () =>
+      run<{ sent: boolean }>(
+        `SELECT auth_start_reset(gen_random_uuid(), $1, sha256(gen_random_uuid()::text::bytea)) IS NOT NULL AS sent`,
+        [email],
+      );
+    const answers = [];
+    for (let time = 0; time < 7; time++) answers.push((await askDatabase())[0]?.sent);
+    expect(answers).toEqual([true, true, true, true, true, false, false]);
+    const alive = `SELECT id FROM password_resets WHERE user_id = $1 AND used_at IS NULL`;
+    expect(await run(alive, [id])).toHaveLength(1);
+    expect((await ask(email)).status).toBe(204);
+    expect(await emailsTo(id)).toEqual([]);
+    await run(`UPDATE password_resets SET created_at = now() - interval '61 minutes'`);
+    expect((await askDatabase())[0]?.sent).toBe(true);
+  });
+
   it('says the same, and sends nothing, for an address with no account', async () => {
     const before = await run('SELECT id FROM email_outbox');
     const startedAt = performance.now();
@@ -746,6 +784,17 @@ describe('[FR-AUTH-002] invitations', () => {
     await post('/auth/invitations/accept', { token, password: PASSWORD }).expect(404);
   });
 
+  it('opens once, also when it is accepted four times at the same moment', async () => {
+    const invited = await invite('four-times@example.test');
+    const token = await linkFor((invited.body as { id: string }).id);
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        post('/auth/invitations/accept', { token, password: PASSWORD }),
+      ),
+    );
+    expect(answers.map(({ status }) => status).sort()).toEqual([204, 404, 404, 404]);
+  });
+
   it('stops working after 48 hours or when withdrawn', async () => {
     for (const [name, change] of [
       ['late', `expires_at = now()`],
@@ -811,6 +860,20 @@ describe('[FR-AUTH-003] changing an email address', () => {
       password: NEW_PASSWORD,
     });
     expect(late.status).toBe(404);
+  });
+
+  it('[FR-AUTH-008] locks the account after five wrong passwords here too', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    for (let time = 0; time < 5; time++) {
+      expect((await change(browser, `new-${email}`, 'not my password')).status).toBe(400);
+    }
+    expect((await emailsTo(id)).map((sent) => sent.template)).toEqual(['account_locked']);
+    expect((await actionsAbout(id)).slice(-2)).toEqual(['auth.password_failed', 'auth.locked']);
+    const right = await browser.send('post', '/mfa/off', { password: PASSWORD });
+    expect(right.status).toBe(429);
+    expect((right.body as { detail: string }).detail).toContain('Too many wrong passwords');
+    expect((await new Browser().signIn(email)).status).toBe(401);
   });
 
   it('needs the password, and says nothing about an address in use', async () => {

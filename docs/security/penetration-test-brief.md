@@ -7,7 +7,7 @@ For whoever offers or does the independent test before the pilot (NFR-SEC-007, C
 A website where students write research and add files from the field, and staff review it. A few hundred people at most. It will hold names, email addresses, work, and photos that can show other people.
 
 - Website: Next.js 16. It passes `/api/v1` on to the API.
-- API: NestJS 12 on Node 24. 165 endpoints, described in `/api/v1/openapi.json` outside production.
+- API: NestJS 12 on Node 24. 175 endpoints, described in `/api/v1/openapi.json` outside production.
 - Database: PostgreSQL 18. Row-level security decides who can read what.
 - Files: private storage that speaks S3. Links are signed and work for 5 minutes.
 - Five roles: student, reviewer, course lead, administrator, funder.
@@ -37,4 +37,4 @@ Critical and high findings are repaired before the pilot. For all others, a pers
 
 ## What we know already
 
-The [self-assessment](self-assessment.md) lists the gaps. ZAP 2.17 scanned 248 addresses as a student and as an administrator on 23 and 25 December 2026 and found nothing serious.
+The [self-assessment](self-assessment.md) lists the gaps. It also says what was tried already. ZAP 2.17 scanned the site as each of the five roles on 25 December 2026 and found nothing serious.

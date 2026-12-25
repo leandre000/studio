@@ -12,14 +12,14 @@ on:
       server_project: { type: string, required: true, description: 'Its project at Vercel' }
       web_project: { type: string, required: true, description: "The website's project at Vercel" }
       storage_endpoint: { type: string, required: true }
-      backup_endpoint: { type: string, default: '', description: 'Where real people are backed up' }
+      backup_endpoint: { type: string, required: true, description: 'Where the backups are kept' }
     secrets:
       DATABASE_URL_ADMIN: { required: false }
       BACKUP_PASSPHRASE: { required: false }
       STORAGE_ACCESS_KEY_ID: { required: false }
       STORAGE_SECRET_ACCESS_KEY: { required: false }
-      BACKUP_STORAGE_ACCESS_KEY_ID: { required: false }
-      BACKUP_STORAGE_SECRET_ACCESS_KEY: { required: false }
+      BACKUP_STORAGE_ACCESS_KEY_ID: { required: true }
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: { required: true }
       VERCEL_TOKEN: { required: false }
       BREVO_API_KEY: { required: false }
       RESEND_API_KEY: { required: false }
@@ -91,17 +91,9 @@ jobs:
           DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: scripts/backup.sh "$RUNNER_TEMP/backup" --try-migrations
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Anybody can download what a public repository keeps, and this copy, though encrypted, is
-        # not for real people's data. Theirs goes to a private place instead.
-        if: steps.ready.outputs.yes && inputs.place == 'staging'
-        with:
-          name: backup-before-deploy
-          path: ${{ runner.temp }}/backup
-          if-no-files-found: ignore
-          retention-days: 30
+      # Never as an artifact: everybody can download what a public repository keeps.
       - name: Keep the backup in a private place
-        if: steps.ready.outputs.yes && inputs.place != 'staging'
+        if: steps.ready.outputs.yes
         env:
           BACKUP_STORAGE_ENDPOINT: ${{ inputs.backup_endpoint }}
           BACKUP_STORAGE_REGION: eu-central-1

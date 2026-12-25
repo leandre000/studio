@@ -88,15 +88,23 @@ function typedEmail(body: unknown): string | undefined {
   return typeof email === 'string' ? email.toLowerCase().slice(0, 254) : undefined;
 }
 
+/** Far more than any of our forms needs. Thousands would use up the room for calls. */
+const DEEPEST = 32;
+
 /**
  * PostgreSQL has no room in a text for the character with number zero. Text copied from a PDF
  * can hold one, and nobody sees it. So it goes, and the rest is kept.
  */
-function withoutNul(value: unknown): unknown {
+function withoutNul(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') return value.replaceAll('\0', '');
-  if (Array.isArray(value)) return value.map(withoutNul);
   if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, withoutNul(one)]));
+  if (depth === DEEPEST) {
+    throw new Problem('VALIDATION_FAILED', { detail: 'The request could not be read' });
+  }
+  if (Array.isArray(value)) return value.map((one) => withoutNul(one, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, one]) => [key, withoutNul(one, depth + 1)]),
+  );
 }
 
 function parse(request: Request, endpoint: EndpointOptions): Record<Part, unknown> {

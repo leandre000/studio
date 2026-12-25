@@ -206,14 +206,30 @@ export class IdentityService {
   }
 
   /** For changes that a borrowed, signed-in computer must not be able to make. */
-  async checkOwnPassword(identity: Identity, password: string): Promise<void> {
-    const stored = await this.#database.as(identity, async (trx) => {
-      const { rows } = await sql<{ password_hash: string }>`
-        SELECT found.password_hash FROM users, auth_find_user(users.email) AS found
+  async checkOwnPassword(
+    identity: Identity,
+    password: string,
+    address: string | undefined,
+  ): Promise<void> {
+    const account = await this.#database.as(identity, async (trx) => {
+      const { rows } = await sql<{ password_hash: string; locked: boolean }>`
+        SELECT found.password_hash, found.locked FROM users, auth_find_user(users.email) AS found
          WHERE users.id = ${identity.userId}`.execute(trx);
-      return rows[0]?.password_hash;
+      return rows[0];
     });
-    if (!stored || !(await verifyPassword(password, stored))) {
+    if (account?.locked) {
+      throw new Problem('RATE_LIMITED', {
+        detail: 'Too many wrong passwords. Wait, or choose a new one with "Forgot password"',
+      });
+    }
+    if (!account || !(await verifyPassword(password, account.password_hash))) {
+      // The same count as for signing in. Otherwise this would be the place to guess it.
+      await this.#database.as(identity, async (trx) => {
+        const target = { type: 'user', id: identity.userId };
+        const actorId = identity.userId;
+        await writeAudit(trx, { action: 'auth.password_failed', actorId, target, address });
+        await countFailure(trx, this.#box, identity.userId, address, actorId);
+      });
       throw new Problem('VALIDATION_FAILED', {
         errors: [{ field: 'body.password', message: 'That is not your password' }],
       });

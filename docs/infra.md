@@ -2,17 +2,17 @@
 
 Everything is on free plans ([limits](vendor-limits.md)). There are three separate places, and no key opens two of them.
 
-|                 | Testing                             | The test site                              | Production                                                 |
-| --------------- | ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| For             | Every change, by the tests          | Trying new versions                        | Real students and staff                                    |
-| Data            | Made up, thrown away after each run | Nothing made up. Whoever you invite        | Real. Starts empty, and refuses made-up people             |
-| Website         | GitHub's computer                   | https://rcil-studio.vercel.app             | https://rcil-learning.vercel.app                           |
-| Second address  |                                     | https://rcil-studio.onrender.com           | https://rcil-learning.onrender.com                         |
-| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app         | https://rcil-learning-api.vercel.app                       |
-| Database, files | A container                         | Neon, project `fragrant-boat-96182417`     | Neon, project `crimson-voice-27675178`                     |
-| A new version   | Every pull request                  | By itself, after each merge that passes CI | **When somebody presses the button**                       |
-| Backups         |                                     | GitHub, encrypted, 30 days                 | The test site's private bucket at Neon, encrypted, 30 days |
-| Emails          | A stand-in                          | Brevo, or Resend without it                | Brevo, or Resend without it                                |
+|                 | Testing                             | The test site                                      | Production                                                 |
+| --------------- | ----------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| For             | Every change, by the tests          | Trying new versions                                | Real students and staff                                    |
+| Data            | Made up, thrown away after each run | Nothing made up. Whoever you invite                | Real. Starts empty, and refuses made-up people             |
+| Website         | GitHub's computer                   | https://rcil-studio.vercel.app                     | https://rcil-learning.vercel.app                           |
+| Second address  |                                     | https://rcil-studio.onrender.com                   | https://rcil-learning.onrender.com                         |
+| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app                 | https://rcil-learning-api.vercel.app                       |
+| Database, files | A container                         | Neon, project `fragrant-boat-96182417`             | Neon, project `crimson-voice-27675178`                     |
+| A new version   | Every pull request                  | By itself, after each merge that passes CI         | **When somebody presses the button**                       |
+| Backups         |                                     | Its own private bucket at Neon, encrypted, 30 days | The test site's private bucket at Neon, encrypted, 30 days |
+| Emails          | A stand-in                          | Brevo, or Resend without it                        | Brevo, or Resend without it                                |
 
 Browsers only talk to the website, which passes `/api/v1` on to the API. Both run in Frankfurt. The whole studio also runs [on a server of your own](own-server.md).
 
@@ -23,7 +23,7 @@ Browsers only talk to the website, which passes `/api/v1` on to the API. Both ru
 3. Five automatic people go through the whole test site in a browser, from the invitation to a published paper ([what they do](runbooks/automatic-people.md)).
 4. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It refuses a version that the test site does not run well.
 
-Invite real students to production, not to the test site: the copies of the test site's data are kept at GitHub, where anybody can download them, though they are encrypted.
+Invite real students to production, not to the test site. New versions are tried there first, and the automatic people work in it.
 
 Both do the same steps (`deploy.yml`): back up, restore that copy, run the new migrations on the copy, forwards, backwards and forwards, then change the real database, deploy the API and the website, and check that they answer. If a step fails, the ones after it do not happen, and an issue in GitHub tells you.
 
@@ -84,6 +84,7 @@ Nothing scans files for malware, because no free plan has room for a scanner. `S
 ## What watches it
 
 - **Do the sites answer?** Every hour of the day. **Nightly backup:** both places, and 70% of the limits for the database, the files and emails. When one fails, GitHub opens an issue and sends an email.
+- **Security.** Every change is checked by `ci.yml` and by CodeQL, whose findings are under **Security** in GitHub. Every Sunday, `weekly.yml` looks for newly known holes in the packages and containers, for secrets in the whole history, and lets a scanner attack a copy as each of the five roles. When it finds something, [these steps](runbooks/security-finding.md) help.
 - GitHub stops timed workflows in a public repository after 60 days without any change to it, and sends an email first. Press **Enable workflow** then.
 - For an alarm within minutes, let an uptime service look at `/readyz`. On a free Neon database that keeps it awake and uses up its hours, so wait for the paid plan.
 
