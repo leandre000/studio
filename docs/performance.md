@@ -18,6 +18,18 @@ Run one with `pnpm --filter @studio/e2e load <file>`. It needs [k6](https://k6.i
 
 Everybody in these tests shared one internet address, as a class behind one router does (NFR-SEC-006).
 
+## Years of work
+
+On 25 December 2026, with 2,000 students in 40 cohorts, 20,000 pieces of evidence, 90,000 earlier versions of texts and 200,000 lines in the audit log:
+
+| Who asks                                             | List of students | Analytics |
+| ---------------------------------------------------- | ---------------- | --------- |
+| An administrator, who sees all 2,000                 | 0.95 s           | 0.78 s    |
+| A reviewer or course lead of 4 cohorts, 200 students | 0.3 s            | 0.3 s     |
+| Somebody who looks after all 40 cohorts              | **5.2 s**        | **6.2 s** |
+
+Impact takes 0.5 s, and every other page answers within 0.3 s. The first row was 8.4 s before PostgreSQL was told not to compile these questions (`jit`). The last row stays slow, because the database checks each row for staff. Give nobody all cohorts who can be an administrator instead, or close old cohorts for them.
+
 ## Render's free server
 
 Render's free plan gives an API a tenth of a processor. The same tests on 25 December 2026, with the API held to that size on this computer:
