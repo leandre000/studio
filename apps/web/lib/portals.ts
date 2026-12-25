@@ -121,6 +121,33 @@ const STAFF: Portal = {
         },
       ],
     },
+    // First, because only administrators have it, and nobody scrolls to look for it.
+    {
+      title: 'Administration',
+      sections: [
+        {
+          href: '/admin/users',
+          label: 'People',
+          icon: UserCog,
+          needs: 'users.manage',
+          empty: ['The people list is on its way', 'You will invite and manage people here.'],
+        },
+        {
+          href: '/admin/audit',
+          label: 'Audit log',
+          icon: ScrollText,
+          needs: 'audit.read',
+          empty: ['The audit log is on its way', 'Who did what, and when, will be listed here.'],
+        },
+        {
+          href: '/admin/settings',
+          label: 'Studio settings',
+          icon: SlidersHorizontal,
+          needs: 'settings.manage',
+          empty: ['Studio settings are on their way', 'You will set limits and features here.'],
+        },
+      ],
+    },
     {
       title: 'Cohort',
       sections: [
@@ -189,32 +216,6 @@ const STAFF: Portal = {
           icon: GraduationCap,
           needs: 'learning.use',
           empty: ['No lessons yet', 'Short lessons for staff will appear here.'],
-        },
-      ],
-    },
-    {
-      title: 'Administration',
-      sections: [
-        {
-          href: '/admin/users',
-          label: 'People',
-          icon: UserCog,
-          needs: 'users.manage',
-          empty: ['The people list is on its way', 'You will invite and manage people here.'],
-        },
-        {
-          href: '/admin/audit',
-          label: 'Audit log',
-          icon: ScrollText,
-          needs: 'audit.read',
-          empty: ['The audit log is on its way', 'Who did what, and when, will be listed here.'],
-        },
-        {
-          href: '/admin/settings',
-          label: 'Studio settings',
-          icon: SlidersHorizontal,
-          needs: 'settings.manage',
-          empty: ['Studio settings are on their way', 'You will set limits and features here.'],
         },
       ],
     },

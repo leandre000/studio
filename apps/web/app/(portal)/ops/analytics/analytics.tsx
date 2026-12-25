@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Avatar } from '../../../../components/avatar.tsx';
 import { CohortSelect } from '../../../../components/cohort-select.tsx';
 import { EmptySection } from '../../../../components/empty-section.tsx';
+import { InviteLink } from '../../../../components/invite-link.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { countOf, inKigali } from '../../../../lib/courses.ts';
 import { useLoaded } from '../../../../lib/hooks.ts';
@@ -177,7 +178,14 @@ export function AnalyticsPage() {
   }
   const { students } = roster.data;
   const section = findSection('/ops/analytics');
-  if (students.length === 0) return section && <EmptySection section={section} />;
+  if (students.length === 0)
+    return (
+      section && (
+        <EmptySection section={section}>
+          <InviteLink />
+        </EmptySection>
+      )
+    );
   const courses = [
     ...new Map(students.flatMap((one) => one.courses).map(({ code, title }) => [code, title])),
   ].sort(([one], [other]) => one.localeCompare(other));

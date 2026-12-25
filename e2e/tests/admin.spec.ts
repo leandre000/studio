@@ -71,6 +71,29 @@ test('[FR-ADM-003] an administrator makes a cohort, invites a student and turns 
   await expect(person).toContainText('Turned off');
 });
 
+test('[FR-ADM-003] an administrator puts people who were invited earlier on a course, as a class', async ({
+  page,
+}) => {
+  const student = await addPerson('student', uniqueName('Keza'));
+  const cohort = uniqueName('Class');
+  await openAs(page, await addPerson('admin'), '/admin/users');
+  await page.getByRole('button', { name: 'New cohort' }).click();
+  const making = page.getByRole('dialog', { name: 'New cohort' });
+  await making.getByLabel('Name').fill(cohort);
+  await making.getByLabel('First day').fill('2027-01-11');
+  await making.getByRole('button', { name: 'Save the cohort' }).click();
+
+  await page.getByRole('button', { name: `Students of ${cohort}` }).click();
+  const adding = page.getByRole('dialog', { name: `Students of ${cohort}` });
+  await adding.getByRole('checkbox', { name: student.fullName }).click();
+  await adding.getByRole('button', { name: 'Add to these courses' }).click();
+  await expect(adding.getByText('Choose at least one course')).toBeVisible();
+  await checkPage(page);
+  await adding.getByRole('checkbox', { name: /^RES 101/ }).click();
+  await adding.getByRole('button', { name: 'Add to these courses' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: cohort })).toContainText('1 student.');
+});
+
 test('[FR-ADM-004] a list with a mistake invites nobody, and a good one everybody', async ({
   page,
 }) => {

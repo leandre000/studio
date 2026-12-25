@@ -53,7 +53,7 @@ export function Dropzone({
         {isFirst
           ? 'Your first photo from the field belongs here.'
           : scanning === 'safe_files'
-            ? 'Photos or CSV tables'
+            ? 'Photos, CSV, documents or slides'
             : 'Photos, CSV, R scripts, notes or slides'}
       </p>
     </div>

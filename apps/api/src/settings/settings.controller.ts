@@ -18,6 +18,17 @@ const answer = z.strictObject({
 });
 export type SettingsAnswer = z.infer<typeof answer>;
 
+const amount = z.strictObject({ files: z.int(), bytes: z.int() });
+const storage = z.strictObject({
+  evidence: amount,
+  teaching: amount,
+  /** What the database holds: texts, people and everything but the files. */
+  databaseBytes: z.int(),
+  /** Whose files take the most room. */
+  largest: z.array(z.strictObject({ id: z.uuid(), name: z.string(), ...amount.shape })),
+});
+export type StorageAnswer = z.infer<typeof storage>;
+
 @Controller()
 export class SettingsController {
   readonly #settings: SettingsService;
@@ -35,6 +46,17 @@ export class SettingsController {
   })
   async read(@Req() request: Request): Promise<SettingsAnswer> {
     return this.#settings.read(callerOf(request).identity);
+  }
+
+  @Endpoint({
+    method: 'GET',
+    path: '/api/v1/settings/storage',
+    summary: 'How much room files and the database take, and whose files take the most',
+    access: 'settings.manage',
+    response: storage,
+  })
+  async storage(@Req() request: Request): Promise<StorageAnswer> {
+    return this.#settings.storage(callerOf(request).identity);
   }
 
   @Endpoint({

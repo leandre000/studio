@@ -10,6 +10,7 @@ import {
 import { sql } from 'kysely';
 import { writeAudit } from '../audit.ts';
 import type { Database } from '../database.ts';
+import { expectTeachingRoom } from '../evidence/room.ts';
 import type { Uploads } from '../evidence/uploads.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
@@ -101,10 +102,7 @@ export class ResourcesService {
     const id = newId();
     const key = `incoming/${newId()}`;
     await this.#database.as(identity, async (trx) => {
-      const most = (await settingsIn(trx)).files.resourceMb;
-      if (file.size > most * 1024 * 1024) {
-        throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${most} MB` });
-      }
+      await expectTeachingRoom(trx, file.size);
       const place = trackId
         ? await trx
             .selectFrom('learning_tracks')

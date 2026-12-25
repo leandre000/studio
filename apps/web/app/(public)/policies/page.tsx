@@ -61,6 +61,14 @@ const POLICIES = [
         'Do not try to open what is not yours. If you find a way to, tell us and nobody else.',
       ],
       [
+        'Leave room for others',
+        'A file can be up to 25 MB, and all your files together up to 100 MB, unless an administrator allows another size. Add what shows your work, and nothing else.',
+      ],
+      [
+        'What a file may hold',
+        'No programs, macros or scripts that start by themselves. The studio turns such files away.',
+      ],
+      [
         'If somebody breaks these rules',
         'Staff talk to them first. An administrator can turn an account off.',
       ],
@@ -100,6 +108,10 @@ const POLICIES = [
       [
         'Published papers',
         'Until you take them back, or your account is erased. You can agree that a copy without your name stays.',
+      ],
+      [
+        'Files you removed',
+        '30 days, in case it was a mistake. Then the file is deleted. Its name stays in the history.',
       ],
       ['Your answers in live classes', 'Three years after the class has finished.'],
       ['Links, sent emails and old sign-ins', '30 days.'],

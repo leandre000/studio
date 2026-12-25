@@ -14,7 +14,6 @@ import type { Database } from '../database.ts';
 import { newId } from '../ids.ts';
 import { Problem } from '../problem.ts';
 import type { Identity } from '../request-context.ts';
-import { settingsIn } from '../settings/settings.ts';
 import { smallKey } from './checker.ts';
 import type { Preview } from './file-check.ts';
 import type {
@@ -28,6 +27,7 @@ import type {
   NewFile,
   Upload,
 } from './evidence.controller.ts';
+import { expectStudentRoom } from './room.ts';
 import type { Uploads } from './uploads.ts';
 
 const artifacts = (trx: Transaction<DB>) =>
@@ -92,14 +92,6 @@ const versionFrom = (row: VersionRow): ArtifactVersion => ({
   createdAt: new Date(row.created_at).toISOString(),
 });
 
-/** Administrators can allow less than what fits. */
-async function expectSmallEnough(trx: Transaction<DB>, file: NewFile): Promise<void> {
-  const { evidenceMb } = (await settingsIn(trx)).files;
-  if (file.size > evidenceMb * 1024 * 1024) {
-    throw new Problem('FILE_REJECTED', { detail: `Files can be up to ${evidenceMb} MB` });
-  }
-}
-
 export class EvidenceService {
   readonly #database: Database;
   readonly #uploads: Uploads;
@@ -146,7 +138,7 @@ export class EvidenceService {
     const id = newId();
     const key = `incoming/${newId()}`;
     await this.#database.as(identity, async (trx) => {
-      await expectSmallEnough(trx, file);
+      await expectStudentRoom(trx, identity.userId, file.size);
       const enrollmentId = await this.#enrollmentFor(trx, identity, about.outcomeIds);
       await trx
         .insertInto('artifacts')
@@ -172,7 +164,7 @@ export class EvidenceService {
     const key = `incoming/${newId()}`;
     const versionNo = await this.#database.as(identity, async (trx) => {
       await this.#own(trx, identity, id);
-      await expectSmallEnough(trx, file);
+      await expectStudentRoom(trx, identity.userId, file.size);
       const last = await trx
         .selectFrom('artifact_versions')
         .where('artifact_id', '=', id)

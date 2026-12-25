@@ -8,6 +8,13 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 2. Save your recovery codes somewhere safe. Each works once.
 3. **Invite a second administrator.** If you lose your phone, only another administrator can help you.
 
+## Fill an empty studio
+
+1. **Courses and rubrics:** write a course and publish it. Students can only join a course that is published.
+2. **People, New cohort:** make a class.
+3. **Invite** the staff, then the students, into that cohort. You can invite people earlier, without a cohort.
+4. **People, Students** beside the cohort: put the whole class on a course at once, also people who were invited earlier. Do the same when the next course begins.
+
 ## People
 
 - **People, Invite one person:** give an address, a role and, for a student, a cohort and a course. The invitation works for 48 hours. Send it again from the same page.
@@ -27,7 +34,7 @@ You decide who comes in, what the rules are, and what leaves the studio. Every c
 - **Students** has a switch for **Pulse**, for you and the course leads. It lets a class share good news. Only students who say yes appear.
 - **Live** can also hold a training for staff: choose **Staff only** when you plan it. All staff find it in the **Learning Space**, and no student does.
 - **Learning Space** has a certificate for each training that somebody finished. Only that person can download it.
-- **Settings** holds the time to answer, when students count as quiet or late, file sizes, and the words of the emails. A change works at once.
+- **Settings** holds the time to answer, when students count as quiet or late, file sizes, and the words of the emails. A change works at once. **Storage** there shows how much room is used and by whom. At 80% it warns you.
 
 ## What leaves the studio
 

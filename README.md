@@ -12,7 +12,7 @@ Where RCIL's students learn research by doing it. They write, collect evidence f
 - **Administrators** invite people, set the rules, and see who did what.
 - **Funders** see totals and published work, never private drafts.
 
-Accounts are by invitation. The studio is being tested with made-up people. [What is left before real students come](docs/go-live-checklist.md).
+Accounts are by invitation. [What is left before real students come](docs/go-live-checklist.md).
 
 ![The students' home page](docs/design/ui-0.5/images/Home.webp)
 

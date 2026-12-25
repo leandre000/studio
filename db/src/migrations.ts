@@ -55,7 +55,7 @@ export async function keepForRealPeople(adminUrl: string): Promise<void> {
 /** `reference` runs in every environment, and the demo ones never in production. */
 export async function runSeed(
   databaseUrl: string,
-  name: 'reference' | 'demo' | 'demo-people' | 'no-demo-people',
+  name: 'reference' | 'demo' | 'demo-people' | 'no-demo',
 ): Promise<void> {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- `name` is a fixed list
   const sql = await readFile(new URL(`../seeds/${name}.sql`, import.meta.url), 'utf8');

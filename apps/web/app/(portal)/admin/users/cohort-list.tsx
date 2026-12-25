@@ -7,11 +7,14 @@ import { longDay, type Cohort, type Cohorts } from '../../../../lib/people.ts';
 
 const CohortDialog = dynamic(async () => (await import('./cohort-dialog.tsx')).CohortDialog);
 
+const StudentsDialog = dynamic(async () => (await import('./students-dialog.tsx')).StudentsDialog);
+
 const datesOf = ({ startsOn, endsOn }: Cohort) =>
   endsOn ? `${longDay(startsOn)} to ${longDay(endsOn)}` : `From ${longDay(startsOn)}`;
 
 export function CohortList({ cohorts, staff, onChanged }: Cohorts & { onChanged: () => void }) {
   const [open, setOpen] = useState<Cohort | 'new'>();
+  const [filled, setFilled] = useState<Cohort>();
   const namesOf = (cohort: Cohort) =>
     [...new Set(cohort.staff.map(({ id }) => id))]
       .map((id) => staff.find((person) => person.id === id)?.fullName)
@@ -50,6 +53,14 @@ export function CohortList({ cohorts, staff, onChanged }: Cohorts & { onChanged:
                 : 'Nobody looks after it yet'}
             </span>
             <Button
+              aria-label={`Students of ${cohort.name}`}
+              onClick={() => {
+                setFilled(cohort);
+              }}
+            >
+              Students
+            </Button>
+            <Button
               aria-label={`Manage ${cohort.name}`}
               onClick={() => {
                 setOpen(cohort);
@@ -60,6 +71,18 @@ export function CohortList({ cohorts, staff, onChanged }: Cohorts & { onChanged:
           </li>
         ))}
       </ul>
+      {filled && (
+        <StudentsDialog
+          cohort={filled}
+          onSaved={() => {
+            setFilled(undefined);
+            onChanged();
+          }}
+          onClose={() => {
+            setFilled(undefined);
+          }}
+        />
+      )}
       {open && (
         <CohortDialog
           cohort={open === 'new' ? undefined : open}

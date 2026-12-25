@@ -55,8 +55,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback(
     (message: ToastMessage) => {
       const id = crypto.randomUUID();
-      // Closed ones have finished fading by now, so this is a good moment to drop them.
-      setToasts((all) => [...all.filter((toast) => toast.open), { ...message, id, open: true }]);
+      // The newest good news replaces the one before, so that they never cover half a page.
+      setToasts((all) => [
+        ...all.filter(({ open, kind }) => open && kind === 'problem'),
+        { ...message, id, open: true },
+      ]);
       void load();
     },
     [load],

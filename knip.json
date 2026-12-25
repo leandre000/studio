@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     "apps/api": {
-      "entry": ["src/main.ts", "src/first-admin.ts"]
+      "entry": ["src/main.ts", "src/first-admin.ts", "scripts/*.ts"],
+      "ignoreDependencies": ["@fontsource/source-serif-4"]
     },
     "apps/web": {
       "entry": ["public/theme.js", "public/sw.js", "public/no-connection.css"]

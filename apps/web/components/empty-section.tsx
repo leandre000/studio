@@ -13,7 +13,7 @@ export function EmptySection({ section, children }: { section: Section; children
         <svg aria-hidden className="absolute inset-x-0 bottom-0 h-[300px] w-full">
           <use href="/scene.svg#river" />
         </svg>
-        <div className="relative flex max-w-[560px] flex-col items-center gap-3 text-center">
+        <div className="relative flex max-w-[640px] flex-col items-center gap-3 text-center">
           <h2 className="s-h1">{title}</h2>
           <p className="s-body-lg">{text}</p>
           {children && <div className="w-full pt-6">{children}</div>}

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { deflateSync } from 'node:zlib';
 import type { FileType, Rejection } from '@studio/shared';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -97,6 +98,56 @@ describe('archives and documents', () => {
     const bomb = zipOf({ 'a.txt': zeros, 'b.txt': zeros, 'c.txt': zeros });
     expect(bomb.length).toBeLessThan(1024 * 1024);
     expect(await reasonFor(bomb, 'zip')).toBe('unsafe_archive');
+  });
+});
+
+describe('[FR-EVD-011] documents that can run something', () => {
+  const pdf = (objects: string) => `%PDF-1.7\n${objects}\ntrailer << /Root 1 0 R >>\n%%EOF`;
+  const packed = (objects: string, filter = '/FlateDecode') =>
+    Buffer.concat([
+      Buffer.from(`%PDF-1.7\n5 0 obj\n<< /Type /ObjStm /N 1 /Filter ${filter} >>\nstream\n`),
+      deflateSync(objects),
+      Buffer.from('\nendstream\nendobj\n%%EOF'),
+    ]);
+
+  it('accepts an ordinary PDF with links', async () => {
+    const link = '1 0 obj << /A << /S /URI /URI (https://example.org/JSON) >> >> endobj';
+    expect(await reasonFor(pdf(link), 'pdf')).toBe('accepted');
+    expect(await reasonFor(packed('1 0 << /Type /Catalog >>'), 'pdf')).toBe('accepted');
+    // What only looks like it, in the middle of a picture.
+    const picture = '2 0 obj << /Length 4 >>\nstream\n/JS \nendstream endobj';
+    expect(await reasonFor(pdf(picture), 'pdf')).toBe('accepted');
+  });
+
+  it('refuses scripts, programs and other files in a PDF, also hidden ones', async () => {
+    for (const objects of [
+      '1 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj',
+      '1 0 obj << /S /J#61vaScript >> endobj',
+      '1 0 obj << /S /Launch /F (cmd.exe) >> endobj',
+      '1 0 obj << /Names << /EmbeddedFiles 2 0 R >> >> endobj',
+      '1 0 obj << /Encrypt 3 0 R >> endobj',
+    ]) {
+      expect(await reasonFor(pdf(objects), 'pdf'), objects).toBe('active_content');
+    }
+    expect(await reasonFor(packed('1 0 << /JS (x) >>'), 'pdf')).toBe('active_content');
+    expect(await reasonFor(packed('1 0 << >>', '/LZWDecode'), 'pdf')).toBe('active_content');
+  });
+
+  it('refuses documents that hold programs or fetch something when they open', async () => {
+    const relation = (kind: string) => ({
+      'word/_rels/settings.xml.rels': `<Relationships><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${kind}" Target="https://example.org/x" TargetMode="External"/></Relationships>`,
+    });
+    expect(await reasonFor(zipOf({ ...docx, ...relation('hyperlink') }), 'docx')).toBe('accepted');
+    const chart = { 'word/embeddings/Microsoft_Excel_Sheet1.xlsx': 'PK' };
+    expect(await reasonFor(zipOf({ ...docx, ...chart }), 'docx')).toBe('accepted');
+    for (const part of [
+      relation('attachedTemplate'),
+      { 'word/embeddings/oleObject1.bin': 'x' },
+      { 'word/activeX/activeX1.xml': 'x' },
+      { 'word/header1.xml': '<w:instrText>DDE</w:instrText><w:instrText>AUTO c</w:instrText>' },
+    ]) {
+      expect(await reasonFor(zipOf({ ...docx, ...part }), 'docx')).toBe('active_content');
+    }
   });
 });
 

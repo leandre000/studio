@@ -93,6 +93,8 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The numbers of JetBrains Mono are a file of their own.** Home shows only numbers in that font, as in “250 of 1,000”, and the whole font took 40 KB of a student's data. `apps/web/public/digits.woff2` holds the ten digits, space, `, . / %` and the letters of “of” (3 KB). It was cut from the font of `@fontsource-variable/jetbrains-mono` with `pyftsubset <file> --unicodes=U+20,U+25,U+2C,U+2E-39,U+66,U+6F --flavor=woff2 --layout-features= --name-IDs=0,1,2,13,14`. Its licence (SIL OFL 1.1) allows this, and the file names it. The landscape on Home is drawn after the words, for the same reason.
 
+**The letters of a paper's PDF are part of the program.** Vercel copies only the files that it sees a program use, and left the font files out, so no paper became a PDF on the test site. `apps/api/src/publishing/font-files.ts` holds the letters of Source Serif 4 as text, made by `apps/api/scripts/font-files.ts`, and a test compares it with the font package. Licence: SIL OFL 1.1.
+
 **The studio has a smaller file of the Inter font.** Every page needs it before its words have their final look, and the whole one is 73 KB. `packages/ui/src/styles/inter-latin-studio.woff2` (35 KB) has the letters of English, French and Kinyarwanda and the weights 400 to 800, which are all the studio uses. A text with other letters loads the whole font as well. It was cut from `inter-latin-opsz-normal.woff2` of `@fontsource-variable/inter` with `fonttools varLib.instancer <file> wght=400:800 -o small.ttf`, then `pyftsubset small.ttf --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC,U+2212 --flavor=woff2 --layout-features=kern,ccmp,tnum --name-IDs=0,1,2,13,14`. Its licence is the SIL OFL 1.1 too, and stands beside it. The speed check found this on GitHub's computers: one with Inter installed never loads the file.
 
 **The test site's API runs on Vercel, not Render.** Leandre chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
@@ -107,7 +109,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The test database is allowed to sleep.** Keeping it awake would use up the free hours.
 
-**Course content on the test site is made up.** `db/seeds/demo.sql` fills three courses so the pages can be tried. The other three say they are still being written. The real modules, outcomes, deadlines and milestones have to come from the course leads. The demo never goes into production (TDB 4.6).
+**Developers have made-up courses.** `db/seeds/demo.sql` fills three courses so the pages can be tried. The other three say they are still being written. The real modules, outcomes, deadlines and milestones have to come from the course leads. The demo never goes to the test site or into production (TDB 4.6).
 
 **Someone stays on the version of a course they joined.** Everyone else sees the newest published version. Drafts are never shown.
 
@@ -147,7 +149,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Files on the test site are kept with Neon, not Cloudflare R2. Provisional.** Neon offers storage with the same S3 protocol, in Frankfurt, 5 GB for free, in the project that already holds the database. R2 would need one more account. The code works with either, so changing it means changing settings and copying the files.
 
-**The test site does not scan files for malware yet.** The documents ask for our own ClamAV, which needs about 2 GB of memory and a server that is always on. Free plans do not offer that. Every other check runs, the page asks people to add nothing real, and without `TEST_DATA_ONLY` the API takes no files unless a scanner answers. CI tests against a real ClamAV.
+**The test site does not scan files for malware yet.** The documents ask for our own ClamAV, which needs about 2 GB of memory and a server that is always on. Free plans do not offer that. Every other check runs, and without `TEST_DATA_ONLY` or `SAFE_FILES_ONLY` the API takes no files unless a scanner answers. CI tests against a real ClamAV.
 
 **Two packages under the LGPL. To confirm.** `sharp` (through libvips) makes the small pictures and removes hidden data from photos. `libheif-js` opens photos from iPhones. The documents allow only permissive licences. The LGPL allows using a library unchanged on a server without publishing our own code, and neither is changed nor sent to browsers. This is our reading, not legal advice.
 
@@ -231,7 +233,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The daily summary is off until somebody turns it on (FR-NTF-003).** It comes in the morning, and only when something waits.
 
-**Made-up people are only for developers.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6 to a computer of a developer, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor. Until 25 December they were on the test site too. Leandre asked for a clean one, so every deployment takes them away there (`no-demo-people.sql`).
+**Made-up people are only for developers.** `db/seeds/demo-people.sql` adds the 21 students and four reviewers of TDB 6.6 to a computer of a developer, with evidence that waits, is verified or needs a change. Nobody can sign in as them, and their addresses end in `.invalid`, to which no email is sent. Their evidence has previews but no files, so downloading it fails. Their text, and the three students for the health classes, come with the Cohort Health Monitor. Until 25 December they were on the test site too. Leandre asked for a clean one, so every deployment takes them away there (`no-demo.sql`).
 
 **An invited student gets their courses at once.** The approved screen asks for a role and a cohort. A course is needed too, because a student joins a cohort by following a course in it. Courses that come first are shown to the student and are not enforced.
 
@@ -335,7 +337,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Nothing is deleted after a period yet.** _Awaiting OI-03._ The periods in SRS 6.2 are not approved, and the shortest is counted in years. The job that deletes has to be there before the pilot ends.
 
-**Made-up people come only with `TEST_DATA_ONLY`.** The script that prepares a database adds the demo content and its people only then, so production starts empty.
+**Made-up courses come only with `TEST_DATA_ONLY`.** The script that prepares a database adds them only then, so production starts empty.
 
 **The self-assessments of security and accessibility were written by who wrote the code.** They say so. Both need a person from outside.
 
@@ -351,7 +353,13 @@ Leandre decided these for the first month, on 23 and 24 December 2026. They end 
 
 **The API stays on Vercel for now, not Render.** Leandre asked for Render, or the best other free option if Render is too weak. Measured with exactly Render's free size, a class of 30 works, but 30 people who sign in at the same moment wait up to 18 seconds, and the server needs 21 seconds to start after each sleep ([performance.md](performance.md)). `docker/render-api.yaml` is ready for the day it is paid.
 
-**Without a malware scanner, students add only photos and CSV tables.** FR-EVD-005 asks for a scan before real people's files come in, and no free plan has room for the scanner. Every photo is drawn anew from its pixels, which leaves nothing hidden in it, and a table is only text. Staff may add PDFs and slides, because they sign in with two steps, and the page tells them that nothing scans these files. `SAFE_FILES_ONLY` switches this on, and `CLAMAV_HOST` ends it. _Proposed by Claude, and not yet confirmed by Leandre._
+**Without a malware scanner, students add every type but ZIP files, and documents are searched for what can run.** FR-EVD-005 asks for a scan before real people's files come in, and no free plan has room for the scanner. Leandre decided on 25 December 2026 that students add photos, CSV tables and files. Every photo is drawn anew. A PDF with scripts, programs, other files or encryption in it is refused, and so is an Office document with macros, embedded programs, or something it fetches when it opens (`active-content.ts`). This finds what a document can start, not every known virus, so it does not replace the scanner. `SAFE_FILES_ONLY` switches this on, and `CLAMAV_HOST` adds the scan.
+
+**Files have limits, so that the free storage does not fill up.** 25 MB a file and 100 MB a student, 50 MB a teaching file, and 4,000 MB for the whole studio, which leaves room for production's backups in the 5 GB of the free plan. Administrators see what is used and change the numbers under Studio settings. Removed files are deleted after 30 days, and uploads that never finished after one (`remove_unused_files`).
+
+**The test site has nothing made up.** Since 25 December 2026 every deployment takes away what `demo.sql` and `demo-people.sql` made (`no-demo.sql`), as Leandre asked. Developers still have it. The automatic people write a course themselves and take it away again.
+
+**Administration stands near the top of the menu, not at its end as drawn.** On a laptop it was below the edge of the screen.
 
 **Short policies in plain words, without a lawyer.** The studio is for RCIL's registered students. The texts are at `/policies` ([policies.md](policies.md)). This differs from NFR-CMP-006 and C7, which ask for legal counsel first. Being internal does not by itself take the studio out of Rwanda's Law No. 058/2021, so OI-01 stays open.
 

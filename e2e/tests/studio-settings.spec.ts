@@ -46,6 +46,10 @@ test('[FR-ADM-006] an administrator sees what a setting may be, and saves the wo
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByText('Settings saved', { exact: true })).toBeVisible();
 
+  // How much room is left, and the limits that keep some.
+  await expect(page.getByRole('progressbar', { name: 'Room used by files' })).toBeVisible();
+  await expect(page.getByLabel('All files of one student, in MB')).toHaveValue('100');
+
   await page.getByRole('button', { name: 'Edit email wording' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit email wording' });
   await expect(dialog.getByLabel('Subject')).toHaveValue(/invited/);

@@ -43,14 +43,18 @@ function CourseCard({ course }: { course: CourseEntry }) {
   const hasDraft = versions.some(({ status }) => status === 'draft');
   return (
     <li className="s-card s-card--flat flex flex-col gap-4 p-5">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex items-center gap-4">
         <Picture name={pictureOf(code)} size={56} />
-        <div className="min-w-0 flex-[1_1_200px]">
+        <div className="min-w-0 flex-1">
           <p className="s-small s-muted">{code}</p>
           <h2 className="s-h3">{title}</h2>
         </div>
-        {mayEdit && !hasDraft && <StartDraft course={course} />}
       </div>
+      {mayEdit && !hasDraft && (
+        <div>
+          <StartDraft course={course} />
+        </div>
+      )}
       {versions.length === 0 && <p className="s-muted">Nobody has written this course yet.</p>}
       {versions.length > 0 && (
         <ul className="divide-line divide-y">

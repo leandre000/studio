@@ -1,6 +1,6 @@
-import { fileURLToPath } from 'node:url';
 import { LOGO } from '@studio/shared';
 import PDFDocument from 'pdfkit';
+import { FONT_FILES } from './font-files.ts';
 
 const INK = '#0f172a';
 const SOFT = '#475569';
@@ -19,56 +19,12 @@ type Level = 1 | 2 | 3 | 4 | 5 | 6;
 const SIZES: Record<Level, number> = { 1: 26, 2: 18, 3: 14, 4: 12.5, 5: 11.5, 6: 11 };
 const BODY = 11;
 
-/**
- * Each face has two files: one for most letters, and one for rarer ones, such as "ń" or "ŋ".
- * Every path is written out, because the host only brings along the files that it can see named.
- */
-const FACES = [
-  {
-    name: 'plain',
-    latin: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff',
-      import.meta.url,
-    ),
-    more: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-ext-400-normal.woff',
-      import.meta.url,
-    ),
-  },
-  {
-    name: 'italic',
-    latin: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-400-italic.woff',
-      import.meta.url,
-    ),
-    more: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-ext-400-italic.woff',
-      import.meta.url,
-    ),
-  },
-  {
-    name: 'bold',
-    latin: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff',
-      import.meta.url,
-    ),
-    more: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-ext-600-normal.woff',
-      import.meta.url,
-    ),
-  },
-  {
-    name: 'boldItalic',
-    latin: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-600-italic.woff',
-      import.meta.url,
-    ),
-    more: new URL(
-      '../../node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-ext-600-italic.woff',
-      import.meta.url,
-    ),
-  },
-] as const;
+/** Each face has two files: one for most letters, and one for rarer ones, such as "ń" or "ŋ". */
+const FACES = Object.entries(FONT_FILES).map(([name, { latin, more }]) => ({
+  name,
+  latin: Buffer.from(latin, 'base64'),
+  more: Buffer.from(more, 'base64'),
+}));
 /** The letters that only the second file has. */
 const RARE = /[\u0100-\u0130\u0132-\u0151\u0154-\u024f\u1e00-\u1eff]/;
 
@@ -93,9 +49,7 @@ export class PdfWriter {
     this.#content = this.#doc.struct('Document');
     this.#doc.addStructure(this.#content);
     for (const { name, latin, more } of FACES) {
-      this.#doc
-        .registerFont(name, fileURLToPath(latin))
-        .registerFont(`${name}+`, fileURLToPath(more));
+      this.#doc.registerFont(name, latin).registerFont(`${name}+`, more);
     }
     const chunks: Buffer[] = [];
     this.#done = new Promise((resolve, reject) => {

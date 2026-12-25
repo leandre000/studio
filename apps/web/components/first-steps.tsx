@@ -37,13 +37,18 @@ const REVIEWER: readonly Step[] = [
 ];
 const ADMIN: readonly Step[] = [
   {
+    href: '/ops/builder',
+    title: 'Write a course and publish it',
+    text: 'Its modules, deadlines and what students show. They can join once it is published.',
+  },
+  {
     href: '/admin/users',
     title: 'Make a cohort',
     text: 'A class, such as the one that starts next month. Choose its staff.',
   },
   {
     href: '/admin/users',
-    title: 'Invite staff, then students',
+    title: 'Invite staff and students',
     text: 'One by one, or a whole class from a list.',
   },
   {
@@ -87,7 +92,7 @@ export function FirstSteps() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="first-steps" className="s-h3">
-          Your first three steps
+          Your first steps
         </h2>
         <Button
           variant="ghost"
@@ -99,7 +104,7 @@ export function FirstSteps() {
           Hide this
         </Button>
       </div>
-      <ol className="grid gap-3 lg:grid-cols-3">
+      <ol className="first-steps">
         {stepsFor(roles).map(({ href, title, text }, index) => (
           <li key={title}>
             <LaterLink href={href} className="first-step">

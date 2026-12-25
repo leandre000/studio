@@ -5,9 +5,7 @@ import { FormError } from '../../../../components/form-parts.tsx';
 import { callApi } from '../../../../lib/api.ts';
 import { useAction } from '../../../../lib/hooks.ts';
 import { ROLE_NAMES, type Cohort } from '../../../../lib/people.ts';
-import { CohortChoice, CourseChoice } from './place-choice.tsx';
-
-const FIRST_COURSE: CourseCode = 'RES 101';
+import { CohortChoice, CourseChoice, useCourses } from './place-choice.tsx';
 
 export function InviteOne({ cohorts, onInvited }: { cohorts: Cohort[]; onInvited: () => void }) {
   const toast = useToast();
@@ -15,9 +13,12 @@ export function InviteOne({ cohorts, onInvited }: { cohorts: Cohort[]; onInvited
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('student');
   const [cohortId, setCohortId] = useState(cohorts[0]?.id);
-  const [courses, setCourses] = useState<CourseCode[]>([FIRST_COURSE]);
+  const known = useCourses();
+  const [chosen, setChosen] = useState<CourseCode[]>();
+  // Most students begin with the first one.
+  const courses = chosen ?? known.open?.slice(0, 1) ?? [];
   const isStudent = role === 'student';
-  const hasPlace = isStudent || COHORT_STAFF_ROLES.some((known) => known === role);
+  const hasPlace = isStudent || COHORT_STAFF_ROLES.some((one) => one === role);
   const { pending, error, onSubmit } = useAction(async () => {
     await callApi('POST', '/users', {
       fullName,
@@ -64,12 +65,14 @@ export function InviteOne({ cohorts, onInvited }: { cohorts: Cohort[]; onInvited
             value={role}
             options={ROLES.map((value) => ({ value, label: ROLE_NAMES[value] }))}
             onValueChange={(value) => {
-              setRole(ROLES.find((known) => known === value) ?? 'student');
+              setRole(ROLES.find((one) => one === value) ?? 'student');
             }}
           />
           {hasPlace && <CohortChoice cohorts={cohorts} value={cohortId} onChange={setCohortId} />}
         </div>
-        {isStudent && cohortId && <CourseChoice value={courses} onChange={setCourses} />}
+        {isStudent && cohortId && (
+          <CourseChoice courses={known} value={courses} onChange={setChosen} />
+        )}
         <FormError>{error?.field('courses') ?? error?.summary}</FormError>
         <Button
           type="submit"

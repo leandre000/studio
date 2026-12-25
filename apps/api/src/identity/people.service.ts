@@ -2,7 +2,13 @@ import type { DB } from '@studio/db';
 import type { CourseCode, Role } from '@studio/shared';
 import { sql, type Transaction } from 'kysely';
 import { writeAudit } from '../audit.ts';
-import { cohortOrProblem, isCohortStaffRole, joinCourses, joinStaff } from '../cohorts/members.ts';
+import {
+  cohortOrProblem,
+  expectCourse,
+  isCohortStaffRole,
+  joinCourses,
+  joinStaff,
+} from '../cohorts/members.ts';
 import type { Database } from '../database.ts';
 import { newId } from '../ids.ts';
 import { queueEmail } from '../outbox.ts';
@@ -140,7 +146,10 @@ export class PeopleService {
   ): Promise<string> {
     try {
       return await this.#database.as(admin, async (trx) => {
-        if (cohortId) await cohortOrProblem(trx, cohortId);
+        if (cohortId) {
+          expectCourse(person);
+          await cohortOrProblem(trx, cohortId);
+        }
         return this.#inviteTo(trx, admin, person, cohortId, address);
       });
     } catch (error) {

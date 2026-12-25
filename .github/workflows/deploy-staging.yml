@@ -31,7 +31,6 @@ jobs:
       server_project: prj_cAHwjIwvGiRr7O5L1F661tW775tc
       web_project: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
       storage_endpoint: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
-      test_data_only: true
     secrets:
       DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}

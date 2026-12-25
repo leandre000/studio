@@ -13,7 +13,6 @@ on:
       web_project: { type: string, required: true, description: "The website's project at Vercel" }
       storage_endpoint: { type: string, required: true }
       backup_endpoint: { type: string, default: '', description: 'Where real people are backed up' }
-      test_data_only: { type: boolean, required: true, description: 'Made-up people only' }
     secrets:
       DATABASE_URL_ADMIN: { required: false }
       BACKUP_PASSPHRASE: { required: false }
@@ -38,7 +37,7 @@ env:
   STORAGE_ENDPOINT: ${{ inputs.storage_endpoint }}
   STORAGE_REGION: eu-central-1
   STORAGE_BUCKET: uploads
-  TEST_DATA_ONLY: ${{ inputs.test_data_only }}
+  PLACE: ${{ inputs.place }}
   VERCEL_ORG_ID: team_mjB8069uooEuoyvjK8vmOWss
   VERCEL_TELEMETRY_DISABLED: 1
 
@@ -95,16 +94,15 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Anybody can download what a public repository keeps, and this copy, though encrypted, is
         # not for real people's data. Theirs goes to a private place instead.
-        if: steps.ready.outputs.yes && inputs.test_data_only
+        if: steps.ready.outputs.yes && inputs.place == 'staging'
         with:
           name: backup-before-deploy
           path: ${{ runner.temp }}/backup
           if-no-files-found: ignore
           retention-days: 30
       - name: Keep the backup in a private place
-        if: steps.ready.outputs.yes && !inputs.test_data_only
+        if: steps.ready.outputs.yes && inputs.place != 'staging'
         env:
-          PLACE: ${{ inputs.place }}
           BACKUP_STORAGE_ENDPOINT: ${{ inputs.backup_endpoint }}
           BACKUP_STORAGE_REGION: eu-central-1
           BACKUP_STORAGE_BUCKET: uploads
@@ -147,7 +145,7 @@ jobs:
               --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE" \
               --env "STORAGE_ENDPOINT=$STORAGE_ENDPOINT" --env "STORAGE_ORIGIN=$STORAGE_ENDPOINT" \
               --env "STORAGE_REGION=$STORAGE_REGION" --env "STORAGE_BUCKET=$STORAGE_BUCKET" \
-              --env "TEST_DATA_ONLY=$TEST_DATA_ONLY" --env SAFE_FILES_ONLY=true \
+              --env SAFE_FILES_ONLY=true \
               --env LIVE_ENABLED=true
           done
       - name: Is this version live, and does it answer as it should?

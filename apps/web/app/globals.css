@@ -1629,6 +1629,11 @@ kbd {
   }
 }
 
+.first-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
 .first-step,
 .found-link {
   display: flex;
@@ -1670,16 +1675,6 @@ kbd {
     position: absolute;
     clip-path: inset(50%);
   }
-}
-
-.test-site {
-  margin: 0;
-  padding: 4px 16px;
-  background: #facc15;
-  color: #1b1300;
-  font-size: 14px;
-  font-weight: 700;
-  text-align: center;
 }
 
 .policy > div {

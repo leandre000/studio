@@ -37,7 +37,7 @@ The 28 items of the technical design (Appendix B), with their state on **25 Dece
 
 ## Also needed
 
-- **Real course texts.** What is there is made up.
+- **Real course texts.** There is none in the studio yet.
 - **The choices marked Provisional** in [DECISIONS-PENDING.md](DECISIONS-PENDING.md).
 
 ## Not built, on purpose

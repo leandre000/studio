@@ -555,6 +555,28 @@ describe('the clock', () => {
         appOrigin: APP_ORIGIN,
       }).text,
     }));
+  it('takes files out of storage that nobody can open any more', async () => {
+    const now = Date.now();
+    const gone = async (moment: number) => {
+      await lookAt(moment);
+      const { rows } = await sql<{ id: string }>(
+        'SELECT id FROM artifact_versions WHERE artifact_id = $1 AND file_gone_at IS NOT NULL',
+        [ARTIFACT],
+      );
+      return rows.length;
+    };
+    const queued = async () => (await sql('SELECT storage_key FROM files_to_remove')).rows.length;
+    await sql('UPDATE artifacts SET deleted_at = NULL WHERE id = $1', [ARTIFACT]);
+    expect(await gone(now + 40 * 24 * HOUR)).toBe(0);
+    const before = await queued();
+    await sql('UPDATE artifacts SET deleted_at = $1 WHERE id = $2', [new Date(now), ARTIFACT]);
+    expect(await gone(now + 29 * 24 * HOUR)).toBe(0);
+    expect(await gone(now + 31 * 24 * HOUR)).toBeGreaterThan(0);
+    expect(await queued()).toBeGreaterThan(before);
+    await sql('UPDATE artifacts SET deleted_at = NULL WHERE id = $1', [ARTIFACT]);
+    await sql('UPDATE artifact_versions SET file_gone_at = NULL');
+  });
+
   it('[NFR-CMP-002] deletes what has been kept long enough, and nothing else', async () => {
     const now = Date.now();
     const day = 24 * HOUR;

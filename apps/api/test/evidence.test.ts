@@ -276,18 +276,48 @@ describe('[FR-EVD-005] checking', () => {
     expect(answer.body as EvidenceList).toMatchObject(expected);
   });
 
-  it('takes only photos and tables from students while files are not scanned', async () => {
+  it('stops at the limits for one student and for the studio', async () => {
+    const limit = (key: string, value: number) =>
+      sql(
+        `INSERT INTO settings (key, value) VALUES ($1, $2)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+        [key, JSON.stringify(value)],
+      );
+    const start = async (size: number) =>
+      (await call('post', '/artifacts/upload-slot').send(about('a.csv', size))).body as {
+        detail?: string;
+      };
+    const megabyte = 1024 * 1024;
+    try {
+      await limit('files.max_mb_student', 1);
+      expect(await start(megabyte)).not.toHaveProperty('detail');
+      expect((await start(1)).detail).toContain('up to 1 MB');
+      await limit('files.max_mb_student', 1000);
+      await limit('files.max_mb_studio', 100);
+      await sql('UPDATE artifact_versions SET size_bytes = $1', [100 * megabyte]);
+      expect((await start(1)).detail).toContain('no room');
+      // What was refused, or is gone, takes no room.
+      await sql(`UPDATE artifact_versions SET state = 'rejected', rejected_reason = 'missing'`);
+      expect(await start(1)).not.toHaveProperty('detail');
+    } finally {
+      await sql(`DELETE FROM settings WHERE key LIKE 'files.%'`);
+    }
+  });
+
+  it('takes no ZIP files from students while files are not scanned', async () => {
     const other = await startTestApi({ env: { ...storage.env, SAFE_FILES_ONLY: 'true' } });
     const start = (name: string) =>
       request(other.server)
         .post('/api/v1/artifacts/upload-slot')
         .set({ 'x-test-role': 'student', 'x-csrf-token': TEST_CSRF, origin: APP_ORIGIN })
         .send({ ...about(), file: { name, size: 10 } });
-    const refused = await start('notes.pdf');
+    const refused = await start('photos.zip');
     expect(refused.body).toMatchObject({ code: 'FILE_REJECTED' });
-    // This one gets past the types. The course is not in this database.
-    const table = await start('counts.csv');
-    expect((table.body as { code?: string }).code).not.toBe('FILE_REJECTED');
+    // These get past the types. The course is not in this database.
+    for (const name of ['counts.csv', 'notes.pdf', 'report.docx']) {
+      const taken = await start(name);
+      expect((taken.body as { code?: string }).code).not.toBe('FILE_REJECTED');
+    }
     await other.close();
   });
 });

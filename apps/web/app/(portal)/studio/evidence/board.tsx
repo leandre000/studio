@@ -161,8 +161,8 @@ export function EvidenceBoard() {
               </>
             ) : (
               <>
-                <strong>Photos and CSV tables.</strong> Other types of files will follow later. Save
-                a spreadsheet as CSV before you add it.
+                <strong>Up to 25 MB each.</strong> Photos, CSV, Excel, R scripts, PDF, Word,
+                PowerPoint and text. Files with scripts or macros in them are turned away.
               </>
             )}
           </span>

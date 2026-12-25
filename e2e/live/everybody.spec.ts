@@ -3,7 +3,7 @@
  *
  *   SITE=https://... DATABASE_URL_E2E_ADMIN=postgres://... pnpm --filter @studio/e2e robots
  *
- * An administrator invites a reviewer, a course lead, a funder and a student, who has a phone.
+ * An administrator writes a course, and invites a reviewer, a course lead, a funder and a student, who has a phone.
  * They go through a course together, up to a published paper. Then everything of theirs is
  * erased. It refuses a database with real people. One visit each, so no load on the host.
  */
@@ -28,10 +28,14 @@ const STAFF = [
   ['funder', 'Funder'],
 ] as const;
 const COHORT = nameOf('class');
+const MODULE = nameOf('module');
 const PAPER = nameOf('paper');
 const REPORT = nameOf('report');
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file of the API's tests
 const photo = readFile(new URL('../../apps/api/test/files/field.jpg', import.meta.url));
+
+/** The one they write themselves, or the first one where all are written already. */
+let course = { code: 'RES 101', title: 'Research Methods & Applied Writing' };
 
 const pages = new Map<Robot, Page>();
 const problems: string[] = [];
@@ -71,6 +75,8 @@ async function invite(admin: Page, robot: Robot, role: string): Promise<void> {
   if (robot === 'student') {
     await form.getByRole('combobox', { name: 'Cohort' }).click();
     await admin.getByRole('option', { name: COHORT }).click();
+    await form.getByRole('checkbox', { checked: true }).click();
+    await form.getByRole('checkbox', { name: `${course.code}, ${course.title}` }).click();
   }
   await form.getByRole('button', { name: 'Send the invitation' }).click();
   await expect(form.getByLabel('Email')).toHaveValue('');
@@ -173,6 +179,32 @@ test('the administrator signs in, with two steps', async ({ browser }) => {
   await expectStaffHome(page);
 });
 
+test('the administrator writes a course and publishes it', async () => {
+  const page = pageOf('administrator');
+  await page.goto('/ops/builder');
+  await expect(page.getByRole('heading', { name: 'Courses and rubrics' })).toBeVisible();
+  const free = page.getByRole('button', { name: /^Write this course: / });
+  await expect(page.getByText('RES 606')).toBeVisible();
+  if ((await free.count()) === 0) return;
+  const title = ((await free.first().getAttribute('aria-label')) ?? '').replace(/^[^:]+: /, '');
+  const card = page.getByRole('listitem').filter({ has: free }).first();
+  const [code = ''] = /RES \d{3}/.exec((await card.textContent()) ?? '') ?? [];
+  course = { code, title };
+  await free.first().click();
+  await expect(page.getByRole('heading', { name: `${title}, version 1` })).toBeVisible();
+  await page.getByRole('button', { name: 'Add module' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill(MODULE);
+  await page.getByLabel('Word target').fill('100');
+  await page.getByRole('button', { name: `Add outcome to ${MODULE}` }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Ten plots');
+  await page.getByLabel('What the student will be able to do').fill('Choose plots by chance');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish version 1' }).click();
+  const publishing = page.getByRole('dialog', { name: 'Publish version 1?' });
+  await publishing.getByRole('button', { name: 'Publish it' }).click();
+  await expect(page.getByText('Version 1 is published', { exact: true })).toBeVisible();
+});
+
 test('the administrator invites staff, makes a class and invites a student', async () => {
   const page = pageOf('administrator');
   await page.goto('/admin/users');
@@ -223,7 +255,7 @@ test('nobody opens what belongs to others', async () => {
 
 test('the student opens the course on a phone and writes', async () => {
   const page = pageOf('student');
-  await page.goto('/studio/courses/RES-101');
+  await page.goto(`/studio/courses/${course.code.replace(' ', '-')}`);
   await page
     .getByRole('button', { name: /^Write: / })
     .first()
@@ -236,11 +268,19 @@ test('the student opens the course on a phone and writes', async () => {
   await expect(editor).toContainText('Ten quadrats by the river.');
 });
 
-test('the student adds a photo and a table, and sends the table for review', async () => {
+test('the student adds a photo, a PDF and a table, and sends the table for review', async () => {
   const page = pageOf('student');
   await page.goto('/studio/evidence');
   for (const [title, file] of [
     ['River', { name: 'River.jpg', mimeType: 'image/jpeg', buffer: await photo }],
+    [
+      'Field plan',
+      {
+        name: 'Field plan.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF'),
+      },
+    ],
     [
       'Plot counts',
       {

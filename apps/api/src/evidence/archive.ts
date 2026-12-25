@@ -1,9 +1,12 @@
 import { fromBufferPromise, type Entry, type ZipFile } from 'yauzl';
+import { canPointOutside, checkOfficeName, checkOfficePart } from './active-content.ts';
 import { Rejected } from './rejected.ts';
 
 /** TDB 5.5. */
 const MAX_ENTRIES = 200;
 const MAX_EXPANDED_BYTES = 200 * 1024 * 1024;
+/** Text parts of a document that are read whole. */
+const MAX_PART_BYTES = 30 * 1024 * 1024;
 /** Things a computer runs when opened. None of them is evidence. */
 const RUNS =
   /\.(exe|dll|com|scr|msi|msix|bat|cmd|ps1|psm1|vbs|vbe|js|jse|mjs|wsf|wsh|hta|jar|apk|app|dmg|pkg|deb|rpm|sh|bash|lnk|reg|cpl|gadget|html?|xhtml|svg|docm|xlsm|pptm|dotm|xltm|potm|xlam|ppam)$/i;
@@ -18,7 +21,7 @@ const MAIN_PART: Record<Document, string> = {
 };
 
 /** Reads one entry to its end, so that a size that is not true cannot hide a bomb. */
-async function expand(zip: ZipFile, entry: Entry, room: number): Promise<number> {
+async function expand(zip: ZipFile, entry: Entry, room: number, keep?: Buffer[]): Promise<number> {
   const stream = await zip.openReadStreamPromise(entry);
   let size = 0;
   for await (const chunk of stream as AsyncIterable<Buffer>) {
@@ -30,6 +33,7 @@ async function expand(zip: ZipFile, entry: Entry, room: number): Promise<number>
     }
     size += chunk.length;
     if (size > room) throw new Rejected('unsafe_archive');
+    keep?.push(chunk);
   }
   return size;
 }
@@ -53,7 +57,19 @@ export async function checkArchive(bytes: Buffer, type: 'zip' | Document): Promi
       }
       if (/vbaProject\.bin$/i.test(name)) throw new Rejected('macros');
       if (name.endsWith('/')) continue;
-      expanded += await expand(zip, entry, MAX_EXPANDED_BYTES - expanded);
+      const room = MAX_EXPANDED_BYTES - expanded;
+      if (type === 'zip') {
+        expanded += await expand(zip, entry, room);
+        continue;
+      }
+      checkOfficeName(name);
+      if (canPointOutside(name)) {
+        const part: Buffer[] = [];
+        expanded += await expand(zip, entry, Math.min(room, MAX_PART_BYTES), part);
+        checkOfficePart(name, Buffer.concat(part));
+      } else {
+        expanded += await expand(zip, entry, room);
+      }
     }
   } catch (error) {
     throw error instanceof Rejected ? error : new Rejected('unreadable');

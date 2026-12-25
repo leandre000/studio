@@ -20,11 +20,11 @@ The studio is where you write your research, collect evidence from the field, an
 
 ## Collect evidence
 
-1. Open **Evidence** and add a photo, also from an iPhone, or a table as a CSV file, up to 25 MB. Is it something else, such as a PDF? Take a photo of the page, or write it in your text.
+1. Open **Evidence** and add a photo, also from an iPhone, a table (CSV or Excel), a PDF, a Word or PowerPoint file, an R script or a text file. A file can be up to 25 MB, and all your files together up to 100 MB. Files with macros or scripts in them are turned away.
 2. Say which outcome it is evidence for. That is what staff verify.
 3. When it is ready, send it for review.
 
-The studio removes the place from your photos, unless you choose to keep it. While the site is being tested, use made-up files only.
+The studio removes the place from your photos, unless you choose to keep it.
 
 ## Get answers
 

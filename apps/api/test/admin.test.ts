@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AuditPage } from '../src/audit-log/audit-log.controller.ts';
 import { writeEmail } from '../src/email/templates.ts';
-import type { SettingsAnswer } from '../src/settings/settings.controller.ts';
+import type { SettingsAnswer, StorageAnswer } from '../src/settings/settings.controller.ts';
 import { APP_ORIGIN, startTestApi, TEST_CSRF, userIdFor, type TestApi } from './helpers.ts';
 
 let api: TestApi;
@@ -144,6 +144,13 @@ describe('[FR-ADM-006] studio settings', () => {
       'body.files.evidenceMb',
       'body.emails.invitation.text',
     ]);
+  });
+
+  it('say how much room the files take, to administrators only', async () => {
+    const answer = (await send('get', '/settings/storage').expect(200)).body as StorageAnswer;
+    expect(answer).toMatchObject({ evidence: { files: 0, bytes: 0 }, teaching: { files: 0 } });
+    expect(answer.databaseBytes).toBeGreaterThan(1_000_000);
+    await send('get', '/settings/storage', undefined, 'course_lead').expect(403);
   });
 
   it('fall back to the usual when what is stored is broken', async () => {

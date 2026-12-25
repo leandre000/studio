@@ -84,17 +84,18 @@ export const Toasts: Story = {
     </ToastProvider>
   ),
   play: async ({ canvas }) => {
-    for (const { kind } of messages) {
+    for (const kind of ['problem', 'success', 'info']) {
       await userEvent.click(canvas.getByRole('button', { name: `Show ${kind}` }));
     }
     // It loads with the first message.
     const region = await screen.findByRole('region', { name: /notifications/i });
-    await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(3));
+    // The newest good news replaces the one before, and a problem stays.
+    await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(2));
     const [first] = within(region).getAllByRole('button', { name: 'Close message' });
     // Radix ignores presses until it has counted the messages, one redraw later.
     await waitFor(() => expect(first).not.toHaveStyle({ pointerEvents: 'none' }));
     if (first) await userEvent.click(first);
-    await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(2));
+    await waitFor(() => expect(within(region).getAllByRole('listitem')).toHaveLength(1));
   },
 };
 
