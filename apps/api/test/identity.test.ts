@@ -407,6 +407,16 @@ describe('[J2] [FR-AUTH-005] two-step sign-in', () => {
     expect((await verify(await signedIn(email), { recoveryCode: second })).status).toBe(204);
   });
 
+  it('takes a code once, also when it arrives four times at the same moment', async () => {
+    const { email } = await addPerson('reviewer');
+    const { secret, codes } = await setUp(await signedIn(email));
+    for (const body of [{ recoveryCode: codes[0] }, { code: await codeAt(secret, 1) }]) {
+      const browsers = await Promise.all(Array.from({ length: 4 }, () => signedIn(email)));
+      const answers = await Promise.all(browsers.map((browser) => verify(browser, body)));
+      expect(answers.map(({ status }) => status).sort()).toEqual([204, 400, 400, 400]);
+    }
+  });
+
   it('locks after five wrong codes, even when the password is typed again in between', async () => {
     const { id, email } = await addPerson('admin');
     const { secret } = await setUp(await signedIn(email));
@@ -640,6 +650,15 @@ describe('[FR-AUTH-004] resetting a password', () => {
     ]);
   });
 
+  it('uses a link once, also when it is opened four times at the same moment', async () => {
+    const { id, email } = await addPerson('student');
+    await ask(email);
+    const token = await latestToken(id);
+    const passwords = [1, 2, 3, 4].map((number) => `${NEW_PASSWORD} ${number}`);
+    const answers = await Promise.all(passwords.map((password) => reset(token, password)));
+    expect(answers.map(({ status }) => status).sort()).toEqual([204, 404, 404, 404]);
+  });
+
   it('sends five links an hour, however many copies of the API run, and keeps the last', async () => {
     const { id, email } = await addPerson('student');
     // Each API counts for itself, so this asks the database.
@@ -763,6 +782,17 @@ describe('[FR-AUTH-002] invitations', () => {
     expect(rows).toEqual([{ status: 'active', verified: true, roles: ['reviewer', 'student'] }]);
     await post('/auth/invitations/find', { token }).expect(404);
     await post('/auth/invitations/accept', { token, password: PASSWORD }).expect(404);
+  });
+
+  it('opens once, also when it is accepted four times at the same moment', async () => {
+    const invited = await invite('four-times@example.test');
+    const token = await linkFor((invited.body as { id: string }).id);
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        post('/auth/invitations/accept', { token, password: PASSWORD }),
+      ),
+    );
+    expect(answers.map(({ status }) => status).sort()).toEqual([204, 404, 404, 404]);
   });
 
   it('stops working after 48 hours or when withdrawn', async () => {
