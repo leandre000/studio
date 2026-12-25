@@ -54,22 +54,22 @@ function ConnectApp({ onDone }: { onDone: (recoveryCodes: string[]) => void }) {
       <ol className="flex list-decimal flex-col gap-5 pl-5">
         <li>Install an authenticator app on your phone, if you do not have one.</li>
         <li>
-          <p>In the app, scan this square.</p>
+          <p>In the app, add a new entry and scan this square.</p>
           <div className="mt-3 flex flex-col gap-3">
             <QrCode text={setup.uri} label="Square to scan with your authenticator app" />
-            <details>
-              <summary className="text-link flex min-h-12 cursor-pointer items-center font-bold">
-                Cannot scan it?
-              </summary>
-              <a href={setup.uri} className="s-btn s-btn--secondary mb-4">
-                Open the app on this phone
-              </a>
-              <p className="s-small s-muted">Or type this key into the app.</p>
-              <p className="font-mono break-all">{setup.secret.match(/.{1,4}/g)?.join(' ')}</p>
-            </details>
+            {/* Never hidden, because nobody on the staff gets in without one of these. */}
+            <a href={setup.uri} className="s-btn s-btn--secondary self-start md:hidden">
+              Open the app on this phone
+            </a>
+            <div>
+              <p className="s-small s-muted">Or type this key into the app:</p>
+              <p data-key className="font-mono break-all">
+                {setup.secret.match(/.{1,4}/g)?.join(' ')}
+              </p>
+            </div>
           </div>
         </li>
-        <li>Type the 6 digits the app shows.</li>
+        <li>Type the 6 digits that the new entry shows.</li>
       </ol>
       <form method="post" onSubmit={onSubmit} className="flex flex-col gap-5">
         <CodeField

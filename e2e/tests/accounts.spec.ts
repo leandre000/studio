@@ -72,6 +72,23 @@ for (const role of ['reviewer', 'course_lead', 'admin'] as const) {
   });
 }
 
+test('[FR-AUTH-005] the square to scan is a picture, which no dark mode paints over', async ({
+  page,
+}) => {
+  const person = await addPerson('reviewer');
+  await signIn(page, person.email);
+  const square = page.getByRole('img', { name: /^Square to scan/ });
+  await expect(square).toBeInViewport();
+  // Extensions that make pages dark turn the shapes of an SVG black, all of them.
+  await expect(square.locator('svg')).toHaveCount(0);
+  const colours = () =>
+    square.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+      return [...new Set(new Uint32Array(pixels?.buffer ?? new ArrayBuffer(0)))].sort();
+    });
+  await expect.poll(colours).toEqual([0xff000000, 0xffffffff]);
+});
+
 test('[FR-AUTH-001] a wrong password is refused in plain words', async ({ page }) => {
   await signIn(page, (await addPerson('student')).email, 'not the password');
   await expect(page.getByText('That email and password do not match')).toBeVisible();

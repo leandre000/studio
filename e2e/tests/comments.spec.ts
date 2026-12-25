@@ -37,7 +37,7 @@ test('[FR-WBK-009] [FR-FDB-001] staff comment beside the text of a workbook', as
   const reviewer = await addPerson('reviewer', 'Jean Habimana');
   await joinStaff(reviewer, 'reviewer', cohort);
   await openAs(page, reviewer, '/ops');
-  await page.getByRole('link', { name: 'Students' }).click();
+  await page.getByRole('link', { name: 'Students', exact: true }).click();
   await page.getByRole('link', { name: student.fullName }).first().click();
   await expect(page.getByRole('heading', { name: 'Workbooks' })).toBeVisible();
   await page.getByRole('link', { name: 'In the field' }).click();

@@ -69,6 +69,8 @@ Links in emails open `APP_ORIGIN`. That is the address at Render, on both places
 
 When there is no administrator yet, the API invites `FIRST_ADMIN_EMAIL` as it starts. Everybody else is invited in the studio, by email, link or code ([guide](guides/administrators.md)).
 
+`AUTHENTICATOR_NAME` is what the studio is called in authenticator apps. The deployment adds “(staging)” on the test site, because one person can have an account on both.
+
 ## File storage
 
 Make the credential in Neon: open the project, choose the branch, then **Settings**, **Credentials**, **Create credential**, with `storage:read` and `storage:write`. Put its two values straight into the GitHub secrets above.

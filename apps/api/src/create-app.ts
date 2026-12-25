@@ -228,7 +228,10 @@ export async function createApp({
         { provide: CONFIG, useValue: config },
         { provide: Database, useValue: database },
         { provide: IdentityService, useValue: identity },
-        { provide: MfaService, useValue: new MfaService({ database, box }) },
+        {
+          provide: MfaService,
+          useValue: new MfaService({ database, box, name: config.AUTHENTICATOR_NAME }),
+        },
         { provide: PeopleService, useValue: people },
         {
           provide: PrivacyService,

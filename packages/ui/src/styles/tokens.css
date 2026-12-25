@@ -55,7 +55,7 @@
 /* Dark is the signature theme, and the default. */
 :root,
 [data-theme='dark'] {
-  color-scheme: dark;
+  color-scheme: only dark;
 
   --bg: #0f172a;
   --bg-deep: #0a1020;
@@ -93,7 +93,7 @@
 }
 
 [data-theme='light'] {
-  color-scheme: light;
+  color-scheme: only light;
 
   --bg: #ffffff;
   --bg-deep: #f0f6fc;
@@ -134,7 +134,7 @@
    wears it too. */
 [data-theme='blue'],
 [data-theme='light'] [data-rail] {
-  color-scheme: dark;
+  color-scheme: only dark;
 
   --bg: #0d3c6b;
   --bg-deep: #092c50;

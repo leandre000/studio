@@ -22,6 +22,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         {/* Has to run before anything is drawn, so it cannot load later like other scripts. */}
+        {/* The studio has dark themes of its own. Dark Reader hides the logo and other drawings. */}
+        <meta name="darkreader-lock" />
         <script src="/theme.js" nonce={nonce} suppressHydrationWarning />
       </head>
       <body>{children}</body>

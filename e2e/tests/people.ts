@@ -291,8 +291,8 @@ export async function codeFor(secret: string, step = 0): Promise<string> {
 /** From the set-up screen to saved recovery codes. */
 export async function setUpTwoStep(page: Page): Promise<{ secret: string; codes: string[] }> {
   await expect(page.getByRole('heading', { name: 'Add two-step sign-in' })).toBeVisible();
-  await page.getByText('Cannot scan it?').click();
-  const shown = await page.locator('details p').last().textContent();
+  await expect(page.getByRole('img', { name: /^Square to scan/ })).toBeInViewport();
+  const shown = await page.locator('[data-key]').textContent();
   const secret = (shown ?? '').replaceAll(' ', '');
   await page.getByLabel('6-digit code').fill(await codeFor(secret, -1));
   await page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();

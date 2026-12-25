@@ -70,7 +70,7 @@ test('[FR-ANL-001] [FR-ANL-002] [FR-ANL-003] the overview and analytics show the
   await expect(page.getByText(/of \d+ students? finished/)).toHaveCount(1);
   await checkPage(page);
 
-  await page.getByRole('link', { name: 'Students' }).click();
+  await page.getByRole('link', { name: 'Students', exact: true }).click();
   await page.getByRole('tab', { name: /^On Track/ }).click();
   await expect(page.getByRole('row').filter({ hasText: student.fullName })).toContainText(
     '1 piece waiting for review.',
