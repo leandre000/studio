@@ -37,4 +37,4 @@ Critical and high findings are repaired before the pilot. For all others, a pers
 
 ## What we know already
 
-The [self-assessment](self-assessment.md) lists the gaps. ZAP 2.17 scanned 248 addresses as a student and as an administrator on 23 December 2026 and found nothing serious.
+The [self-assessment](self-assessment.md) lists the gaps. ZAP 2.17 scanned 248 addresses as a student and as an administrator on 23 and 25 December 2026 and found nothing serious.
