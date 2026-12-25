@@ -138,6 +138,7 @@ test('[NFR-SEC-003] every page has the security headers', async ({ request }) =>
   expect(headers['content-security-policy']).not.toContain('unsafe');
   expect(headers).toMatchObject({
     'x-frame-options': 'DENY',
+    'cross-origin-opener-policy': 'same-origin',
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin',
   });

@@ -370,3 +370,7 @@ Leandre decided these for the first month, on 23 and 24 December 2026. They end 
 **Invitations can be handed over.** An administrator can make a link, a code or a printed sheet for somebody whom an email does not reach. The same for a new password. The link works once, is shown once, stops the one before it, and the audit log says who made it, never what it was.
 
 **A change without an Origin header counts as ours only when `Sec-Fetch-Site` says "same-origin".** TDB 5.4 asks for an Origin check. On 25 December 2026 production refused the first administrator's code because the header was missing or held another address, and the log did not say which. Browsers send both headers and pages can set neither, so the second one answers the same question. Another site's address is still refused, and the CSRF token is still needed. The log now says what the browser sent (`refusedFrom`).
+
+**CodeQL runs beside Semgrep.** Semgrep was chosen because CodeQL costs money for private repositories. For a public one it is free. If the repository becomes private again, `codeql.yml` has to go, unless the plan is paid.
+
+**A wrong password counts towards the lock wherever it is asked for**, and the five links an hour for a new one are counted in the database. Vercel runs several copies of the API, and each has a memory of its own.
