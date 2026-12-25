@@ -70,12 +70,23 @@ function typedEmail(body: unknown): string | undefined {
   return typeof email === 'string' ? email.toLowerCase().slice(0, 254) : undefined;
 }
 
+/**
+ * PostgreSQL has no room in a text for the character with number zero. Text copied from a PDF
+ * can hold one, and nobody sees it. So it goes, and the rest is kept.
+ */
+function withoutNul(value: unknown): unknown {
+  if (typeof value === 'string') return value.replaceAll('\0', '');
+  if (Array.isArray(value)) return value.map(withoutNul);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, withoutNul(one)]));
+}
+
 function parse(request: Request, endpoint: EndpointOptions): Record<Part, unknown> {
   const errors: FieldError[] = [];
   const values: Record<Part, unknown> = { params: undefined, query: undefined, body: undefined };
   for (const part of PARTS) {
     const schema: z.ZodType | undefined = endpoint[part];
-    const input: unknown = request[part];
+    const input = withoutNul(request[part]);
     if (!schema) {
       const isEmpty = input == null || Object.keys(input).length === 0;
       if (!isEmpty) errors.push({ field: part, message: 'Nothing is expected here' });
