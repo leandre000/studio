@@ -46,6 +46,17 @@ On a copy with made-up people, never on the live sites.
 | Reading and changing what belongs to others, about 14,000 times as a student, a reviewer and a funder with other people's IDs | Refused. What was accepted touched only their own things                                                           |
 | Broken, too large and odd requests to all 175 endpoints                                                                       | Refused, without saying how the studio works inside                                                                |
 
+## What CodeQL says
+
+Five things about the whole code on 25 December 2026, all looked at, and none a hole. They can be dismissed under **Security** in GitHub, with these reasons:
+
+| Report                                                | Why it is right as it is                                                                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tokens.ts`: a secret is stored as clear text         | It is the cookie of the session. The browser has to have it. The database holds only its hash                                                    |
+| `passwords.ts`: a weak hash for a password            | Not for storing it, which Argon2id does. The list of leaked passwords is asked with the first five characters of a SHA-1, and knows no other way |
+| `sw.js`: messages from anywhere                       | Only our own pages can send any to it                                                                                                            |
+| `evidence.test.ts` and `scan/start.ts`: files and web | Tests, which send files and write down answers on purpose                                                                                        |
+
 ## Known, and left as it is
 
 - **Anybody who knows an email address can lock that account** by typing a wrong password five times. The person hears of it by email, and a new password opens it at once. Without the lock, passwords could be guessed.
