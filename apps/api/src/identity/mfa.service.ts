@@ -11,7 +11,6 @@ import type { SecretBox } from '../secret-box.ts';
 import { countFailure } from './lockout.ts';
 import { hashToken, newToken } from './tokens.ts';
 
-const ISSUER = 'RCIL Learning Studio';
 /** Allows for a phone clock that is up to one code early or late. */
 const CLOCK_DRIFT_SECONDS = 30;
 const RECOVERY_CODES = 10;
@@ -27,21 +26,22 @@ const newRecoveryCode = (): string =>
 const hashRecoveryCode = (code: string): string =>
   hashToken(code.toUpperCase().replace(/[^A-Z0-9]/g, '')).toString('hex');
 
-const wrongCode = () =>
+const wrongCode = (advice = 'Wait for a new one and try again.') =>
   new Problem('VALIDATION_FAILED', {
-    errors: [
-      { field: 'body.code', message: 'That code did not work. Wait for a new one and try again.' },
-    ],
+    errors: [{ field: 'body.code', message: `That code did not work. ${advice}` }],
   });
 
 /** Two-step sign-in with an authenticator app (FR-AUTH-005). */
 export class MfaService {
   readonly #database: Database;
   readonly #box: SecretBox;
+  /** What the authenticator app calls this studio. */
+  readonly #name: string;
 
-  constructor(parts: { database: Database; box: SecretBox }) {
+  constructor(parts: { database: Database; box: SecretBox; name: string }) {
     this.#database = parts.database;
     this.#box = parts.box;
+    this.#name = parts.name;
   }
 
   /** A secret for the authenticator app. Nothing changes until a code confirms it. */
@@ -59,7 +59,7 @@ export class MfaService {
         .select('email')
         .where('id', '=', identity.userId)
         .executeTakeFirstOrThrow();
-      return { secret, uri: generateURI({ issuer: ISSUER, label: email, secret }) };
+      return { secret, uri: generateURI({ issuer: this.#name, label: email, secret }) };
     });
   }
 
@@ -75,7 +75,7 @@ export class MfaService {
       const state = await readState(trx);
       if (!state?.secret_enc || state.enabled) throw wrongCode();
       const step = await this.#stepOf(code, state.secret_enc, null, identity);
-      if (step === null) throw wrongCode();
+      if (step === null) throw wrongCode('Scan the square, and use the code of the new entry.');
       const { rows } = await sql<{ confirmed: boolean }>`
         SELECT auth_confirm_mfa(${state.secret_enc}, ${step},
           ${recoveryCodes.map(hashRecoveryCode)}, ${session.id}, ${hash}, ${newToken().hash}

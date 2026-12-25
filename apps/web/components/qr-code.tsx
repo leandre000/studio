@@ -11,7 +11,7 @@ export function QrCode({ text, label }: { text: string; label: string }) {
       role="img"
       aria-label={label}
       viewBox={`0 0 ${size} ${size}`}
-      className="size-52 rounded-xl"
+      className="border-line size-60 max-w-full rounded-xl border"
       shapeRendering="crispEdges"
     >
       {/* Always dark on white. Many phones cannot read it the other way round. */}

@@ -140,12 +140,15 @@ jobs:
         run: |
           # Vercel turns away uploads whose last commit was written by somebody else.
           rm -rf .git
+          # Two entries with one name would look the same in an authenticator app.
+          name='RCIL Learning Studio'
+          if [[ $PLACE != production ]]; then name+=" ($PLACE)"; fi
           for project in "$SERVER_PROJECT" "$WEB_PROJECT"; do
             VERCEL_PROJECT_ID=$project pnpm dlx vercel@69.7.0 deploy --prod --yes \
               --token="${VERCEL_TOKEN//[[:space:]]/}" --env "RELEASE=$RELEASE" \
               --env "STORAGE_ENDPOINT=$STORAGE_ENDPOINT" --env "STORAGE_ORIGIN=$STORAGE_ENDPOINT" \
               --env "STORAGE_REGION=$STORAGE_REGION" --env "STORAGE_BUCKET=$STORAGE_BUCKET" \
-              --env SAFE_FILES_ONLY=true \
+              --env "AUTHENTICATOR_NAME=$name" --env SAFE_FILES_ONLY=true \
               --env LIVE_ENABLED=true
           done
       - name: Is this version live, and does it answer as it should?

@@ -65,6 +65,8 @@ const schema = z.object({
   RELEASE: optionalText,
   /** How many proxies sit in front of the API, so the client address can be trusted. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).default(0),
+  /** What authenticator apps call this studio. A second one needs another name (docs/infra.md). */
+  AUTHENTICATOR_NAME: z.string().min(1).default('RCIL Learning Studio'),
   LIVE_ENABLED: flag.default(false),
   CHAT_ENABLED: flag.default(false),
   // v1.x has no AI feature, so any other value stops the API from starting (FR-AIR-001).
