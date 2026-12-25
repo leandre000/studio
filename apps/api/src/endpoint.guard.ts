@@ -32,8 +32,16 @@ export class EndpointGuard implements CanActivate {
     const context = contextOf(request);
     context.route = (request.route as { path: string }).path;
     const changes = endpoint.method !== 'GET';
-    // Browsers always say which site a change comes from, and pages cannot fake it.
-    if (changes && !this.#origins.has(request.get('origin') ?? '')) throw new Problem('FORBIDDEN');
+    if (changes && !this.#isFromHere(request)) {
+      context.refusedFrom = {
+        origin: request.get('origin')?.slice(0, 200) ?? 'none',
+        site: request.get('sec-fetch-site')?.slice(0, 20) ?? 'none',
+      };
+      throw new Problem('FORBIDDEN', {
+        detail:
+          'Your browser did not say that this came from the studio. Load the page again. If that does not help, use a private window or another browser.',
+      });
+    }
     const caller = await this.#readCaller(request);
     context.caller = caller;
 
@@ -56,6 +64,16 @@ export class EndpointGuard implements CanActivate {
 
     validated.set(request, parse(request, endpoint));
     return true;
+  }
+
+  /**
+   * Browsers say which site a change comes from, and pages cannot fake it. When something on the
+   * way took the address out, the browser's other header for the same question decides.
+   */
+  #isFromHere(request: Request): boolean {
+    const origin = request.get('origin') ?? 'null';
+    if (origin !== 'null') return this.#origins.has(origin);
+    return request.get('sec-fetch-site') === 'same-origin';
   }
 }
 

@@ -566,6 +566,24 @@ describe('changes sent from somewhere else', () => {
     await logout({ ...token, Origin: APP_ORIGIN }).expect(204);
   });
 
+  it('are accepted without an origin only if the browser says that they come from here', async () => {
+    const browser = await signedIn((await addPerson('student')).email);
+    const logout = (headers: Record<string, string>) =>
+      request(api.server).post('/api/v1/auth/logout').set('Cookie', browser.cookie).set(headers);
+    const token = { 'X-CSRF-Token': browser.csrf };
+    const here = { 'Sec-Fetch-Site': 'same-origin' };
+    for (const site of ['cross-site', 'same-site', 'none']) {
+      await logout({ ...token, 'Sec-Fetch-Site': site }).expect(403);
+    }
+    await logout({ ...token, ...here, Origin: 'https://evil.example' }).expect(403);
+    await logout({ ...here, Origin: 'null' }).expect(403);
+    const refused = await logout({ ...token, Origin: 'null' }).expect(403);
+    expect((refused.body as { detail: string }).detail).toContain('Load the page again');
+    const line = api.logs().find((one) => one['traceId'] === refused.get('X-Trace-Id'));
+    expect(line).toMatchObject({ refusedFrom: { origin: 'null', site: 'none' } });
+    await logout({ ...token, ...here, Origin: 'null' }).expect(204);
+  });
+
   it('are accepted from another address of the studio, and only from there', async () => {
     const second = 'https://second.example';
     const other = await startTestApi({ realSessions: true, env: { OTHER_ORIGINS: second } });

@@ -24,6 +24,8 @@ export interface RequestContext {
   caller: Caller | null;
   /** Route pattern, such as `/api/v1/users/:id`. Never the real URL, which can hold tokens. */
   route: string | null;
+  /** What the browser said about where a change came from, if it was refused for that. */
+  refusedFrom?: { origin: string; site: string };
 }
 
 const contexts = new WeakMap<Request, RequestContext>();
@@ -60,6 +62,7 @@ export function requestContext(logger: Logger) {
           route: context.route ?? 'unmatched',
           status: response.statusCode,
           durationMs: Math.round(performance.now() - startedAt),
+          ...(context.refusedFrom && { refusedFrom: context.refusedFrom }),
           ...(!response.writableFinished && { aborted: true }),
         },
         'request',
