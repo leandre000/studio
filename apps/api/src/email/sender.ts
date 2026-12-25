@@ -1,17 +1,15 @@
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import type { Database } from '../database.ts';
-import type { fetchAllowed } from '../egress.ts';
 import { JobLoop } from '../job-loop.ts';
 import type { EmailTemplates } from '../outbox.ts';
 import type { SecretBox } from '../secret-box.ts';
 import { settingsIn } from '../settings/settings.ts';
+import type { SendEmail } from './services.ts';
 import { writeEmail } from './templates.ts';
 
-const SEND_URL = 'https://api.resend.com/emails';
 /** No such address can exist (RFC 2606). The made-up people of the test site have one. */
 const NOWHERE = '.invalid';
-const SEND_WAIT_MS = 10_000;
 const MAX_ATTEMPTS = 6;
 /** Longer than sending can take, so that nobody else sends an email that is on its way. */
 const CLAIM_MINUTES = 5;
@@ -20,11 +18,10 @@ const minutesUntilRetry = (attempts: number): number => 4 ** (attempts - 1);
 interface Parts {
   database: Database;
   box: SecretBox;
-  fetcher: typeof fetchAllowed;
   logger: Logger;
   /** Without one, emails stay in the queue. */
-  apiKey: string | undefined;
-  from: string;
+  service: SendEmail | undefined;
+  appOrigin: string;
 }
 
 interface Claimed {
@@ -46,7 +43,7 @@ export class EmailSender extends JobLoop {
   }
 
   protected get canRun(): boolean {
-    return Boolean(this.#parts.apiKey);
+    return this.#parts.service !== undefined;
   }
 
   protected async doNext(): Promise<boolean> {
@@ -83,32 +80,18 @@ export class EmailSender extends JobLoop {
 
   /** Returns what went wrong, if anything did. */
   async #send({ id, template, payload_enc, email, full_name }: Claimed): Promise<string | null> {
-    const { database, box, fetcher, apiKey, from } = this.#parts;
+    const { database, box, service, appOrigin } = this.#parts;
+    if (!service) return 'no service';
     try {
       const data = JSON.parse(box.open(payload_enc, id)) as EmailTemplates[typeof template];
       const to = 'to' in data ? data.to : email;
       if (to.endsWith(NOWHERE)) return null;
       const settings = await database.as('system', settingsIn);
-      const response = await fetcher(SEND_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey ?? ''}`,
-          'Content-Type': 'application/json',
-          // If an earlier try did arrive, Resend does not send it twice.
-          'Idempotency-Key': id,
-        },
-        body: JSON.stringify({
-          from,
-          to,
-          ...writeEmail(template, full_name, data, settings),
-        }),
-        signal: AbortSignal.timeout(SEND_WAIT_MS),
+      return await service({
+        id,
+        to,
+        ...writeEmail(template, full_name, data, { settings, appOrigin }),
       });
-      if (response.ok) return null;
-      // The name only. The message can repeat the address.
-      const problem = (await response.json().catch(() => null)) as { name?: unknown } | null;
-      const name = typeof problem?.name === 'string' ? problem.name.slice(0, 60) : 'no reason';
-      return `${response.status} ${name}`;
     } catch (error) {
       return error instanceof Error ? error.name : 'unknown';
     }

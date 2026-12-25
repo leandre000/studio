@@ -392,6 +392,7 @@ describe('a paper', () => {
   it('[J12] stops being public at once when it is taken back', async () => {
     await publish(paperId, 'private').expect(200);
     await call(null, 'get', `/public/papers/${token}`).expect(404);
+    await call(null, 'get', '/public/papers/%00').expect(404);
     const { body } = (await publish(paperId, 'link').expect(200)) as Answer;
     const next = tokenIn((body as { path: string }).path);
     expect(next).not.toBe(token);

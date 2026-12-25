@@ -1,4 +1,4 @@
-import type { ReviewAction, TrackContent, TrackLesson } from '@studio/shared';
+import type { ReviewAction, Scanning, TrackContent, TrackLesson } from '@studio/shared';
 import { callApi } from './api.ts';
 import type { Resource } from './resources.ts';
 import { saveFile } from './save-file.ts';
@@ -69,7 +69,7 @@ export interface TrackVersion {
   revision: number;
   content: TrackContent;
   uploadsOpen: boolean;
-  testDataOnly: boolean;
+  scanning: Scanning;
   maxMegabytes: number;
   files: TrackFile[];
 }

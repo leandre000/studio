@@ -6,6 +6,7 @@ import { EvidenceStamp, VerifiedBadge } from '../../../../../components/paper.ts
 import { Picture } from '../../../../../components/picture.tsx';
 import { Scene } from '../../../../../components/scene.tsx';
 import { getPublic, part } from '../../../../../lib/public-page.ts';
+import { ThemeSwitch } from '../../../../../components/theme-switch.tsx';
 import { monthOf, type PortfolioPage } from '../../../../../lib/publishing.ts';
 
 interface Address {
@@ -29,7 +30,10 @@ export default async function Page(address: Address) {
       <header className="bg-sky relative overflow-hidden pb-[170px]">
         <Scene className="absolute inset-x-0 bottom-0 h-[220px] w-full" />
         <div className="relative mx-auto flex max-w-[1072px] flex-col gap-10 px-5 py-7">
-          <Logo />
+          <div className="flex items-center justify-between gap-3">
+            <Logo />
+            <ThemeSwitch />
+          </div>
           <div className="flex items-center gap-5">
             <Avatar name={name} large />
             <div className="min-w-0">

@@ -298,7 +298,7 @@
   user-select: none;
 }
 .s-select__option[data-highlighted] {
-  background: rgb(88 204 255 / 0.16);
+  background: rgb(88 204 255 / 0.12);
   outline: none;
 }
 .s-select__option[data-state='checked'] {
@@ -622,6 +622,7 @@
   padding: 5px;
 }
 .s-tabs__tab {
+  flex-shrink: 0;
   min-width: var(--target-min);
   min-height: var(--target-min);
   padding: 0 16px;

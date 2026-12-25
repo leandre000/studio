@@ -102,6 +102,7 @@ export async function paperPdf(
   pictures: (Buffer | undefined)[],
 ): Promise<Buffer> {
   const pdf = new PdfWriter(paper);
+  pdf.logo();
   pdf.heading(1, paper.title);
   pdf.paragraph([{ text: `${paper.author}, RCIL research trainee` }]);
   pdf.paragraph([{ text: `${paper.course.code} ${paper.course.title}` }], { small: true });

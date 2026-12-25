@@ -26,7 +26,8 @@ export default async function Page(address: Address) {
   const paper = await load(path);
   const { publishedAt, course, evidence } = paper;
   return (
-    <div className="min-h-dvh bg-(--surface)">
+    // Always white, like something printed.
+    <div data-theme="light" className="min-h-dvh">
       <header className="no-print mx-auto flex max-w-[1072px] items-center justify-between px-5 py-6">
         <Logo />
         <PrintButton />

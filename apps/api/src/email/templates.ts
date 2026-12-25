@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  LOGO,
   type EditableEmail,
   type EmailWording,
   type StudioSettings,
@@ -168,7 +169,10 @@ export function writeEmail<T extends keyof EmailTemplates>(
   template: T,
   fullName: string,
   data: EmailTemplates[T],
-  { review, emails }: Pick<StudioSettings, 'review' | 'emails'> = DEFAULT_SETTINGS,
+  {
+    settings: { review, emails } = DEFAULT_SETTINGS,
+    appOrigin,
+  }: { settings?: Pick<StudioSettings, 'review' | 'emails'>; appOrigin: string },
 ): EmailText {
   const usual = CONTENT[template](data, review.targetHours);
   const own = Object.entries(emails).find(([name]) => name === template)?.[1];
@@ -181,16 +185,22 @@ export function writeEmail<T extends keyof EmailTemplates>(
   const text = [greeting, ...paragraphs, ...(button ? [button.link] : []), 'RCIL Learning Studio'];
   // Mail programs understand only plain, old-fashioned HTML with its styles written in place.
   const line = (words: string) => `<p style="margin:0 0 16px">${escape(words)}</p>`;
+  // Many programs show no pictures at first. The letters of the logo then stand there as text.
   const html = `<!doctype html>
-<html lang="en"><body style="margin:0;padding:24px;background:#f3f8fd">
-<div style="max-width:520px;margin:0 auto;padding:32px;background:#ffffff;border-radius:16px;font:16px/24px Arial,sans-serif;color:#0f172a">
+<html lang="en"><head><meta name="viewport" content="width=device-width"><title>${escape(subject)}</title></head>
+<body style="margin:0;padding:24px 12px;background:#f0f6fc">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;font:16px/25px Arial,sans-serif;color:#0f172a">
+<div style="padding:22px 32px;background:${LOGO.navy}">
+<img src="${escape(appOrigin)}/logo-email.png" alt="RCIL" width="101" height="30" style="display:block;border:0;color:#ffffff;font:bold 24px/30px Arial,sans-serif">
+</div>
+<div style="padding:32px">
 ${[greeting, ...paragraphs].map(line).join('\n')}
 ${
   button
-    ? `<p style="margin:24px 0"><a href="${escape(button.link)}" style="display:inline-block;padding:14px 22px;background:#0b6ea8;border-radius:12px;color:#ffffff;font-weight:bold;text-decoration:none">${escape(button.label)}</a></p>`
+    ? `<p style="margin:28px 0"><a href="${escape(button.link)}" style="display:inline-block;padding:14px 24px;background:#0b6ea8;border-radius:12px;color:#ffffff;font-weight:bold;text-decoration:none">${escape(button.label)}</a></p>`
     : ''
 }
-<p style="margin:24px 0 0;color:#475569">RCIL Learning Studio</p>
-</div></body></html>`;
+<p style="margin:28px 0 0;color:#475569;font-size:14px">RCIL Learning Studio</p>
+</div></div></body></html>`;
   return { subject, text: text.join('\n\n'), html };
 }

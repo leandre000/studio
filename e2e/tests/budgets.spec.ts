@@ -157,7 +157,7 @@ test('[NFR-PERF-003] taps and typing are answered within the budget', async ({ p
   });
   await openSettings(page);
   await page.getByRole('switch', { name: 'Reduce effects' }).click();
-  await page.getByRole('button', { name: 'Light' }).click();
+  await page.getByRole('button', { name: 'White' }).click();
   await page.getByLabel('Name shown on your work').pressSequentially(' Keza');
   await page.getByRole('button', { name: 'Change', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();

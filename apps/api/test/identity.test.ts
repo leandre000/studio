@@ -954,12 +954,53 @@ describe('[FR-ADM-003] managing people', () => {
     await send('post', `/${await addUser()}/invitations`).expect(404);
   });
 
+  it('[FR-AUTH-002] gives links to hand over, which stop the earlier ones', async () => {
+    interface Links {
+      links: { userId: string; kind: string; link: string }[];
+    }
+    const find = (link: string | undefined) =>
+      request(adminApi.server)
+        .post('/api/v1/auth/invitations/find')
+        .set('Origin', APP_ORIGIN)
+        .send({ token: link?.split('#')[1] });
+    const invited = await send('post', '', {
+      email: 'by-hand@example.test',
+      fullName: 'By Hand',
+      roles: ['student'],
+    }).expect(201);
+    const { id } = invited.body as { id: string };
+    const [emailed] = await emailsTo(id, adminApi);
+    const answer = await send('post', '/links', { userId: id }).expect(201);
+    const [given] = (answer.body as Links).links;
+    expect(given).toMatchObject({ userId: id, kind: 'invitation' });
+    await find(emailed?.data.link).expect(404);
+    await find(given?.link).expect(200);
+
+    const active = await addUser();
+    const second = await send('post', '/links', { userId: active }).expect(201);
+    const [reset] = (second.body as Links).links;
+    expect(reset).toMatchObject({ kind: 'password' });
+    expect(reset?.link).toContain('/new-password#');
+    const { rows } = await adminApi.database.admin.query<{ detail: unknown }>(
+      `SELECT detail FROM audit_log WHERE action = 'users.link_given' ORDER BY id`,
+    );
+    // Never the link itself.
+    expect(rows.map(({ detail }) => detail)).toEqual([
+      { kind: 'invitation' },
+      { kind: 'password' },
+    ]);
+
+    await send('patch', `/${active}`, { active: false }).expect(204);
+    await send('post', '/links', { userId: active }).expect(404);
+  });
+
   it('is for administrators only', async () => {
     const id = await addUser();
     for (const role of ['student', 'reviewer', 'course_lead', 'funder']) {
       await send('get', '', undefined, role).expect(403);
       await send('patch', `/${id}`, { active: false }, role).expect(403);
       await send('post', `/${id}/invitations`, undefined, role).expect(403);
+      await send('post', '/links', { userId: id }, role).expect(403);
     }
   });
 });

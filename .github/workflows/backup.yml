@@ -1,6 +1,6 @@
 name: Nightly backup
 
-# An encrypted copy, restored every night to prove that it works.
+# Encrypted copies, each restored to prove that it works.
 # See docs/runbooks/restore-from-backup.md.
 on:
   schedule:
@@ -13,9 +13,15 @@ permissions:
 concurrency:
   group: backup
 
+env:
+  # The project of the test site is another one than production's, with its own keys.
+  BACKUP_STORAGE_ENDPOINT: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
+  BACKUP_STORAGE_REGION: eu-central-1
+  BACKUP_STORAGE_BUCKET: uploads
+
 jobs:
-  backup:
-    name: Back up and test the copy
+  staging:
+    name: The test site
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -39,3 +45,79 @@ jobs:
           path: ${{ runner.temp }}/backup
           if-no-files-found: ignore
           retention-days: 30
+
+  production:
+    name: The site with real people
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PLACE: production
+      DATABASE_URL_ADMIN: ${{ secrets.PROD_DATABASE_URL_ADMIN }}
+      BACKUP_PASSPHRASE: ${{ secrets.PROD_BACKUP_PASSPHRASE }}
+      BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Back up
+        id: copy
+        run: |
+          if [[ -z $DATABASE_URL_ADMIN || -z $BACKUP_PASSPHRASE ]]; then
+            echo '::warning::Production is not set up yet.'
+            exit 0
+          fi
+          scripts/backup.sh "$RUNNER_TEMP/backup"
+          # Before the first deployment there are no tables, and nothing to keep.
+          if compgen -G "$RUNNER_TEMP/backup/*.gpg" >/dev/null; then echo 'made=true' >>"$GITHUB_OUTPUT"; fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.copy.outputs.made
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.copy.outputs.made
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '@studio/api...'
+        if: steps.copy.outputs.made
+      - name: Keep it in a private place
+        if: steps.copy.outputs.made
+        run: node apps/api/scripts/keep-backup.ts put "$RUNNER_TEMP/backup"
+      - name: The uploaded files, those that are new
+        if: steps.copy.outputs.made
+        env:
+          FROM_STORAGE_ENDPOINT: https://br-floral-band-bg7lp83n.storage.c-9.eu-central-1.aws.neon.tech
+          FROM_STORAGE_REGION: eu-central-1
+          FROM_STORAGE_BUCKET: uploads
+          FROM_STORAGE_ACCESS_KEY_ID: ${{ secrets.PROD_STORAGE_ACCESS_KEY_ID }}
+          FROM_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.PROD_STORAGE_SECRET_ACCESS_KEY }}
+          TO_STORAGE_ENDPOINT: ${{ env.BACKUP_STORAGE_ENDPOINT }}
+          TO_STORAGE_REGION: ${{ env.BACKUP_STORAGE_REGION }}
+          TO_STORAGE_BUCKET: ${{ env.BACKUP_STORAGE_BUCKET }}
+          TO_STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          TO_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+        run: node apps/api/scripts/copy-files.ts lock
+      - name: How full are the free plans?
+        if: steps.copy.outputs.made
+        env:
+          # docs/vendor-limits.md
+          LIMIT_DATABASE_MB: 1000
+          LIMIT_FILES_MB: 5000
+          LIMIT_EMAILS_A_DAY: 300
+          STORAGE_ENDPOINT: https://br-floral-band-bg7lp83n.storage.c-9.eu-central-1.aws.neon.tech
+          STORAGE_REGION: eu-central-1
+          STORAGE_BUCKET: uploads
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.PROD_STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.PROD_STORAGE_SECRET_ACCESS_KEY }}
+        run: node apps/api/scripts/check-limits.ts
+
+  alarm:
+    name: Say when it failed
+    needs: [staging, production]
+    if: failure()
+    uses: ./.github/workflows/alarm.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      title: A nightly backup failed, or a free plan is nearly full

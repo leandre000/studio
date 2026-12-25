@@ -123,7 +123,7 @@ export class EvidenceService {
     }
     return {
       uploadsOpen: this.#uploads.areOpen,
-      testDataOnly: this.#uploads.testDataOnly,
+      scanning: this.#uploads.scanning,
       artifacts: await Promise.all(found.map((row) => this.#artifactFrom(row))),
     };
   }
@@ -142,7 +142,7 @@ export class EvidenceService {
 
   async start(identity: Identity, { file, ...about }: NewArtifact): Promise<Upload> {
     await this.#uploads.expectOpen();
-    const type = this.#uploads.typeOf(file.name);
+    const type = this.#uploads.studentTypeOf(file.name);
     const id = newId();
     const key = `incoming/${newId()}`;
     await this.#database.as(identity, async (trx) => {
@@ -168,7 +168,7 @@ export class EvidenceService {
 
   async replace(identity: Identity, id: string, file: NewFile): Promise<Upload> {
     await this.#uploads.expectOpen();
-    const type = this.#uploads.typeOf(file.name);
+    const type = this.#uploads.studentTypeOf(file.name);
     const key = `incoming/${newId()}`;
     const versionNo = await this.#database.as(identity, async (trx) => {
       await this.#own(trx, identity, id);

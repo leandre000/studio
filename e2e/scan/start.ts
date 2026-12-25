@@ -23,6 +23,8 @@ const folder = join(import.meta.dirname, 'results');
 
 /** What ZAP reports although it is right here, each with the reason. */
 const ACCEPTED: Record<string, string> = {
+  '10202':
+    'The API refuses every change that comes from another site, by its Origin header. These forms are sent by the page, and "post" only keeps a password out of the address if the page has not started yet',
   '40045':
     'It looks for Java with Spring, which is not used. The second of two tries was refused for coming too fast, which it takes for a sign',
 };

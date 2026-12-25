@@ -1,4 +1,11 @@
-import type { CourseCode, FileType, Rejection, ResourceKind, VersionState } from '@studio/shared';
+import type {
+  CourseCode,
+  FileType,
+  Rejection,
+  ResourceKind,
+  Scanning,
+  VersionState,
+} from '@studio/shared';
 import { callApi } from './api.ts';
 import { KINDS, megabytes, REJECTED } from './evidence.ts';
 import { putFile, type Slot } from './files.ts';
@@ -21,9 +28,16 @@ export interface Resource {
   canRemove: boolean;
 }
 
+/** What staff read where nothing scans their files. */
+export const NOT_SCANNED: Record<Exclude<Scanning, 'on'>, string> = {
+  test_data: 'Test data only. Files are not scanned here yet, so please add nothing real.',
+  safe_files:
+    'Files are not scanned for malware yet. Please add only what you or RCIL made, from a computer that you trust.',
+};
+
 export interface Resources {
   uploadsOpen: boolean;
-  testDataOnly: boolean;
+  scanning: Scanning;
   maxMegabytes: number;
   resources: Resource[];
 }

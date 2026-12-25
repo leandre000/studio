@@ -30,7 +30,7 @@ The SRS says *what* the Studio must do. This blueprint says *how* it will be bui
 | 1.0 | 16 Dec 2026 | I. S. Leandre | First complete issue |
 | 1.1 | 16 Dec 2026 | I. S. Leandre | Design system rewritten (Studio Glow direction, brand palette, glass and motion system, engagement features); engagement data and module added; Master Build Prompt v2.0 issued as RCIL-LS-PROMPT-003 |
 | 1.2 | 20 Dec 2026 | I. S. Leandre | Team and product-owner feedback incorporated. New: Live Studio with dual mode and companion Projection View (flow E, module live); teaching-resource upload and slide viewing; Team Chat design with feasibility gate (flow F, ADR-009); staff-only Learning Space (flow G); AI Gateway seam, disabled (flow H, ADR-010); UI 0.5 interaction standard and navigation (Part 3.13); new tables, endpoints, journeys J16 to J23, risks R16 to R21, go-live items. Master Build Prompt v2.1 issued as RCIL-LS-PROMPT-003. |
-| 1.3 | 22 Dec 2026 | Pascal, edited by Claude | Reconciled with SRS-001 v1.3 and PROMPT-003 v2.2 after the review of 22 Dec 2026. Staff access through `staff_cohorts` and assigned reviews; milestone on outcomes; portfolios with consented artifacts; report releases; audit IP addresses in a deletable table; verified versions kept while a new one is reviewed; VirusTotal removed and ClamAV required before real uploads; storage origin added to the CSP; rate limits sized for a shared IP address; pilot in production on paid plans; nightly backups from the first real data; phase scopes and exit criteria matched to the SRS; journeys J24 to J30; go-live items 25 to 28. Choices still waiting for their owner are marked **[Provisional: awaiting ...]** and listed in `docs/DECISIONS-PENDING.md`. |
+| 1.3 | 22 Dec 2026 | Leandre, edited by Claude | Reconciled with SRS-001 v1.3 and PROMPT-003 v2.2 after the review of 22 Dec 2026. Staff access through `staff_cohorts` and assigned reviews; milestone on outcomes; portfolios with consented artifacts; report releases; audit IP addresses in a deletable table; verified versions kept while a new one is reviewed; VirusTotal removed and ClamAV required before real uploads; storage origin added to the CSP; rate limits sized for a shared IP address; pilot in production on paid plans; nightly backups from the first real data; phase scopes and exit criteria matched to the SRS; journeys J24 to J30; go-live items 25 to 28. Choices still waiting for their owner are marked **[Provisional: awaiting ...]** and listed in `docs/DECISIONS-PENDING.md`. |
 
 ## Part 1. Architecture and Technology Stack
 
@@ -80,7 +80,7 @@ The SRS says *what* the Studio must do. This blueprint says *how* it will be bui
 | Auth | In-house session auth: Argon2id, HttpOnly cookies, TOTP (otplib) | Full control; no per-user vendor fees |
 | Real-time | Server-Sent Events for notifications and sync status | Simpler than WebSockets, works through proxies |
 | PDF | Phase 4: @react-pdf/renderer (no browser needed). Later: headless Chromium in a worker if print-quality layouts demand it | Free-tier memory limits |
-| File scanning | Content validation always (magic bytes for binary types, UTF-8 text checks for text types). The free phase accepts test data only. ClamAV on a small paid worker is required before any real student upload. **[Provisional: awaiting Pascal / CTO (cost)]** | ClamAV needs more RAM than free tiers give; student files are never sent to a public scanning service |
+| File scanning | Content validation always (magic bytes for binary types, UTF-8 text checks for text types). The free phase accepts test data only. ClamAV on a small paid worker is required before any real student upload. **[Provisional: awaiting Leandre / CTO (cost)]** | ClamAV needs more RAM than free tiers give; student files are never sent to a public scanning service |
 | API docs | OpenAPI 3.1 generated from code | Always in sync |
 | Containers | Docker, multi-stage, non-root user | Portable (NFR-MNT-003) |
 | Live and chat transport | One Server-Sent Events stream per user, carrying typed events (notification, chat, live); client-to-server traffic over REST. No WebSockets in v1.x | Fewest connections on free tiers; same proxy and cookie behaviour as the rest of the API (ADR-008) |
@@ -185,13 +185,13 @@ Each module owns its tables, services, and controllers. Modules talk through ser
 2. The student picks the sections and artifacts to include and previews the compiled paper.
 3. A job renders HTML and PDF, stores them, and creates a publication in state `pending_approval`.
 4. A course lead or an administrator approves; a reviewer cannot. The student then records consent, chooses visibility (private, link only, or portfolio), and answers whether an anonymised copy may stay online if the account is later erased (default no).
-5. The portfolio page opens through a random link that the student can revoke. It lists papers with portfolio visibility by default, and a verified artifact only when the student has agreed to show it. **[Provisional: awaiting Pascal / CTO]** It serves only the allow-listed fields (FR-PUB-005).
+5. The portfolio page opens through a random link that the student can revoke. It lists papers with portfolio visibility by default, and a verified artifact only when the student has agreed to show it. **[Provisional: awaiting Leandre / CTO]** It serves only the allow-listed fields (FR-PUB-005).
 
 #### E. Live session and Projection View (new in v1.2)
 
 1. A host (reviewer, course lead, admin) creates a session for a cohort and module: title, time, mode (learning or presentation), resources, optional exercise. Status is scheduled.
 2. The host starts it (live). Cohort students see a "Join live session" card on Home and in the header. Joining opens the participant view; the event stream authorises membership at connect time and again for every event.
-3. **Nothing leaves a student's device until the student taps Share.** Sharing is per session and is recorded as `share_consent_at`. On the same screen the student may tick "Show my first name"; it is off by default and stored as `show_name`. **[Provisional: awaiting Pascal / CTO]** The student can pause at any moment; pausing tells the server to drop frames at once.
+3. **Nothing leaves a student's device until the student taps Share.** Sharing is per session and is recorded as `share_consent_at`. On the same screen the student may tick "Show my first name"; it is off by default and stored as `show_name`. **[Provisional: awaiting Leandre / CTO]** The student can pause at any moment; pausing tells the server to drop frames at once.
 4. The host spotlights one participant on the Projection View. The server tells that participant's client to start sending state; **only the spotlighted participant streams**, so load stays constant however large the class is. The client sends the exercise surface only (the section text or exercise pad, at most 64 KB) as small updates, at most once per second, with the last known sequence number.
 5. The server fans the latest frame out to Projection View subscribers over the event stream. Frames live in memory only (last frame per session), never in the database or logs. Non-spotlighted students may send a low-resolution progress signal (not started, writing, done) every 10 seconds for the host's roster.
 6. The Projection View is opened by the host's own sign-in, or on a shared computer with a short-lived view-only code (projection token, 128 bits, stored hashed, expires at session end, revocable). It receives the projection stream only, with an anonymous label unless `show_name` is true: no comments, no messages, no email addresses, no engagement data.
@@ -281,7 +281,7 @@ The product must feel hopeful, vibrant, motivating, immersive, energetic, and em
 | Review & Operations (staff) | Precision instrument: calm, fast, quiet | Follows system | Dense; no confetti, no streaks |
 | Impact and public pages | Editorial: clean, credible | Light first | Reading-focused |
 
-The complete UI/UX specification, with screen-by-screen detail, lives in the Master Build Prompt (RCIL-LS-PROMPT-003, Part 4), which decides visual design. This part is the design standard that supports it. **[Provisional: awaiting Pascal / CTO]** **UI 0.5** (the design the product owner approved as exactly the intended look) is the visual baseline; its reference files live in `docs/design/ui-0.5`, and any deviation needs the product owner's sign-off (UI-15). On 22 December 2026 Pascal approved the redesigned studio screens (30 screens) as UI 0.5, the look to build from. The images and source are in the project folder under design/studio-screens and go into `docs/design/ui-0.5` when the repository is set up. Where an approved screen and a written design rule differ on look, the approved screen wins. Names, numbers, and dates on the screens are examples, not requirements. The other 20 screens, among them the course page, live session list, student profile, course builder, Learning Space, Impact, public paper, and admin screens, were drawn the same day in the same style and are waiting for Pascal's review. Until then, TDB-002 Part 3.13 and PROMPT-003 Part 4 decide where they differ. Team Chat is not drawn, because it waits for ADR-009.
+The complete UI/UX specification, with screen-by-screen detail, lives in the Master Build Prompt (RCIL-LS-PROMPT-003, Part 4), which decides visual design. This part is the design standard that supports it. **[Provisional: awaiting Leandre / CTO]** **UI 0.5** (the design the product owner approved as exactly the intended look) is the visual baseline; its reference files live in `docs/design/ui-0.5`, and any deviation needs the product owner's sign-off (UI-15). On 22 December 2026 Leandre approved the redesigned studio screens (30 screens) as UI 0.5, the look to build from. The images and source are in the project folder under design/studio-screens and go into `docs/design/ui-0.5` when the repository is set up. Where an approved screen and a written design rule differ on look, the approved screen wins. Names, numbers, and dates on the screens are examples, not requirements. The other 20 screens, among them the course page, live session list, student profile, course builder, Learning Space, Impact, public paper, and admin screens, were drawn the same day in the same style and are waiting for Leandre's review. Until then, TDB-002 Part 3.13 and PROMPT-003 Part 4 decide where they differ. Team Chat is not drawn, because it waits for ADR-009.
 
 ### 3.2 Colour System
 
@@ -583,7 +583,7 @@ Under reduced motion, Reduce effects, or Data-saver, lift and glow animation are
 
 - **Host console** (staff). Left: the exercise or slide the host is teaching. Centre: the class roster with aggregate progress (not started, writing, done). Right: spotlight picker, mode switch, projection code, resources. Primary action in each state: **Start session**, then **Open exercise**, then **End session**. No engagement data is shown.
 - **Participant view** (student). The exercise pad (the workbook editor in a lighter shell), the host's resources, and a slide-follow strip. One primary action: **Start sharing**, with an unticked "Show my first name" box beside it; once sharing it becomes **Stop sharing**. While spotlighted, a calm persistent banner says "You are being shown on the class screen" with a one-tap **Stop sharing**.
-- **Projection View.** Full screen, 24 px minimum body type, high-contrast theme regardless of user theme, no navigation, no toasts, no notifications. It shows the spotlighted exercise text, a small header (session title, and an anonymous label such as "Participant 7"; the first name appears only if the student agreed when they tapped Share **[Provisional: awaiting Pascal / CTO]**), and a status dot. Blank, slide, and class-summary states are supported. It never shows email addresses, comments, messages, or engagement data.
+- **Projection View.** Full screen, 24 px minimum body type, high-contrast theme regardless of user theme, no navigation, no toasts, no notifications. It shows the spotlighted exercise text, a small header (session title, and an anonymous label such as "Participant 7"; the first name appears only if the student agreed when they tapped Share **[Provisional: awaiting Leandre / CTO]**), and a status dot. Blank, slide, and class-summary states are supported. It never shows email addresses, comments, messages, or engagement data.
 - **States designed, not default:** waiting for host, session ended, connection lost (calm line, writing keeps saving), sharing paused.
 - **Venue (OI-09).** Plan for 60 people and one projector. At the 64 KB per second cap, shared writing needs about 0.5 Mbit/s each way, plus the slides. Test the venue before the Phase 2 build. Slides are also offered as an offline PDF.
 
@@ -895,7 +895,7 @@ CREATE TABLE audit_ip (                   -- deletable, unlike audit_log
 
 Supporting tables not shown (invitations, `email_changes`, `password_resets`, `mfa_recovery_codes`, notifications, `notification_prefs`, `email_outbox`, `artifact_versions`, `writing_events`, `export_jobs`, settings, consents, jobs) follow the same conventions. In `artifact_versions`, each version keeps its own number, storage key, size, and checksum.
 
-**Added in v1.3.** `report_releases` records which finished report was released to which funder. **[Provisional: awaiting Pascal / CTO]**
+**Added in v1.3.** `report_releases` records which finished report was released to which funder. **[Provisional: awaiting Leandre / CTO]**
 
 ```
 CREATE TABLE report_releases (
@@ -1229,7 +1229,7 @@ Any query that takes over 100 ms in staging gets EXPLAIN ANALYZE reviewed before
 ### 5.2 Authentication
 
 - **Passwords:** minimum 12 characters, no composition rules, no forced periodic change (NIST SP 800-63B). Checked against the Have I Been Pwned range API (k-anonymity) on set and change. Hashed with Argon2id (start at memory 19 MiB, 2 iterations, parallelism 1; tune upward on the production host until hashing takes 200 to 400 ms).
-- **MFA:** TOTP with ten single-use recovery codes, stored hashed. Mandatory for reviewer, course lead, admin; **[Provisional: awaiting Pascal / CTO]** optional but encouraged for students. A staff account cannot open any staff page or endpoint until enrolment is complete. The TOTP secret is stored encrypted with a key held outside the database.
+- **MFA:** TOTP with ten single-use recovery codes, stored hashed. Mandatory for reviewer, course lead, admin; **[Provisional: awaiting Leandre / CTO]** optional but encouraged for students. A staff account cannot open any staff page or endpoint until enrolment is complete. The TOTP secret is stored encrypted with a key held outside the database.
 - **Sessions:** random 256-bit token in a cookie named `__Host-rcil_session` with HttpOnly; Secure; SameSite=Lax; Path=/. Only the SHA-256 hash of the token is stored. Staff: 30 minutes idle, 12 hours absolute. Students: 7 days sliding, 30 days absolute. Rotate on sign-in, privilege change, and password change; revoke all on password reset.
 - **Lockout:** 5 failures in 15 minutes locks the account for 15 minutes, doubling on repeat, with an email to the user. Responses never reveal whether an email exists.
 - **Invitations and resets:** single-use tokens, 256-bit, stored hashed, valid 48 hours (invitation) or 30 minutes (reset). Accepting the emailed invitation sets `email_verified_at`. A changed address is verified again with a 30-minute single-use link before it replaces the old one.
@@ -1267,7 +1267,7 @@ Three layers must all agree: route guard (role), object check in the service (ow
 | See mandatory-track completion | No | Own only | Own cohort staff | All staff | No |
 | Enable an AI capability | No | No | No | Yes (off by default) | No |
 
-Notes. "Assigned cohort" and "own cohorts" mean a row in `staff_cohorts`. An individual review assignment gives access to that item only. A person with several roles uses the rights of the role that allows the action; holding the reviewer role never allows approval of a publication. The rows for portfolios and reports are provisional. **[Provisional: awaiting Pascal / CTO]**
+Notes. "Assigned cohort" and "own cohorts" mean a row in `staff_cohorts`. An individual review assignment gives access to that item only. A person with several roles uses the rights of the role that allows the action; holding the reviewer role never allows approval of a publication. The rows for portfolios and reports are provisional. **[Provisional: awaiting Leandre / CTO]**
 
 Permissions are defined once in `packages/shared/permissions.ts` and used by the API guards and the interface. Every endpoint has an automated test proving that each role without permission receives 403 and that a user from another cohort receives 404.
 
@@ -1296,7 +1296,7 @@ Permissions are defined once in `packages/shared/permissions.ts` and used by the
 3. The bucket is private. Downloads use signed URLs that expire in 5 minutes. Non-image files are served with Content-Disposition: attachment.
 4. ZIP files: limit entries (200), total expanded size (200 MB), and depth; reject path traversal names.
 5. Images are re-encoded on ingest to strip EXIF. GPS data is kept only when the student opted in (NFR-CMP-004).
-6. Files stay uploading or quarantined and are invisible to staff until scanning passes. The scanner is ClamAV, run on a small paid worker inside our own hosting. **[Provisional: awaiting Pascal / CTO (cost)]** It also runs in the local and CI containers, so the scan step is tested from Phase 1. Staging has no scanner on the free plan, shows a "Test data only" notice, and accepts test data only. In production, upload slots are refused while `CLAMAV_HOST` is not set or the scanner does not answer.
+6. Files stay uploading or quarantined and are invisible to staff until scanning passes. The scanner is ClamAV, run on a small paid worker inside our own hosting. **[Provisional: awaiting Leandre / CTO (cost)]** It also runs in the local and CI containers, so the scan step is tested from Phase 1. Staging has no scanner on the free plan, shows a "Test data only" notice, and accepts test data only. In production, upload slots are refused while `CLAMAV_HOST` is not set or the scanner does not answer.
 7. **Teaching resources and chat attachments** use the same allow-list, content check, random keys, private bucket, and signed URLs. Staff resources may be up to 50 MB (configurable). PPTX is accepted; macro-enabled formats are rejected; nothing is ever executed on the server. When the conversion worker is introduced, conversion runs in a sandboxed container with no network access and a time limit.
 
 ### 5.6 Supply Chain and Pipeline Security
@@ -1422,7 +1422,7 @@ Each journey is automated and runs on every merge to main and nightly against st
 5. **Session tests**: fixation, reuse after logout, reuse after password reset, cookie flags, CSRF token missing or wrong.
 6. **Rate limit and lockout tests**, including 75 people signing in and holding event streams from one IP address without being blocked.
 7. **ZAP** baseline on every merge; authenticated full scan weekly against staging.
-8. **Independent penetration test** before the pilot **[Provisional: awaiting Pascal / CTO (cost)]** and after any major change, scope agreed in advance, findings tracked to closure.
+8. **Independent penetration test** before the pilot **[Provisional: awaiting Leandre / CTO (cost)]** and after any major change, scope agreed in advance, findings tracked to closure.
 9. **Live and chat suites.** A student cannot read another student's frames; frames from a non-spotlighted or non-sharing student are dropped; a frame over 64 KB is rejected; replayed or expired projection codes fail; stream subscription after removal is refused; message injection and XSS payloads are inert; rate limits trigger; cross-cohort channel access returns 404.
 10. **AI seam suite.** Egress test proves no AI host can be reached; every AI route returns `AI_DISABLED`; the permissions matrix has no AI permission on decisions.
 11. **Learning Space suite.** Student and funder access is denied at route, service, and RLS level; scores are not readable by course leads or admins; sandbox rows are excluded from every staff aggregate.
@@ -1476,7 +1476,7 @@ A weekend runs from Saturday 00:00 to Monday 00:00 CAT.
 
 ### 6.8 User Acceptance Testing
 
-Two scripted rounds. Round 1, in staging with test data only: five students and three staff, observed, tasks timed against NFR-USE-002. Round 2, the pilot, in production after the API and database are on paid plans: **[Provisional: awaiting Pascal / CTO (cost)]** a full pilot cohort for two weeks with a daily feedback form and a triage meeting. Findings are logged with a requirement ID where applicable. The CTO signs the UAT report before general use.
+Two scripted rounds. Round 1, in staging with test data only: five students and three staff, observed, tasks timed against NFR-USE-002. Round 2, the pilot, in production after the API and database are on paid plans: **[Provisional: awaiting Leandre / CTO (cost)]** a full pilot cohort for two weeks with a daily feedback form and a triage meeting. Findings are logged with a requirement ID where applicable. The CTO signs the UAT report before general use.
 
 ## Part 7. Hosting, Environments, CI/CD, and Operations
 
@@ -1554,7 +1554,7 @@ The move is planned now so it is routine later.
 
 #### Triggers (any one starts the move):
 
-- Pilot approved. The move is finished before the first real student is invited, because the pilot runs in production on paid plans. **[Provisional: awaiting Pascal / CTO (cost)]**
+- Pilot approved. The move is finished before the first real student is invited, because the pilot runs in production on paid plans. **[Provisional: awaiting Leandre / CTO (cost)]**
 - Sleep or cold start complaints from staff or students.
 - Database or storage above 70% of the free allowance.
 - Need for point-in-time recovery, a worker process, or a 99.9% target.
@@ -1693,7 +1693,7 @@ The matrix below links each SRS group to the module that implements it, the scre
 
 **Canonical prompt.** The complete build prompt is the separate file **RCIL-LS-PROMPT-003, Master Build Prompt v2.2**. It contains the full UI/UX system, scope, stack, data model, security, testing, hosting, and phases in one document. The condensed prompt below is kept for reference and for teams that want the backend rules alone.
 
-**Order of precedence.** The SRS (RCIL-LS-SRS-001) decides behaviour. The TDB (RCIL-LS-TDB-002) decides implementation. The Master Build Prompt (RCIL-LS-PROMPT-003) decides visual design. If the SRS and the TDB disagree about behaviour, the question goes to change control (Appendix D) and is not guessed. **[Provisional: awaiting Pascal / CTO]**
+**Order of precedence.** The SRS (RCIL-LS-SRS-001) decides behaviour. The TDB (RCIL-LS-TDB-002) decides implementation. The Master Build Prompt (RCIL-LS-PROMPT-003) decides visual design. If the SRS and the TDB disagree about behaviour, the question goes to change control (Appendix D) and is not guessed. **[Provisional: awaiting Leandre / CTO]**
 
 This is the prompt to give to the AI coding agent (for example Claude Code or a similar tool) at the start of the project. Place the SRS and this blueprint in the repository under docs/ first, so the agent can read them. Replace nothing in the prompt except the bracketed items. The agent works under engineer review: every phase ends with a human check.
 
@@ -1933,14 +1933,14 @@ PHASE 5: HARDENING AND PILOT. Scope: all NFR items; release exit criteria in TDB
 Do:
 
 1. Run journeys J1 to J30 (J20 only if chat was built) and the full security test plan in TDB 6.3, including the live, chat, and learning suites and the AI egress test; fix findings.
-2. Prepare the penetration test brief (scope, accounts, rules of engagement) for the CTO. The independent test runs, and its findings are closed, before the pilot. **[Provisional: awaiting Pascal / CTO (cost)]**
+2. Prepare the penetration test brief (scope, accounts, rules of engagement) for the CTO. The independent test runs, and its findings are closed, before the pilot. **[Provisional: awaiting Leandre / CTO (cost)]**
 3. Run the k6 scenarios in TDB 6.4 against staging; tune queries, indexes, caching, and pool sizes; record results in `docs/performance.md`.
 4. Accessibility audit: automated plus a manual keyboard and screen reader checklist for the ten main screens; fix and record.
 5. Resilience drills: kill the API mid-save, expire the database connection, wake from cold start, fill the queue, drop the network, stop the malware scanner; record outcomes.
 6. Backup and restore drill from an off-site dump into a scratch database; record timings against RPO and RTO.
 7. Finish runbooks, `infra.md`, `vendor-limits.md`, `costs.md`, privacy notice text, and an admin guide and a student guide (two pages each, plain language).
 8. Write `docs/migration-to-paid.md` following TDB 7.8 with exact steps and commands for this repository.
-9. Move the production API and database to paid plans, start the worker with ClamAV, and turn on the nightly dump. **[Provisional: awaiting Pascal / CTO (cost)]**
+9. Move the production API and database to paid plans, start the worker with ClamAV, and turn on the nightly dump. **[Provisional: awaiting Leandre / CTO (cost)]**
 10. Rehearse a Live Session with a projector in the real venue. Confirm that the Team Chat decision made at the Phase 2 exit is recorded in ADR-009.
 11. Complete the go-live checklist in Appendix B with evidence for each line, except item 24.
 12. Deploy a tagged release to production with manual approval, run smoke tests, enable monitoring and alerts, and import the pilot cohort. Real students are invited only after items 3 and 25 to 28 of Appendix B are done.
@@ -1948,7 +1948,7 @@ Do:
 
 EXIT CRITERIA:
 
-1. Before the pilot: counsel has confirmed the hosting location, the production API and database are on paid plans, ClamAV and nightly backups are running, and penetration test findings are closed. **[Provisional: awaiting Pascal / CTO (cost)]**
+1. Before the pilot: counsel has confirmed the hosting location, the production API and database are on paid plans, ClamAV and nightly backups are running, and penetration test findings are closed. **[Provisional: awaiting Leandre / CTO (cost)]**
 2. There are no open critical or high defects.
 3. Every Must requirement in scope has a passing tagged test or a signed manual record.
 4. The go-live checklist is complete.

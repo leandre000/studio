@@ -6,6 +6,7 @@ import {
   FILE_TYPES,
   MAX_EVIDENCE_BYTES,
   REJECTIONS,
+  SCANNING,
   VERSION_STATES,
 } from '@studio/shared';
 import type { Request } from 'express';
@@ -83,8 +84,8 @@ const artifact = z.strictObject({
 const list = z.strictObject({
   /** Off while there is nowhere to put files, or nothing to scan them with. */
   uploadsOpen: z.boolean(),
-  /** True where files are not scanned, so only made-up ones may be used. */
-  testDataOnly: z.boolean(),
+  /** What keeps uploads safe. */
+  scanning: z.enum(SCANNING),
   artifacts: z.array(artifact),
 });
 export const artifactDetail = artifact.extend({ mine: z.boolean(), versions: z.array(version) });

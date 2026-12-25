@@ -19,6 +19,18 @@ export type FileType = (typeof FILE_TYPES)[number];
 export const PICTURE_TYPES = ['png', 'jpg', 'heic'] as const satisfies readonly FileType[];
 export const isPicture = (type: FileType): boolean => PICTURE_TYPES.some((known) => known === type);
 
+/**
+ * How uploads are kept safe. `on`: a scanner looks at every file. `test_data`: nothing does, so
+ * only made-up files may come in. `safe_files`: students add only what is made new here, which
+ * is every photo, or cannot run at all (docs/decisions.md).
+ */
+export const SCANNING = ['on', 'test_data', 'safe_files'] as const;
+export type Scanning = (typeof SCANNING)[number];
+const SAFE_TYPES: readonly FileType[] = [...PICTURE_TYPES, 'csv'];
+/** Whether a student may add this type now. */
+export const studentsMayAdd = (type: FileType, scanning: Scanning): boolean =>
+  scanning !== 'safe_files' || SAFE_TYPES.includes(type);
+
 export const MAX_EVIDENCE_BYTES = 25 * 1024 * 1024;
 
 const SAME_TYPE = new Map<string, FileType>([

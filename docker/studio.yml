@@ -1,0 +1,155 @@
+# The whole studio on one computer or server. Start it with `scripts/studio.sh start`, which also
+# makes the passwords. docs/own-server.md says how to use it with an address of your own.
+name: rcil-studio
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+x-api: &api
+  <<: *locked
+  image: studio-api
+  build: { context: .., dockerfile: docker/Dockerfile, target: api }
+  tmpfs: [/tmp]
+  # The browser and the API have to call the file storage by the same address, because it is part
+  # of every signed link. On one computer that is localhost, so they share it.
+  network_mode: service:files
+  volumes: ['shared:/shared']
+
+x-storage: &storage
+  STORAGE_ENDPOINT: ${FILES_ADDRESS}
+  STORAGE_REGION: local
+  STORAGE_BUCKET: uploads
+  STORAGE_ACCESS_KEY_ID: studio
+  STORAGE_SECRET_ACCESS_KEY: ${FILES_PASSWORD}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes: ['database:/var/lib/postgresql']
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d studio -h 127.0.0.1']
+      interval: 3s
+      retries: 40
+
+  files:
+    <<: *locked
+    image: versity/versitygw:v1.12.0
+    # In front of its own start script, so that the bucket is there from the beginning.
+    entrypoint: [sh, -c, 'mkdir -p /files/uploads && exec versitygw --quiet posix /files']
+    environment:
+      ROOT_ACCESS_KEY_ID: studio
+      ROOT_SECRET_ACCESS_KEY: ${FILES_PASSWORD}
+      VGW_REGION: local
+    volumes: ['files:/files']
+    ports: ['127.0.0.1:7070:7070']
+    networks:
+      default:
+        # It shares its address with the API.
+        aliases: [api]
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 7070']
+      interval: 3s
+      retries: 40
+
+  # Updates the tables, then stops.
+  prepare:
+    <<: *api
+    restart: 'no'
+    command:
+      - sh
+      - -c
+      - node ../../db/scripts/prepare-host.ts && node scripts/prepare-storage.ts
+    environment:
+      <<: *storage
+      SITE: ${SITE_ADDRESS}
+      DATABASE_URL_ADMIN: postgres://postgres:${DATABASE_PASSWORD}@postgres:5432/studio
+      APP_DATABASE_URL_FILE: /shared/database-address
+      TEST_DATA_ONLY: ${TEST_DATA_ONLY:-false}
+    depends_on:
+      postgres: { condition: service_healthy }
+      files: { condition: service_healthy, restart: true }
+
+  api:
+    <<: *api
+    command: [sh, -c, 'DATABASE_URL=$$(cat /shared/database-address) exec node dist/main.js']
+    environment:
+      <<: *storage
+      APP_ORIGIN: ${SITE_ADDRESS}
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS}
+      LIVE_ENABLED: 'true'
+      TEST_DATA_ONLY: ${TEST_DATA_ONLY:-false}
+      SAFE_FILES_ONLY: ${SAFE_FILES_ONLY:-true}
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-RCIL Learning Studio <onboarding@resend.dev>}
+      RELEASE: ${RELEASE:-}
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      files: { condition: service_healthy, restart: true }
+
+  web:
+    <<: *locked
+    image: studio-web
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: web
+      args: { API_ORIGIN: 'http://api:4000' }
+    environment:
+      STORAGE_ORIGIN: ${FILES_ADDRESS}
+      TEST_DATA_ONLY: ${TEST_DATA_ONLY:-false}
+    tmpfs: [/tmp]
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      api: { condition: service_healthy }
+
+  # With an address of your own: gets certificates by itself and renews them.
+  door:
+    <<: *locked
+    profiles: [domain]
+    image: caddy:2-alpine
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    configs: [{ source: door, target: /etc/caddy/Caddyfile }]
+    volumes: ['certificates:/data']
+    tmpfs: [/config, /tmp]
+    ports: ['80:80', '443:443']
+    networks: { default: { aliases: ['${DOMAIN:-door}', 'files.${DOMAIN:-door}'] } }
+
+  # Needs 3 GB of memory for itself.
+  scanner:
+    profiles: [scanner]
+    image: clamav/clamav:1.5
+    environment: { CLAMD_CONF_StreamMaxLength: 60M }
+    volumes: ['signatures:/var/lib/clamav']
+    restart: unless-stopped
+
+configs:
+  door:
+    content: |
+      {$$DOMAIN} {
+        encode
+        reverse_proxy web:3000
+      }
+      files.{$$DOMAIN} {
+        reverse_proxy files:7070
+      }
+
+volumes:
+  database:
+  files:
+  shared:
+  certificates:
+  signatures:

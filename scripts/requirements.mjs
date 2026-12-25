@@ -24,8 +24,9 @@ const WITHOUT_TEST = {
   'NFR-USE-002': 'To be tried with real students in the pilot',
   'NFR-USE-005': 'checkPage() measures every control in the browser tests',
   'NFR-MNT-001': 'Counted by hand, docs/performance.md',
-  'NFR-MNT-003': 'docker/Dockerfile, tried by hand, docs/migration-to-paid.md',
-  'NFR-CMP-006': 'Waiting for legal counsel (OI-01). Test data only until then',
+  'NFR-MNT-003': 'CI starts the whole studio in containers, docs/own-server.md',
+  'NFR-CMP-006':
+    'Waiting for legal counsel (OI-01). For the pilot: docs/policies.md and docs/decisions.md',
 };
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1e8 });

@@ -1,6 +1,6 @@
 # When something goes wrong
 
-Start with https://rcil-studio-api.vercel.app/healthz.
+Start with https://rcil-learning-api.vercel.app/healthz, or https://rcil-studio-api.vercel.app/healthz for the test site.
 
 | What you see there                     | Go to                                                     |
 | -------------------------------------- | --------------------------------------------------------- |
@@ -17,6 +17,7 @@ Start with https://rcil-studio-api.vercel.app/healthz.
 | Somebody may be signed in who should not be | [Sign everybody out](sign-everybody-out.md)                  |
 | A secret was seen                           | [Replace a secret](rotate-secrets.md)                        |
 | Data is gone or wrong                       | [Restore the database from a backup](restore-from-backup.md) |
+| A free plan is nearly full                  | [Move](move.md)                                              |
 | A new version broke something               | [Go back to the version before](go-back.md)                  |
 
 Every answer of the API has an `x-trace-id`, and error pages show it. Search for it in Vercel's logs to find what happened.

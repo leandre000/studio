@@ -52,6 +52,17 @@ export const getPeople = (search: string, limit: number) =>
     `/users?${new URLSearchParams({ limit: String(limit), ...(search && { search }) }).toString()}`,
   );
 
+/** A link that an administrator hands over. It is shown once, and nobody can look it up. */
+export interface HandedLink {
+  userId: string;
+  fullName: string;
+  kind: 'invitation' | 'password';
+  link: string;
+}
+
+export const makeLinks = (who: { userId: string } | { cohortId: string }) =>
+  callApi<{ links: HandedLink[] }>('POST', '/users/links', who);
+
 export const getCohorts = () => callApi<Cohorts>('GET', '/cohorts');
 
 const DAY = inKigali({ day: 'numeric', month: 'long', year: 'numeric' });

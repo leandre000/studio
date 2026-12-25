@@ -1,3 +1,4 @@
+import type { Scanning } from '@studio/shared';
 import { statusAfter } from '@studio/shared';
 import { Button, Dialog, Textarea, useToast } from '@studio/ui';
 import { useRef, useState } from 'react';
@@ -6,7 +7,7 @@ import {
   describeEvidence,
   downloadEvidence,
   getVersions,
-  problemWith,
+  problemWithEvidence,
   REJECTED,
   removeEvidence,
   type Evidence,
@@ -74,12 +75,14 @@ const loadVersions = (key: string) => getVersions(key.split('|', 1)[0] ?? '');
 
 export function DetailsDialog({
   evidence,
+  scanning,
   canReplace,
   onReplace,
   onChanged,
   onClose,
 }: {
   evidence: Evidence;
+  scanning: Scanning;
   canReplace: boolean;
   onReplace: (file: File) => Promise<void>;
   onChanged: () => void;
@@ -256,7 +259,7 @@ export function DetailsDialog({
           const file = target.files?.[0];
           target.value = '';
           if (!file) return;
-          const problem = problemWith(file);
+          const problem = problemWithEvidence(file, scanning);
           if (problem) toast({ kind: 'problem', title: 'Not added', detail: problem });
           else {
             chosen.current = file;

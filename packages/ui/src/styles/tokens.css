@@ -14,6 +14,8 @@
   --orange-400: #ff9f1c;
   --red-400: #ff5c5c;
   --ink-900: #0f172a;
+  --rcil-navy: #0d3c6b;
+  --rcil-green: #75d64b;
 
   /* Text on blue, cyan, green, gold and orange fills. White fails contrast there. */
   --text-on-bright: var(--ink-900);
@@ -68,6 +70,7 @@
   --depth-edge: #0b1226;
   --scrim: rgb(5 9 20 / 0.72);
 
+  --logo: #ffffff;
   --text: #f1f5f9;
   --text-muted: #a5b4cc;
   --link: #58ccff;
@@ -92,8 +95,8 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f3f8fd;
-  --bg-deep: #e8f1fa;
+  --bg: #ffffff;
+  --bg-deep: #f0f6fc;
   --surface: #ffffff;
   --raised: #ffffff;
   --glass: rgb(255 255 255 / 0.72);
@@ -105,6 +108,7 @@
   --depth-edge: #cfe0ee;
   --scrim: rgb(15 23 42 / 0.48);
 
+  --logo: var(--rcil-navy);
   --text: #0f172a;
   --text-muted: #475569;
   --link: #0b6ea8;
@@ -124,4 +128,45 @@
   --grad-night:
     radial-gradient(1200px 600px at 20% -10%, rgb(88 204 255 / 0.34), transparent 60%),
     radial-gradient(900px 500px at 90% 0%, rgb(124 58 237 / 0.12), transparent 55%), var(--bg);
+}
+
+/* RCIL's own colours: the navy and the green of the logo. In the white theme, the menu for staff
+   wears it too. */
+[data-theme='blue'],
+[data-theme='light'] [data-rail] {
+  color-scheme: dark;
+
+  --bg: #0d3c6b;
+  --bg-deep: #092c50;
+  --surface: #124878;
+  --raised: #185588;
+  --glass: rgb(255 255 255 / 0.07);
+  --glass-strong: rgb(255 255 255 / 0.12);
+  --glass-border: rgb(255 255 255 / 0.2);
+  --field-bg: var(--bg-deep);
+  --field-line: #8fb0d3;
+  --track: rgb(255 255 255 / 0.18);
+  --depth-edge: #08284a;
+  --scrim: rgb(4 20 38 / 0.72);
+
+  --logo: #ffffff;
+  --text: #f5f9fd;
+  --text-muted: #c9daec;
+  --link: #a9e6ff;
+  --focus: #a9ec89;
+
+  --st-verified: #b4f09b;
+  --st-verified-bg: rgb(117 214 75 / 0.16);
+  --st-review: #ffd19b;
+  --st-review-bg: rgb(255 159 28 / 0.16);
+  --st-peer: #fbdc5c;
+  --st-peer-bg: rgb(250 204 21 / 0.14);
+  --st-revision: #ffc9c9;
+  --st-revision-bg: rgb(255 92 92 / 0.18);
+  --st-draft: #dccfff;
+  --st-draft-bg: rgb(160 120 255 / 0.2);
+
+  --grad-night:
+    radial-gradient(1200px 600px at 20% -10%, rgb(28 176 246 / 0.24), transparent 60%),
+    radial-gradient(900px 500px at 95% 0%, rgb(117 214 75 / 0.14), transparent 55%), var(--bg);
 }

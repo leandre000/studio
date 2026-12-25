@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { useLayoutEffect } from 'react';
-import { applyAppearance } from '../src/index.ts';
+import { applyAppearance, type Appearance } from '../src/index.ts';
 import '../src/styles/index.css';
 
 const preview: Preview = {
@@ -11,13 +11,18 @@ const preview: Preview = {
   },
   globalTypes: {
     theme: {
-      toolbar: { title: 'Theme', icon: 'contrast', items: ['dark', 'light'], dynamicTitle: true },
+      toolbar: {
+        title: 'Theme',
+        icon: 'contrast',
+        items: ['blue', 'dark', 'light'],
+        dynamicTitle: true,
+      },
     },
   },
-  initialGlobals: { theme: 'dark' },
+  initialGlobals: { theme: 'blue' },
   decorators: [
     function WithTheme(Story, { globals }) {
-      const theme = globals['theme'] === 'light' ? 'light' : 'dark';
+      const theme = globals['theme'] as Appearance['theme'];
       useLayoutEffect(() => {
         applyAppearance(document.documentElement, {
           theme,

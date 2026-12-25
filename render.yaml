@@ -7,9 +7,22 @@ services:
     branch: main
     autoDeployTrigger: 'off'
     # The start page is the one address that Render cannot pass on.
-    buildCommand: mkdir -p front && echo '<!doctype html><title>RCIL Learning Studio</title><meta http-equiv="refresh" content="0; url=/studio">' > front/index.html
+    buildCommand: &start mkdir -p front && echo '<!doctype html><title>RCIL Learning Studio</title><meta http-equiv="refresh" content="0; url=/welcome">' > front/index.html
     staticPublishPath: ./front
     routes:
       - type: rewrite
         source: /*
         destination: https://rcil-studio.vercel.app/*
+
+  # The same for the site with real people.
+  - type: web
+    name: rcil-learning
+    runtime: static
+    branch: main
+    autoDeployTrigger: 'off'
+    buildCommand: *start
+    staticPublishPath: ./front
+    routes:
+      - type: rewrite
+        source: /*
+        destination: https://rcil-learning.vercel.app/*

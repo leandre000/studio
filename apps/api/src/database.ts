@@ -33,8 +33,10 @@ export class Database {
     const userId = actor === 'system' ? '' : (actor?.userId ?? '');
     const roles = actor === 'system' ? 'system' : (actor?.roles.join(',') ?? '');
     return this.#kysely.transaction().execute(async (trx) => {
+      // Compiling the access rules of a big list takes PostgreSQL 5 seconds, and saves none.
       await sql`SELECT set_config('app.user_id', ${userId}, true),
-                       set_config('app.roles', ${roles}, true)`.execute(trx);
+                       set_config('app.roles', ${roles}, true),
+                       set_config('jit', 'off', true)`.execute(trx);
       return work(trx);
     });
   }

@@ -1,0 +1,43 @@
+name: Do the sites answer?
+
+# Every hour of the day in Rwanda. More often would wake the free databases and use up their hours.
+on:
+  schedule:
+    - cron: '41 5-18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: Look at both
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          failed=0
+          for site in rcil-studio rcil-learning; do
+            for _ in 1 2 3 4 5 6; do
+              health=$(curl -sS --max-time 30 "https://$site-api.vercel.app/healthz" || true)
+              [[ $health == *'"db":"ok"'* ]] && break
+              sleep 10
+            done
+            page=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' "https://$site.vercel.app/sign-in" || true)
+            echo "$site: page $page, API $health"
+            # The second one is there once it was deployed for the first time.
+            [[ $site == rcil-learning && $health == *DEPLOYMENT_NOT_FOUND* ]] && continue
+            [[ $page == 200 && $health == *'"db":"ok"'* ]] || failed=1
+          done
+          exit "$failed"
+
+  alarm:
+    name: Say when one does not
+    needs: look
+    if: failure()
+    uses: ./.github/workflows/alarm.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      title: The studio does not answer

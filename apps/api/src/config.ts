@@ -41,9 +41,10 @@ const schema = z.object({
       return [name, bytes] as const;
     }),
   ),
-  /** Emails wait in the queue until there is one. */
+  /** Emails wait in the queue until there is one of these. Brevo also needs EMAIL_FROM. */
+  BREVO_API_KEY: optionalText,
   RESEND_API_KEY: optionalText,
-  /** Resend's own test address. It reaches only the owner of the Resend account. */
+  /** Resend's own test address reaches only the owner of the Resend account. */
   EMAIL_FROM: z.string().default('RCIL Learning Studio <onboarding@resend.dev>'),
   /** Who is invited when the API starts and there is no administrator yet. */
   FIRST_ADMIN_EMAIL: optionalText.pipe(z.email().optional()),
@@ -58,6 +59,8 @@ const schema = z.object({
   CLAMAV_HOST: optionalText,
   /** Allows uploads without a scanner. Never where real people's files can come in (FR-EVD-005). */
   TEST_DATA_ONLY: flag.default(false),
+  /** Without a scanner, students add only photos and CSV tables (docs/decisions.md). */
+  SAFE_FILES_ONLY: flag.default(false),
   /** The commit that is running, set when deploying. */
   RELEASE: optionalText,
   /** How many proxies sit in front of the API, so the client address can be trusted. */

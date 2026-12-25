@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Avatar } from '../../../components/avatar.tsx';
 import { CohortSelect } from '../../../components/cohort-select.tsx';
 import { EmptySection } from '../../../components/empty-section.tsx';
+import { FirstSteps } from '../../../components/first-steps.tsx';
 import { MainLink } from '../../../components/form-parts.tsx';
 import { LaterLink } from '../../../components/later-link.tsx';
 import { MilestoneSteps } from '../../../components/milestone-steps.tsx';
@@ -259,7 +260,14 @@ export function Overview() {
     );
   }
   const section = findSection('/ops');
-  if (roster.data.students.length === 0) return section && <EmptySection section={section} />;
+  if (roster.data.students.length === 0)
+    return (
+      section && (
+        <EmptySection section={section}>
+          <FirstSteps />
+        </EmptySection>
+      )
+    );
   const cohorts = cohortsOf(roster.data.students);
   const students = inCohort(roster.data.students, cohortId);
   const known = new Set(students.map(({ id }) => id));
@@ -274,6 +282,7 @@ export function Overview() {
         </h1>
         <CohortSelect cohorts={cohorts} value={cohortId} onChange={setCohortId} />
       </header>
+      <FirstSteps />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <Health students={students} />
         <ResponseTime data={counted.data} />

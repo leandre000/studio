@@ -3,6 +3,7 @@ export * from './constants.ts';
 export * from './engagement.ts';
 export * from './evidence.ts';
 export * from './live.ts';
+export * from './logo.ts';
 export * from './notifications.ts';
 export * from './permissions.ts';
 export * from './publishing.ts';

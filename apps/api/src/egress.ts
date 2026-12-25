@@ -5,6 +5,7 @@ export const ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   // Has this password leaked? (TDB 5.2)
   'api.pwnedpasswords.com',
   // Sends the emails.
+  'api.brevo.com',
   'api.resend.com',
 ]);
 

@@ -36,6 +36,18 @@ export interface PersonChange {
   email?: string | undefined;
 }
 
+/** One link, for one person, that works once. */
+export interface HandedLink {
+  userId: string;
+  fullName: string;
+  /** An invitation works for 48 hours, and a link for a new password for 30 minutes. */
+  kind: 'invitation' | 'password';
+  link: string;
+}
+
+/** As many as one list can invite. */
+const MOST_LINKS = 200;
+
 const takenEmail = () =>
   new Problem('VALIDATION_FAILED', {
     errors: [{ field: 'body.email', message: 'This address already has an account' }],
@@ -271,6 +283,61 @@ export class PeopleService {
         target: { type: 'user', id: userId },
         address,
       });
+    });
+  }
+
+  /**
+   * Links that an administrator hands over themselves, for people whom an email does not reach.
+   * Each is new, so the one before it stops working, also the one in an email.
+   */
+  async linksFor(
+    admin: Identity,
+    who: { userId: string } | { cohortId: string },
+    address: string | undefined,
+  ): Promise<HandedLink[]> {
+    return this.#database.as(admin, async (trx) => {
+      if ('cohortId' in who) await cohortOrProblem(trx, who.cohortId);
+      const people = await trx
+        .selectFrom('users')
+        .select(['id', 'email', 'full_name', 'status'])
+        .where('deleted_at', 'is', null)
+        .where((is) =>
+          'userId' in who
+            ? is.and([is('id', '=', who.userId), is('status', 'in', ['invited', 'active'])])
+            : is.and([
+                is('status', '=', 'invited'),
+                sql<boolean>`(id IN (SELECT user_id FROM enrollments WHERE cohort_id = ${who.cohortId})
+                  OR id IN (SELECT staff_id FROM staff_cohorts WHERE cohort_id = ${who.cohortId}))`,
+              ]),
+        )
+        .orderBy('full_name')
+        .limit(MOST_LINKS)
+        .execute();
+      if ('userId' in who && people.length === 0) throw new Problem('NOT_FOUND');
+      const links: HandedLink[] = [];
+      for (const { id, email, full_name: fullName, status } of people) {
+        const { token, hash } = newToken();
+        const kind = status === 'invited' ? 'invitation' : 'password';
+        const { rows } =
+          kind === 'invitation'
+            ? await sql<{ made: boolean }>`
+                SELECT auth_renew_invitation(${id}, ${newId()}, ${hash}) AS made`.execute(trx)
+            : await sql<{ made: boolean }>`
+                SELECT auth_start_reset(${newId()}, ${email}, ${hash}) IS NOT NULL AS made
+              `.execute(trx);
+        // Somebody accepted their invitation a moment ago.
+        if (!rows[0]?.made) continue;
+        await writeAudit(trx, {
+          action: 'users.link_given',
+          actorId: admin.userId,
+          target: { type: 'user', id },
+          detail: { kind },
+          address,
+        });
+        const page = kind === 'invitation' ? 'invitation' : 'new-password';
+        links.push({ userId: id, fullName, kind, link: linkTo(this.#appOrigin, page, token) });
+      }
+      return links;
     });
   }
 

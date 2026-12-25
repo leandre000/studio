@@ -29,6 +29,8 @@ Against OWASP ASVS 5.0, level 2 (NFR-SEC-007), chapter by chapter. Written on **
 
 ZAP 2.17 tried 248 addresses as a student and as an administrator, on a local copy, for almost 3 minutes each. It reported one serious thing, Spring4Shell on the page for a forgotten password. That is wrong: the studio does not use Java, and ZAP mistook the limit on requests for a crash. Repeat it with `pnpm --filter @studio/e2e scan`.
 
+On 25 December 2026 it ran again, for 4 minutes each. It found one real mistake: a character with number zero in an address or a text gave an error instead of an answer. That character is dropped now. It also asked for anti-forgery tokens in the forms for signing in. The API refuses every change that comes from another site, so that is no gap.
+
 ## To close before the first real student
 
 1. The malware scanner (V5) and hosting that is always on (V13), as in [Moving to paid plans](../migration-to-paid.md).

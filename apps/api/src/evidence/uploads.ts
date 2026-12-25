@@ -1,4 +1,4 @@
-import { fileTypeOf, type FileType } from '@studio/shared';
+import { fileTypeOf, studentsMayAdd, type FileType, type Scanning } from '@studio/shared';
 import { Problem } from '../problem.ts';
 import type { MalwareScanner } from './scanner.ts';
 import type { FileStorage } from './storage.ts';
@@ -6,7 +6,9 @@ import type { FileStorage } from './storage.ts';
 interface Parts {
   storage: FileStorage | undefined;
   scanner: MalwareScanner | undefined;
+  /** What to do without a scanner. When neither is set, no file comes in. */
   testDataOnly: boolean;
+  safeFilesOnly: boolean;
   /** Tells the job that checks files to look. */
   checkFiles: () => void;
 }
@@ -19,14 +21,16 @@ export class Uploads {
     this.#parts = parts;
   }
 
-  /** Uploads need a place for the files, and a scanner unless there is only test data. */
+  /** Uploads need a place for the files, and a scanner or a rule for doing without one. */
   get areOpen(): boolean {
-    const { storage, scanner, testDataOnly } = this.#parts;
-    return storage !== undefined && (scanner !== undefined || testDataOnly);
+    const { storage, scanner, testDataOnly, safeFilesOnly } = this.#parts;
+    return storage !== undefined && (scanner !== undefined || testDataOnly || safeFilesOnly);
   }
 
-  get testDataOnly(): boolean {
-    return this.#parts.testDataOnly;
+  get scanning(): Scanning {
+    const { testDataOnly, scanner } = this.#parts;
+    if (testDataOnly) return 'test_data';
+    return scanner ? 'on' : 'safe_files';
   }
 
   get storage(): FileStorage | undefined {
@@ -50,6 +54,17 @@ export class Uploads {
     const type = fileTypeOf(name);
     if (!type) {
       throw new Problem('FILE_REJECTED', { detail: 'This type of file is not accepted' });
+    }
+    return type;
+  }
+
+  /** The same for students, who add fewer types while nothing scans them. */
+  studentTypeOf(name: string): FileType {
+    const type = this.typeOf(name);
+    if (!studentsMayAdd(type, this.scanning)) {
+      throw new Problem('FILE_REJECTED', {
+        detail: 'Only photos and CSV tables are accepted for now',
+      });
     }
     return type;
   }

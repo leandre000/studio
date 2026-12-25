@@ -191,3 +191,44 @@ jobs:
         run: pnpm --filter @studio/api exec vitest run test/scanner.test.ts
       - name: Code scan
         run: pipx run semgrep==1.190.0 scan --error --metrics off --config p/typescript --config p/nodejs --config p/security-audit --config p/github-actions
+
+  # The containers are how we leave a vendor, or run on a server of our own (docs/own-server.md).
+  containers:
+    name: Containers build, start and have no known holes
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.tested != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TRIVY: aquasec/trivy:0.77.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the whole studio with one command
+        run: |
+          scripts/studio.sh start
+          for page in 3000/sign-in 3000/policies 7070/; do
+            echo "$page: $(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:$page")"
+          done
+          [[ $(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/api/v1/auth/session) == 401 ]]
+          scripts/studio.sh backup "$RUNNER_TEMP/backup"
+      - name: What it said when it failed
+        if: failure()
+        run: scripts/studio.sh logs || true
+      - name: Known holes, and a list of what is inside
+        run: |
+          mkdir -p "$RUNNER_TEMP/parts"
+          for image in studio-api studio-web; do
+            docker run --rm --volume /var/run/docker.sock:/var/run/docker.sock \
+              --volume "$RUNNER_TEMP/trivy:/root/.cache" --volume "$RUNNER_TEMP/parts:/parts" "$TRIVY" \
+              image --quiet --format cyclonedx --output "/parts/$image.cdx.json" "$image"
+            docker run --rm --volume /var/run/docker.sock:/var/run/docker.sock \
+              --volume "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY" \
+              image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-of-the-containers
+          path: ${{ runner.temp }}/parts
+          retention-days: 90

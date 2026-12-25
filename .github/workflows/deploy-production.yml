@@ -1,0 +1,63 @@
+name: Deploy to production
+
+# The site with real people. Only when somebody presses "Run workflow", and only what already
+# runs well on the test site. See docs/infra.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+
+jobs:
+  tried:
+    name: Does the test site run this version well?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          health=$(curl -sS --max-time 60 https://rcil-studio-api.vercel.app/healthz)
+          if [[ $health != *"\"version\":\"$GITHUB_SHA\""* || $health != *'"db":"ok"'* ]]; then
+            echo "::error::Not yet. Wait until \"Deploy to the test site\" is green for this version, look at the test site, then try again."
+            exit 1
+          fi
+
+  production:
+    name: Production
+    needs: tried
+    uses: ./.github/workflows/deploy.yml
+    with:
+      place: production
+      release: ${{ github.sha }}
+      site: https://rcil-learning.vercel.app
+      api: https://rcil-learning-api.vercel.app
+      server_project: prj_UQmLiXqAVWmPfqcCONO9es6AYB6N
+      web_project: prj_x5iuKA5pqknvFQ82q7jBZgd72Fxh
+      storage_endpoint: https://br-floral-band-bg7lp83n.storage.c-9.eu-central-1.aws.neon.tech
+      # Another project at Neon, with other keys.
+      backup_endpoint: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
+      test_data_only: false
+    secrets:
+      DATABASE_URL_ADMIN: ${{ secrets.PROD_DATABASE_URL_ADMIN }}
+      BACKUP_PASSPHRASE: ${{ secrets.PROD_BACKUP_PASSPHRASE }}
+      STORAGE_ACCESS_KEY_ID: ${{ secrets.PROD_STORAGE_ACCESS_KEY_ID }}
+      STORAGE_SECRET_ACCESS_KEY: ${{ secrets.PROD_STORAGE_SECRET_ACCESS_KEY }}
+      BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+
+  alarm:
+    name: Say when it failed
+    needs: production
+    if: failure()
+    uses: ./.github/workflows/alarm.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      title: Production was not updated

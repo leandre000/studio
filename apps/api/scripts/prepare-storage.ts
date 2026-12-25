@@ -4,13 +4,8 @@ import { AwsV4Signer } from 'aws4fetch';
 import { createHash, randomUUID } from 'node:crypto';
 import { fetchAllowed } from '../src/egress.ts';
 import { FileStorage } from '../src/evidence/storage.ts';
+import { need } from './bucket.ts';
 
-// Pasting a secret into GitHub easily adds a line break.
-const need = (name: string) => {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is missing`);
-  return value;
-};
 const settings = {
   endpoint: need('STORAGE_ENDPOINT'),
   region: need('STORAGE_REGION'),

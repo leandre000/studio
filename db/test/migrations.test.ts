@@ -1,6 +1,6 @@
 import { COURSE_CODES, MILESTONES, ROLES } from '@studio/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { migrate, runSeed } from '../src/migrations.ts';
+import { keepForRealPeople, migrate, runSeed } from '../src/migrations.ts';
 import { createTestDatabase, type TestDatabase } from './database.ts';
 
 let db: TestDatabase;
@@ -92,3 +92,27 @@ it.each([
   );
   expect(allowed).toEqual([...values]);
 });
+
+it('a database for real people takes no made-up ones', async () => {
+  const real = await createTestDatabase();
+  try {
+    await migrate(real.migratorUrl, 'up');
+    await runSeed(real.migratorUrl, 'reference');
+    await keepForRealPeople(real.adminUrl);
+    // Every deployment does this again.
+    await keepForRealPeople(real.adminUrl);
+    await runSeed(real.migratorUrl, 'reference');
+    await expect(runSeed(real.migratorUrl, 'demo-people')).rejects.toThrow('Real people');
+  } finally {
+    await real.drop();
+  }
+  const made = await createTestDatabase();
+  try {
+    await migrate(made.migratorUrl, 'up');
+    for (const name of ['reference', 'demo', 'demo-people'] as const)
+      await runSeed(made.migratorUrl, name);
+    await expect(keepForRealPeople(made.adminUrl)).rejects.toThrow('made-up people');
+  } finally {
+    await made.drop();
+  }
+}, 30_000);

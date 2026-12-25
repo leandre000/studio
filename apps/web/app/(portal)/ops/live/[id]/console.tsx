@@ -78,7 +78,7 @@ function ModeSwitch({
   onChange: (mode: LiveMode) => void;
 }) {
   return (
-    <div role="group" aria-label="Mode" className="flex gap-1">
+    <div role="group" aria-label="Mode" className="console-head__mode">
       {MODES.map(({ mode: one, icon: Icon }) => (
         <Button
           key={one}
@@ -127,8 +127,8 @@ export function HostConsole({ id }: { id: string }) {
   const parts = { data, onChanged: reload };
   return (
     <div className="flex flex-col gap-5 px-5 py-6 md:px-7">
-      <header className="flex flex-wrap items-center gap-4">
-        <div className="flex-[1_1_280px]">
+      <header className="console-head">
+        <div className="console-head__title">
           <h1 className="text-2xl leading-8 font-extrabold">{session.title}</h1>
           <p className="s-muted flex items-center gap-2">
             {isLive && <Radio size={18} strokeWidth={1.75} aria-hidden className="text-(--link)" />}

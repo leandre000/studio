@@ -12,7 +12,7 @@ import { Plus, Trash2, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type { TrackFile, TrackVersion } from '../../../../../lib/learning.ts';
-import { aboutFile, stateOf } from '../../../../../lib/resources.ts';
+import { aboutFile, NOT_SCANNED, stateOf } from '../../../../../lib/resources.ts';
 import { useSending } from '../../../ops/resources/use-sending.ts';
 
 // Without something to show meanwhile, the page before would stay, and take what is typed.
@@ -230,8 +230,8 @@ function Files({
           </Button>
         )}
       </div>
-      {version.uploadsOpen && version.testDataOnly && (
-        <p className="s-hint">Test data only: files are not scanned here yet.</p>
+      {version.uploadsOpen && version.scanning !== 'on' && (
+        <p className="s-hint">{NOT_SCANNED[version.scanning]}</p>
       )}
       <ul className="divide-line divide-y">
         {lesson.files.map((id) => {

@@ -18,7 +18,9 @@ Accounts are by invitation. The studio is being tested with made-up people. [Wha
 
 ## Start it on your computer
 
-You need [Node 24](https://nodejs.org), [Docker](https://docs.docker.com/get-docker/) and [pnpm](https://pnpm.io/installation).
+To only run it, you need nothing but Docker: `scripts/studio.sh start` ([more](docs/own-server.md)).
+
+To work on it, you need [Node 24](https://nodejs.org), [Docker](https://docs.docker.com/get-docker/) and [pnpm](https://pnpm.io/installation).
 
 ```sh
 pnpm install

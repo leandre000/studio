@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["API_ORIGIN"],
+      "env": ["API_ORIGIN", "FOR_CONTAINER"],
       "outputs": [
         "dist/**",
         "public/pdf/**",

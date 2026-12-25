@@ -113,7 +113,7 @@ export function NewsLink() {
   );
 }
 
-/** Beside the greeting on a phone, where there is no menu at the side. */
+/** On a phone, where there is no menu at the side. */
 export function NewsBell() {
   const { href, unread } = useNews();
   if (href === undefined) return null;
@@ -121,7 +121,7 @@ export function NewsBell() {
     <LaterLink
       href={href}
       aria-label={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
-      className="s-btn s-btn--secondary s-btn--icon news-bell md:hidden"
+      className="s-btn s-btn--secondary s-btn--icon news-bell"
     >
       <Bell size={24} strokeWidth={1.75} aria-hidden />
       {unread > 0 && <span className="news-count">{shown(unread)}</span>}

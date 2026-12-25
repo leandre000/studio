@@ -45,6 +45,12 @@ export function serveHttps(certificate: Buffer, port: number, behind: number): H
         },
       },
       (answer) => {
+        // Whoever asked has gone.
+        const { destroyed } = incoming.httpVersionMajor === 2 ? outgoing.stream : outgoing;
+        if (destroyed) {
+          answer.destroy();
+          return;
+        }
         const answered = Object.entries(answer.headers).filter(isPlainHeader);
         outgoing.writeHead(answer.statusCode ?? 502, Object.fromEntries(answered));
         pipeline(answer, outgoing, () => undefined);

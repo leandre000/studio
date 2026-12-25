@@ -8,6 +8,7 @@ import {
   MAX_SKILLS,
   REJECTIONS,
   RESOURCE_KINDS,
+  SCANNING,
   VERSION_STATES,
   type TrackContent,
 } from '@studio/shared';
@@ -154,7 +155,7 @@ const version = z.strictObject({
   revision: z.int(),
   content,
   uploadsOpen: z.boolean(),
-  testDataOnly: z.boolean(),
+  scanning: z.enum(SCANNING),
   maxMegabytes: z.int(),
   /** Every file of the track, also those that no lesson uses. */
   files: z.array(file),

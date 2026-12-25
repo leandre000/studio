@@ -1,6 +1,6 @@
 # Moving to paid plans
 
-This has to be finished **before the first real student is invited** (C8). Pascal decides about the costs. Prices are in [costs.md](costs.md).
+This has to be finished **before the first real student is invited** (C8). Leandre decides about the costs. Prices are in [costs.md](costs.md).
 
 ## What moves, and why
 
@@ -15,7 +15,7 @@ This has to be finished **before the first real student is invited** (C8). Pasca
 
 _Provisional: the choice of Render for the API, and of its size._ Any host that runs containers and private services will do.
 
-**The test site stays as it is**, for trying changes. Production is new and starts empty, so no made-up people reach it, and there is no data to move.
+**Production exists already on free plans** ([infra.md](infra.md)), so this is a move of real data: use [move](runbooks/move.md) for the database and the files, instead of steps 1, 2 and 4 with empty ones. For one server that holds everything, see [own-server.md](own-server.md).
 
 ## Before
 

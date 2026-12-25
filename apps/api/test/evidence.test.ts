@@ -252,22 +252,43 @@ describe('[FR-EVD-005] checking', () => {
     expect(rows).toHaveLength(1);
   });
 
-  it('takes no files where there is no scanner, unless they are only test data', async () => {
-    const isOpen = async (env: Record<string, string>) => {
-      const other = await startTestApi({ env });
-      const answer = await request(other.server)
-        .get('/api/v1/artifacts')
-        .set('x-test-role', 'student')
-        .expect(200);
-      await other.close();
-      return answer.body as EvidenceList;
-    };
-    expect(await isOpen({})).toMatchObject({ uploadsOpen: false });
-    expect(await isOpen(storage.env)).toMatchObject({ uploadsOpen: false, testDataOnly: false });
-    expect(await isOpen({ ...storage.env, TEST_DATA_ONLY: 'true' })).toMatchObject({
-      uploadsOpen: true,
-      testDataOnly: true,
-    });
+  // One server each, since a slow computer needs more than a second to start one.
+  it.each([
+    ['nothing without a storage', () => ({}), { uploadsOpen: false }],
+    ['nothing without a scanner', () => storage.env, { uploadsOpen: false }],
+    [
+      'everything where it is only test data',
+      () => ({ ...storage.env, TEST_DATA_ONLY: 'true' }),
+      { uploadsOpen: true, scanning: 'test_data' },
+    ],
+    [
+      'safe files, if that is what the studio is set to',
+      () => ({ ...storage.env, SAFE_FILES_ONLY: 'true' }),
+      { uploadsOpen: true, scanning: 'safe_files' },
+    ],
+  ])('takes %s', async (_, env, expected) => {
+    const other = await startTestApi({ env: env() });
+    const answer = await request(other.server)
+      .get('/api/v1/artifacts')
+      .set('x-test-role', 'student')
+      .expect(200);
+    await other.close();
+    expect(answer.body as EvidenceList).toMatchObject(expected);
+  });
+
+  it('takes only photos and tables from students while files are not scanned', async () => {
+    const other = await startTestApi({ env: { ...storage.env, SAFE_FILES_ONLY: 'true' } });
+    const start = (name: string) =>
+      request(other.server)
+        .post('/api/v1/artifacts/upload-slot')
+        .set({ 'x-test-role': 'student', 'x-csrf-token': TEST_CSRF, origin: APP_ORIGIN })
+        .send({ ...about(), file: { name, size: 10 } });
+    const refused = await start('notes.pdf');
+    expect(refused.body).toMatchObject({ code: 'FILE_REJECTED' });
+    // This one gets past the types. The course is not in this database.
+    const table = await start('counts.csv');
+    expect((table.body as { code?: string }).code).not.toBe('FILE_REJECTED');
+    await other.close();
   });
 });
 

@@ -223,6 +223,15 @@ describe('[FR-ADM-003] [FR-ADM-004] inviting people into a cohort', () => {
         WHERE u.email LIKE '%@list.test'`,
     );
     expect(emails?.n).toBe(2);
+
+    // The same people, on paper.
+    const handed = await send('post', '/users/links', { cohortId }).expect(201);
+    expect(handed.body).toMatchObject({
+      links: [
+        { fullName: 'Jean ""Jado"" H.', kind: 'invitation' },
+        { fullName: 'Uwase; Aline', kind: 'invitation' },
+      ],
+    });
   });
 
   it('invites nobody if a line is wrong, and names every wrong line', async () => {

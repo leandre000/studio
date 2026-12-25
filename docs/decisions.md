@@ -95,7 +95,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **The studio has a smaller file of the Inter font.** Every page needs it before its words have their final look, and the whole one is 73 KB. `packages/ui/src/styles/inter-latin-studio.woff2` (35 KB) has the letters of English, French and Kinyarwanda and the weights 400 to 800, which are all the studio uses. A text with other letters loads the whole font as well. It was cut from `inter-latin-opsz-normal.woff2` of `@fontsource-variable/inter` with `fonttools varLib.instancer <file> wght=400:800 -o small.ttf`, then `pyftsubset small.ttf --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+20AC,U+2212 --flavor=woff2 --layout-features=kern,ccmp,tnum --name-IDs=0,1,2,13,14`. Its licence is the SIL OFL 1.1 too, and stands beside it. The speed check found this on GitHub's computers: one with Inter installed never loads the file.
 
-**The test site's API runs on Vercel, not Render.** Pascal chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
+**The test site's API runs on Vercel, not Render.** Leandre chose this on 22 December 2026. The documents name Render, whose free servers sleep. Live sessions were planned with connections that stay open; they work without them (see below). `docs/infra.md` describes the set-up.
 
 **Limits per address are counted in each copy of the API.** Vercel may run several at once, so the real limit can be higher than the number in the code. Account locks are counted in the database and always hold.
 
@@ -344,3 +344,17 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 **Whoever wants to see Pulse shares as well.** There is one switch for both. The course lead opens it for the cohort first, on the page Students. How many cheered is shown only to the one they cheered on, so that nobody compares (no leaderboards, FR-ENG-005).
 
 **"Revision Champion" counts requests for a change whose newer version was verified.** Five of them earn it.
+
+## The pilot, on free plans (25 December 2026)
+
+Leandre decided these for the first month, on 23 and 24 December 2026. They end with the pilot, or when a paid plan starts.
+
+**The API stays on Vercel for now, not Render.** Leandre asked for Render, or the best other free option if Render is too weak. Measured with exactly Render's free size, a class of 30 works, but 30 people who sign in at the same moment wait up to 18 seconds, and the server needs 21 seconds to start after each sleep ([performance.md](performance.md)). `docker/render-api.yaml` is ready for the day it is paid.
+
+**Without a malware scanner, students add only photos and CSV tables.** FR-EVD-005 asks for a scan before real people's files come in, and no free plan has room for the scanner. Every photo is drawn anew from its pixels, which leaves nothing hidden in it, and a table is only text. Staff may add PDFs and slides, because they sign in with two steps, and the page tells them that nothing scans these files. `SAFE_FILES_ONLY` switches this on, and `CLAMAV_HOST` ends it. _Proposed by Claude, and not yet confirmed by Leandre._
+
+**Short policies in plain words, without a lawyer.** The studio is for RCIL's registered students. The texts are at `/policies` ([policies.md](policies.md)). This differs from NFR-CMP-006 and C7, which ask for legal counsel first. Being internal does not by itself take the studio out of Rwanda's Law No. 058/2021, so OI-01 stays open.
+
+**What has expired is deleted every day.** `delete_expired` keeps to the table in SRS 6.2. Two periods are missing there and are our proposal: internet addresses and notifications for twelve months. The erasure of students' work three years after their programme is done by an administrator, because it cannot be undone. The first one is due three years after the first cohort ends.
+
+**Invitations can be handed over.** An administrator can make a link, a code or a printed sheet for somebody whom an email does not reach. The same for a new password. The link works once, is shown once, stops the one before it, and the audit log says who made it, never what it was.

@@ -31,6 +31,21 @@ const newUsers = z.strictObject({
 });
 const invited = z.strictObject({ invited: z.int() });
 const created = z.object({ id: z.uuid() });
+const linksFor = z.union([
+  z.strictObject({ userId: z.uuid() }),
+  /** Everybody in it who has not accepted their invitation yet. */
+  z.strictObject({ cohortId: z.uuid() }),
+]);
+const links = z.object({
+  links: z.array(
+    z.object({
+      userId: z.uuid(),
+      fullName: z.string(),
+      kind: z.enum(['invitation', 'password']),
+      link: z.url(),
+    }),
+  ),
+});
 const changes = z.strictObject({
   email: email.optional(),
   fullName: fullName.optional(),
@@ -130,6 +145,21 @@ export class UsersController {
   async inviteAgain(@Req() request: Request): Promise<void> {
     const { id } = inputOf(request, 'params', userId);
     await this.#people.renewInvitation(callerOf(request).identity, id, request.ip);
+  }
+
+  @Endpoint({
+    method: 'POST',
+    path: '/api/v1/users/links',
+    summary: 'New links to hand over: invitations, or a new password. Earlier links stop working',
+    access: 'users.manage',
+    body: linksFor,
+    response: links,
+    status: 201,
+    errors: ['NOT_FOUND'],
+  })
+  async makeLinks(@Req() request: Request): Promise<z.infer<typeof links>> {
+    const who = inputOf(request, 'body', linksFor);
+    return { links: await this.#people.linksFor(callerOf(request).identity, who, request.ip) };
   }
 
   @Endpoint({

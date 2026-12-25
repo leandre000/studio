@@ -25,6 +25,8 @@ import {
 export interface Section {
   href: string;
   label: string;
+  /** Where there is room for one word. */
+  short?: string;
   caption?: string;
   icon: LucideIcon;
   /** Who sees it. The API checks again. */
@@ -41,7 +43,7 @@ export interface Portal {
 
 const STUDENT: Portal = {
   home: '/studio',
-  name: 'RCIL',
+  name: 'Student',
   groups: [
     {
       sections: [
@@ -97,7 +99,7 @@ const STUDENT: Portal = {
 
 const STAFF: Portal = {
   home: '/ops',
-  name: 'Review and Operations',
+  name: 'Staff',
   groups: [
     {
       sections: [
@@ -132,6 +134,7 @@ const STAFF: Portal = {
         {
           href: '/ops/live',
           label: 'Live sessions',
+          short: 'Live',
           icon: Presentation,
           needs: 'live.host',
           empty: ['No live sessions yet', 'You will plan and start class sessions here.'],
@@ -235,11 +238,23 @@ const FUNDER: Portal = {
   ],
 };
 
-/** What a student's phone has at the bottom. The rest is one step away, under "You". */
-const PHONE_BAR = ['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'];
-const STUDENT_SECTIONS = STUDENT.groups.flatMap(({ sections }) => sections);
-export const IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => PHONE_BAR.includes(href));
-export const NOT_IN_PHONE_BAR = STUDENT_SECTIONS.filter(({ href }) => !PHONE_BAR.includes(href));
+/** What a phone has at the bottom. Students find the rest under "You", and staff under "More". */
+const PHONE_BAR = [
+  ...['/studio', '/studio/journey', '/studio/workbook', '/studio/evidence'],
+  ...['/ops', '/ops/queue', '/ops/cohorts', '/ops/live'],
+  '/impact',
+];
+export const phoneBarOf = (portal: Portal, roles: readonly Role[]) =>
+  visibleGroups(portal, roles)
+    .flatMap(({ sections }) => sections)
+    .filter(({ href }) => PHONE_BAR.includes(href));
+export const NOT_IN_PHONE_BAR = STUDENT.groups
+  .flatMap(({ sections }) => sections)
+  .filter(({ href }) => !PHONE_BAR.includes(href));
+
+/** Every page of the staff, for a phone. */
+export const morePageOf = ({ home }: Portal): string | undefined =>
+  home === STAFF.home ? `${home}/more` : undefined;
 
 /** The portal someone lands in. With several roles, the staff one, which shows the most. */
 export function portalFor(roles: readonly Role[]): Portal {
@@ -288,4 +303,4 @@ export const isFullScreen = (href: string): boolean =>
 
 export const isPortalPage = (href: string): boolean =>
   findSection(href) !== undefined ||
-  PORTALS.some((portal) => [settingsOf(portal), newsOf(portal)].includes(href));
+  PORTALS.some((portal) => [settingsOf(portal), newsOf(portal), morePageOf(portal)].includes(href));

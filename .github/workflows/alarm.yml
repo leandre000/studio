@@ -1,0 +1,31 @@
+name: Alarm
+
+# Opens an issue, or adds to the one that is open already. GitHub sends the owner an email about it.
+on:
+  workflow_call:
+    inputs:
+      title: { type: string, required: true }
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  tell:
+    name: Open an issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="What happened is in [this run]($RUN). The guides in \`docs/runbooks\` say what to do. Close this issue when it works again."
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq --raw-output --arg title "$TITLE" 'map(select(.title == $title)) | .[0].number // empty')
+          if [[ -n $open ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" --field "body=$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" --field "title=$TITLE" --field "body=$body" --silent
+          fi

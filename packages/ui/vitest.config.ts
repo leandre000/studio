@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 // Every story runs as a test in a real browser, once in each theme.
 export default defineConfig({
   test: {
-    projects: (['dark', 'light'] as const).map((theme) => ({
+    projects: (['blue', 'dark', 'light'] as const).map((theme) => ({
       plugins: [storybookTest({ configDir: '.storybook', initialGlobals: { theme } })],
       test: {
         name: theme,

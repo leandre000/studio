@@ -12,6 +12,7 @@ import { settingsIn } from '../settings/settings.ts';
 const MINUTE = 60_000;
 /** Often enough for a warning that comes hours ahead. */
 const LOOK_EVERY_MS = 15 * MINUTE;
+const CLEAN_EVERY_MS = 24 * 60 * MINUTE;
 
 interface Parts {
   database: Database;
@@ -32,12 +33,13 @@ interface Due {
 
 /**
  * Warns staff before a student has waited too long (FR-NTF-001), and sends the daily summary
- * (FR-NTF-003). The database remembers what was sent, so it can look at any time, and in
+ * (FR-NTF-003). Once a day it also deletes what has expired. The database remembers what was sent, so it can look at any time, and in
  * several places at once.
  */
 export class ReviewClock extends JobLoop {
   readonly #parts: Parts;
   #lookedAt = -Infinity;
+  #cleanedAt = -Infinity;
 
   constructor(parts: Parts) {
     super('watching reviews', parts.logger);
@@ -63,7 +65,21 @@ export class ReviewClock extends JobLoop {
       return (await this.#warn(trx, due)) + (await this.#sumUp(trx, new Date(moment), due, late));
     });
     if (emails > 0) sendEmail();
+    if (now() - this.#cleanedAt >= CLEAN_EVERY_MS) {
+      await this.#clean(new Date(now()));
+      this.#cleanedAt = now();
+    }
     return false;
+  }
+
+  /** Deletes what has been kept long enough (NFR-CMP-002). */
+  async #clean(moment: Date): Promise<void> {
+    const { database, logger } = this.#parts;
+    const { rows } = await database.as('system', (trx) =>
+      sql<{ deleted: number }>`SELECT delete_expired(${moment}) AS deleted`.execute(trx),
+    );
+    const deleted = rows[0]?.deleted ?? 0;
+    if (deleted > 0) logger.info({ deleted }, 'deleted what had expired');
   }
 
   /** The next request looks again, such as the hourly one in vercel.json. A timer would keep the database awake for nothing. */

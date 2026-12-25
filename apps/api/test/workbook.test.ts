@@ -120,6 +120,11 @@ describe('[FR-WBK-002] saving', () => {
     expect((await read()).wordCount).toBe(3);
   });
 
+  it('[NFR-REL-004] keeps text with a character that the database cannot hold', async () => {
+    await save(0, 'Ten\0 quadrats').expect(200);
+    expect((await read()).sections[0]?.contentMd).toBe('Ten quadrats');
+  });
+
   it('[NFR-REL-004] refuses a save based on old text, and changes nothing', async () => {
     await save(0, 'From the laptop').expect(200);
     const refused = await save(0, 'From the phone').expect(409);

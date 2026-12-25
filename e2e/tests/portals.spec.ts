@@ -14,7 +14,7 @@ import {
 } from './people.ts';
 
 test('[J14] signed out, every portal page leads to signing in', async ({ page }) => {
-  for (const path of ['/', '/studio', '/studio/settings', '/ops', '/admin/users', '/impact']) {
+  for (const path of ['/studio', '/studio/settings', '/ops', '/admin/users', '/impact']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   }
@@ -44,7 +44,7 @@ test('[J14] staff see what their role allows', async ({ page }) => {
   await acceptPrivacy(page);
   await expectStaffHome(page);
   await checkPage(page);
-  await expect(page.getByRole('link', { name: 'Queue' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Queue', exact: true })).toBeVisible();
   for (const name of HIDDEN_FROM_REVIEWERS) {
     await expect(page.getByRole('link', { name })).toHaveCount(0);
   }
@@ -75,10 +75,14 @@ test('settings keep a new name and theme', async ({ page }) => {
   expect((await chosen).status()).toBe(204);
 
   const root = page.locator('html');
-  for (const theme of ['Dark', 'Light']) {
+  for (const [name, theme] of [
+    ['Blue', 'blue'],
+    ['Dark', 'dark'],
+    ['White', 'light'],
+  ] as const) {
     const saved = page.waitForResponse('**/api/v1/me');
-    await page.getByRole('button', { name: theme }).click();
-    await expect(root).toHaveAttribute('data-theme', theme.toLowerCase());
+    await page.getByRole('button', { name }).click();
+    await expect(root).toHaveAttribute('data-theme', theme);
     expect((await saved).status()).toBe(204);
   }
   const saved = page.waitForResponse('**/api/v1/me');
