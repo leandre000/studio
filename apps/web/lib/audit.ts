@@ -44,6 +44,7 @@ const ACTION_NAMES = new Map([
   ['auth.mfa_off', 'Two-step sign-in turned off'],
   ['auth.mfa_passed', 'Two-step code accepted'],
   ['auth.mfa_failed', 'Wrong two-step code'],
+  ['auth.password_failed', 'Wrong password while signed in'],
   ['auth.recovery_code_used', 'Recovery code used'],
   ['auth.reset_requested', 'New password asked for'],
   ['auth.password_reset', 'New password chosen'],

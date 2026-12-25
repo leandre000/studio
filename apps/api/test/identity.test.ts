@@ -640,6 +640,25 @@ describe('[FR-AUTH-004] resetting a password', () => {
     ]);
   });
 
+  it('sends five links an hour, however many copies of the API run, and keeps the last', async () => {
+    const { id, email } = await addPerson('student');
+    // Each API counts for itself, so this asks the database.
+    const askDatabase = () =>
+      run<{ sent: boolean }>(
+        `SELECT auth_start_reset(gen_random_uuid(), $1, sha256(gen_random_uuid()::text::bytea)) IS NOT NULL AS sent`,
+        [email],
+      );
+    const answers = [];
+    for (let time = 0; time < 7; time++) answers.push((await askDatabase())[0]?.sent);
+    expect(answers).toEqual([true, true, true, true, true, false, false]);
+    const alive = `SELECT id FROM password_resets WHERE user_id = $1 AND used_at IS NULL`;
+    expect(await run(alive, [id])).toHaveLength(1);
+    expect((await ask(email)).status).toBe(204);
+    expect(await emailsTo(id)).toEqual([]);
+    await run(`UPDATE password_resets SET created_at = now() - interval '61 minutes'`);
+    expect((await askDatabase())[0]?.sent).toBe(true);
+  });
+
   it('says the same, and sends nothing, for an address with no account', async () => {
     const before = await run('SELECT id FROM email_outbox');
     const startedAt = performance.now();
@@ -811,6 +830,20 @@ describe('[FR-AUTH-003] changing an email address', () => {
       password: NEW_PASSWORD,
     });
     expect(late.status).toBe(404);
+  });
+
+  it('[FR-AUTH-008] locks the account after five wrong passwords here too', async () => {
+    const { id, email } = await addPerson('student');
+    const browser = await signedIn(email);
+    for (let time = 0; time < 5; time++) {
+      expect((await change(browser, `new-${email}`, 'not my password')).status).toBe(400);
+    }
+    expect((await emailsTo(id)).map((sent) => sent.template)).toEqual(['account_locked']);
+    expect((await actionsAbout(id)).slice(-2)).toEqual(['auth.password_failed', 'auth.locked']);
+    const right = await browser.send('post', '/mfa/off', { password: PASSWORD });
+    expect(right.status).toBe(429);
+    expect((right.body as { detail: string }).detail).toContain('Too many wrong passwords');
+    expect((await new Browser().signIn(email)).status).toBe(401);
   });
 
   it('needs the password, and says nothing about an address in use', async () => {
