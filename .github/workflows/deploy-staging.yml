@@ -41,10 +41,28 @@ jobs:
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
 
+  robots:
+    name: Automatic people
+    needs: staging
+    uses: ./.github/workflows/robots.yml
+    secrets:
+      DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
+
+  robots-alarm:
+    name: Say when they were stopped
+    needs: robots
+    if: failure() && needs.robots.result == 'failure'
+    uses: ./.github/workflows/alarm.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      title: The automatic people could not finish on the test site
+
   alarm:
     name: Say when it failed
     needs: staging
-    if: failure()
+    if: failure() && needs.staging.result == 'failure'
     uses: ./.github/workflows/alarm.yml
     permissions:
       contents: read

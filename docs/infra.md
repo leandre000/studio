@@ -20,7 +20,8 @@ Browsers only talk to the website, which passes `/api/v1` on to the API. Both ru
 
 1. A pull request runs all tests. A person reviews and merges it.
 2. The merge starts **Deploy to the test site**.
-3. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It refuses a version that the test site does not run well.
+3. Five automatic people go through the whole test site in a browser, from the invitation to a published paper ([what they do](runbooks/automatic-people.md)).
+4. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It refuses a version that the test site does not run well.
 
 Both do the same steps (`deploy.yml`): back up, restore that copy, run the new migrations on the copy, forwards, backwards and forwards, then change the real database, deploy the API and the website, and check that they answer. If a step fails, the ones after it do not happen, and an issue in GitHub tells you.
 
