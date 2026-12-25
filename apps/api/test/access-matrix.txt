@@ -67,8 +67,8 @@ GET /api/v1/resources: student, reviewer, course_lead, admin, funder
 GET /api/v1/review/items/{id}: reviewer, course_lead, admin
 GET /api/v1/review/queue: reviewer, course_lead, admin
 GET /api/v1/review/staff: course_lead, admin
-GET /api/v1/settings: admin
 GET /api/v1/settings/storage: admin
+GET /api/v1/settings: admin
 GET /api/v1/sources: student
 GET /api/v1/students/{id}: reviewer, course_lead, admin
 GET /api/v1/students: reviewer, course_lead, admin
@@ -108,7 +108,7 @@ POST /api/v1/auth/mfa/verify: student, reviewer, course_lead, admin, funder
 POST /api/v1/auth/password/forgot: everybody
 POST /api/v1/auth/password/reset: everybody
 POST /api/v1/auth/privacy/accept: student, reviewer, course_lead, admin, funder
-POST /api/v1/cohorts/:id/students: admin
+POST /api/v1/cohorts/{id}/students: admin
 POST /api/v1/cohorts: admin
 POST /api/v1/comments: student, reviewer, course_lead, admin, funder
 POST /api/v1/course-versions/{id}/publish: course_lead, admin
