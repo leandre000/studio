@@ -45,6 +45,8 @@ export const studioSettings = z.strictObject({
   files: z.strictObject({
     evidenceMb: whole(1, 25),
     resourceMb: whole(1, MAX_RESOURCE_MB),
+    studentMb: whole(1, 10_000),
+    studioMb: whole(100, 1_000_000),
   }),
   emails: z.partialRecord(z.enum(EDITABLE_EMAILS), emailWording).superRefine((emails, context) => {
     for (const [name, wording] of Object.entries(emails)) {
@@ -69,6 +71,8 @@ const KEYS = {
   'health.rules': studioSettings.shape.health,
   'evidence.max_mb': studioSettings.shape.files.shape.evidenceMb,
   'resources.max_mb_staff': studioSettings.shape.files.shape.resourceMb,
+  'files.max_mb_student': studioSettings.shape.files.shape.studentMb,
+  'files.max_mb_studio': studioSettings.shape.files.shape.studioMb,
   'email.wording': studioSettings.shape.emails,
 };
 type Key = keyof typeof KEYS;
@@ -81,6 +85,8 @@ export const rowsOf = ({ review, health, files, emails }: StudioSettings) =>
     'health.rules': health,
     'evidence.max_mb': files.evidenceMb,
     'resources.max_mb_staff': files.resourceMb,
+    'files.max_mb_student': files.studentMb,
+    'files.max_mb_studio': files.studioMb,
     'email.wording': emails,
   }) satisfies Record<Key, unknown>;
 
@@ -107,6 +113,8 @@ export async function settingsIn(trx: Transaction<DB>): Promise<StudioSettings> 
     files: {
       evidenceMb: read('evidence.max_mb', files.evidenceMb),
       resourceMb: read('resources.max_mb_staff', files.resourceMb),
+      studentMb: read('files.max_mb_student', files.studentMb),
+      studioMb: read('files.max_mb_studio', files.studioMb),
     },
     emails: read('email.wording', emails),
   };

@@ -9,6 +9,15 @@ export type CohortStaffRole = (typeof COHORT_STAFF_ROLES)[number];
 export const isCohortStaffRole = (role: Role): role is CohortStaffRole =>
   COHORT_STAFF_ROLES.some((known) => known === role);
 
+/** Being in a cohort means following a course there, so without one the choice would be lost. */
+export function expectCourse(person: { roles: Role[]; courses: CourseCode[] }): void {
+  if (person.roles.includes('student') && person.courses.length === 0) {
+    throw new Problem('VALIDATION_FAILED', {
+      errors: [{ field: 'body.courses', message: 'Choose a course, or leave the cohort empty' }],
+    });
+  }
+}
+
 /**
  * Puts a student on these courses in this cohort. On a course they already follow they keep
  * their edition and their work, and only the cohort changes (FR-ADM-002).

@@ -150,30 +150,40 @@ export class CohortsService {
     });
   }
 
-  async placeStudent(
+  /** Puts students on courses in a cohort. Nobody moves when one of them cannot. */
+  async placeStudents(
     admin: Identity,
-    { cohortId, userId, courses }: { cohortId: string; userId: string; courses: CourseCode[] },
+    {
+      cohortId,
+      students,
+      courses,
+    }: { cohortId: string; students: string[]; courses: CourseCode[] },
     address: string | undefined,
   ): Promise<void> {
+    const ids = [...new Set(students)];
     await this.#database.as(admin, async (trx) => {
       await cohortOrProblem(trx, cohortId);
-      const student = await trx
+      const found = await trx
         .selectFrom('users as u')
         .innerJoin('user_roles as r', 'r.user_id', 'u.id')
-        .where('u.id', '=', userId)
+        .where('u.id', 'in', ids)
         .where('u.deleted_at', 'is', null)
         .where('r.role', '=', 'student')
         .select('u.id')
-        .executeTakeFirst();
-      if (!student) throw new Problem('NOT_FOUND', { detail: 'We could not find that student' });
-      await joinCourses(trx, userId, cohortId, courses);
-      await writeAudit(trx, {
-        action: 'cohorts.student_placed',
-        actorId: admin.userId,
-        target: { type: 'user', id: userId },
-        detail: { cohortId, courses },
-        address,
-      });
+        .execute();
+      if (found.length !== ids.length) {
+        throw new Problem('NOT_FOUND', { detail: 'We could not find that student' });
+      }
+      for (const { id } of found) {
+        await joinCourses(trx, id, cohortId, courses);
+        await writeAudit(trx, {
+          action: 'cohorts.student_placed',
+          actorId: admin.userId,
+          target: { type: 'user', id },
+          detail: { cohortId, courses },
+          address,
+        });
+      }
     });
   }
 }

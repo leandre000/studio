@@ -114,17 +114,19 @@ it('a database for real people takes no made-up ones', async () => {
       await runSeed(made.migratorUrl, name);
     await expect(keepForRealPeople(made.adminUrl)).rejects.toThrow('made-up people');
     // The test site takes them away on every deployment, with their cohort.
-    for (let time = 0; time < 2; time++) await runSeed(made.migratorUrl, 'no-demo-people');
+    for (let time = 0; time < 2; time++) await runSeed(made.migratorUrl, 'no-demo');
     const client = new Client({ connectionString: made.adminUrl });
     await client.connect();
     const { rows } = await client.query(
       `SELECT (SELECT count(*)::int FROM users WHERE deleted_at IS NULL) AS people,
               (SELECT count(*)::int FROM cohorts) AS cohorts,
               (SELECT count(*)::int FROM artifacts) AS evidence,
-              (SELECT count(*)::int FROM course_versions) AS courses`,
+              (SELECT count(*)::int FROM course_versions) AS courses,
+              (SELECT count(*)::int FROM learning_tracks) AS tracks,
+              (SELECT count(*)::int FROM courses) AS names`,
     );
     await client.end();
-    expect(rows).toEqual([{ people: 0, cohorts: 0, evidence: 0, courses: 3 }]);
+    expect(rows).toEqual([{ people: 0, cohorts: 0, evidence: 0, courses: 0, tracks: 0, names: 6 }]);
   } finally {
     await made.drop();
   }

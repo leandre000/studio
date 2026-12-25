@@ -132,6 +132,41 @@ describe('[FR-AUTH-011] the staff of a cohort', () => {
   });
 });
 
+describe('[FR-ADM-003] placing a whole class', () => {
+  it('puts everybody on the course, or nobody', async () => {
+    const id = await newCohort('Class');
+    const other = '019b0000-0000-7000-8000-00000000c1a5';
+    await run(
+      `INSERT INTO users (id, email, full_name, status) VALUES ($1, 'class@example.test', 'Class', 'invited')`,
+      [other],
+    );
+    await run(`INSERT INTO user_roles VALUES ($1, 'student')`, [other]);
+    await run('DELETE FROM enrollments WHERE user_id = $1', [student]);
+    const place = (students: string[], courses = ['RES 101']) =>
+      send('post', `/cohorts/${id}/students`, { students, courses });
+
+    await place([student, reviewer]).expect(404);
+    expect(await placesOf(student)).toEqual([]);
+    expect((await place([student], []).expect(400)).body).toMatchObject({
+      errors: [{ field: 'body.courses', message: 'Choose at least one course' }],
+    });
+    await place([student, other]).expect(204);
+    for (const person of [student, other]) {
+      expect(await placesOf(person)).toEqual([{ code: 'RES 101', cohort_id: id }]);
+    }
+  });
+
+  it('says so when a student is invited to a cohort without a course', async () => {
+    const answer = await send('post', '/users', {
+      fullName: 'No Course',
+      email: 'no-course@example.test',
+      roles: ['student'],
+      cohortId: await newCohort('Without'),
+    }).expect(400);
+    expect(answer.body).toMatchObject({ errors: [{ field: 'body.courses' }] });
+  });
+});
+
 describe('[FR-ADM-002] [FR-ADM-003] placing a student', () => {
   it('keeps the course they already follow, with its edition, and moves the cohort', async () => {
     const [first, second] = [await newCohort('First'), await newCohort('Second')];

@@ -51,8 +51,12 @@ export const KIND_NAMES: Record<ResourceKind, string> = {
   other: 'Other',
 };
 
-const sizeOf = (bytes: number) =>
-  bytes < 100_000 ? `${Math.ceil(bytes / 1024)} KB` : `${megabytes(bytes)} MB`;
+const GIGABYTE = 1024 ** 3;
+/** Such as "12 KB", "3.4 MB" or "1.2 GB". */
+export function sizeText(bytes: number): string {
+  if (bytes < 100_000) return `${Math.ceil(bytes / 1024)} KB`;
+  return bytes < GIGABYTE ? `${megabytes(bytes)} MB` : `${(bytes / GIGABYTE).toFixed(1)} GB`;
+}
 
 /** Such as "Handout, PDF, 1.2 MB". */
 export const aboutFile = ({
@@ -61,7 +65,7 @@ export const aboutFile = ({
   size,
 }: Pick<Resource, 'kind' | 'fileType' | 'size'>): string => {
   const parts = [kind === 'other' ? '' : KIND_NAMES[kind], KINDS[fileType]];
-  return [...new Set(parts.filter(Boolean)), sizeOf(size)].join(', ');
+  return [...new Set(parts.filter(Boolean)), sizeText(size)].join(', ');
 };
 
 /** What a member of staff needs to know about a file that others cannot see yet. */

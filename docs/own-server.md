@@ -28,7 +28,7 @@ You need a Linux server that is always on, with 4 GB of memory (7 GB with the sc
    TRUSTED_PROXIES=2
    BREVO_API_KEY=...
    EMAIL_FROM=RCIL Learning Studio <somebody@example.org>
-   # With the scanner, students may add every kind of file:
+   # With the scanner, students may add ZIP files too:
    # CLAMAV_HOST=scanner:3310
    # SAFE_FILES_ONLY=false
    ```

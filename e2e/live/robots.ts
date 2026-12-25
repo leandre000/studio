@@ -87,6 +87,18 @@ export async function removeRobots(): Promise<void> {
       await client.query('SELECT erase_person($1)', [robot]);
     }
     await client.query('DELETE FROM cohorts WHERE name LIKE $1', [NAMES]);
+    const { rows: written } = await client.query<{ id: string }>(
+      'SELECT DISTINCT course_version_id AS id FROM modules WHERE title LIKE $1',
+      [NAMES],
+    );
+    const courses = written.map(({ id }) => id);
+    await client.query(
+      `DELETE FROM outcomes WHERE module_id IN
+         (SELECT id FROM modules WHERE course_version_id = ANY ($1))`,
+      [courses],
+    );
+    await client.query('DELETE FROM modules WHERE course_version_id = ANY ($1)', [courses]);
+    await client.query('DELETE FROM course_versions WHERE id = ANY ($1)', [courses]);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

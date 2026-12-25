@@ -2,17 +2,17 @@
 
 Everything is on free plans ([limits](vendor-limits.md)). There are three separate places, and no key opens two of them.
 
-|                 | Testing                             | The test site                                   | Production                                                 |
-| --------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| For             | Every change, by the tests          | Trying new versions                             | Real students and staff                                    |
-| Data            | Made up, thrown away after each run | Made-up courses. A yellow line says "Test site" | Real. Starts empty, and refuses made-up people             |
-| Website         | GitHub's computer                   | https://rcil-studio.vercel.app                  | https://rcil-learning.vercel.app                           |
-| Second address  |                                     | https://rcil-studio.onrender.com                | https://rcil-learning.onrender.com                         |
-| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app              | https://rcil-learning-api.vercel.app                       |
-| Database, files | A container                         | Neon, project `fragrant-boat-96182417`          | Neon, project `crimson-voice-27675178`                     |
-| A new version   | Every pull request                  | By itself, after each merge that passes CI      | **When somebody presses the button**                       |
-| Backups         |                                     | GitHub, encrypted, 30 days                      | The test site's private bucket at Neon, encrypted, 30 days |
-| Emails          | A stand-in                          | Brevo, or Resend without it                     | Brevo, or Resend without it                                |
+|                 | Testing                             | The test site                              | Production                                                 |
+| --------------- | ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| For             | Every change, by the tests          | Trying new versions                        | Real students and staff                                    |
+| Data            | Made up, thrown away after each run | Nothing made up. Whoever you invite        | Real. Starts empty, and refuses made-up people             |
+| Website         | GitHub's computer                   | https://rcil-studio.vercel.app             | https://rcil-learning.vercel.app                           |
+| Second address  |                                     | https://rcil-studio.onrender.com           | https://rcil-learning.onrender.com                         |
+| API             | GitHub's computer                   | https://rcil-studio-api.vercel.app         | https://rcil-learning-api.vercel.app                       |
+| Database, files | A container                         | Neon, project `fragrant-boat-96182417`     | Neon, project `crimson-voice-27675178`                     |
+| A new version   | Every pull request                  | By itself, after each merge that passes CI | **When somebody presses the button**                       |
+| Backups         |                                     | GitHub, encrypted, 30 days                 | The test site's private bucket at Neon, encrypted, 30 days |
+| Emails          | A stand-in                          | Brevo, or Resend without it                | Brevo, or Resend without it                                |
 
 Browsers only talk to the website, which passes `/api/v1` on to the API. Both run in Frankfurt. The whole studio also runs [on a server of your own](own-server.md).
 
@@ -22,6 +22,8 @@ Browsers only talk to the website, which passes `/api/v1` on to the API. Both ru
 2. The merge starts **Deploy to the test site**.
 3. Five automatic people go through the whole test site in a browser, from the invitation to a published paper ([what they do](runbooks/automatic-people.md)).
 4. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It refuses a version that the test site does not run well.
+
+Invite real students to production, not to the test site: the copies of the test site's data are kept at GitHub, where anybody can download them, though they are encrypted.
 
 Both do the same steps (`deploy.yml`): back up, restore that copy, run the new migrations on the copy, forwards, backwards and forwards, then change the real database, deploy the API and the website, and check that they answer. If a step fails, the ones after it do not happen, and an issue in GitHub tells you.
 
@@ -73,7 +75,9 @@ Make the credential in Neon: open the project, choose the branch, then **Setting
 
 Each deployment lets only our site send and read files from a browser. It then uploads a tiny file, checks that a larger one and one without a signed link are refused, and removes it again.
 
-Nothing scans files for malware, because no free plan has room for a scanner. `SAFE_FILES_ONLY` therefore lets students add only photos, which are drawn anew, and CSV tables. `TEST_DATA_ONLY` allows every kind and adds made-up people. **It must not be set where real students work.** `CLAMAV_HOST` ends both, and points to a scanner of our own.
+Nothing scans files for malware, because no free plan has room for a scanner. `SAFE_FILES_ONLY` therefore draws photos anew, turns away documents with anything in them that can run, and lets students add no ZIP files. `TEST_DATA_ONLY` allows every kind and adds made-up courses, for developers. **It must not be set where real students work.** `CLAMAV_HOST` ends both, and points to a scanner of our own.
+
+**Room:** administrators see how much is used under **Studio settings**, and set the limits for a file, a student and the whole studio there. Once a day, files that were removed 30 days ago and uploads that never finished are deleted.
 
 ## What watches it
 

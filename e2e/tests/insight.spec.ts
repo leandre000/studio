@@ -84,7 +84,7 @@ test('staff find a student or a page from anywhere', async ({ page, isMobile }) 
   const reviewer = await addPerson('reviewer');
   await joinStaff(reviewer, 'reviewer', cohort);
   await openAs(page, reviewer, '/ops');
-  await expect(page.getByRole('heading', { name: 'Your first three steps' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your first steps' })).toBeVisible();
   if (isMobile) await page.getByRole('button', { name: 'Find' }).click();
   else await page.keyboard.press('Control+K');
   const field = page.getByRole('searchbox', { name: 'Page or student' });
@@ -100,5 +100,5 @@ test('staff find a student or a page from anywhere', async ({ page, isMobile }) 
   await page.getByRole('button', { name: 'Hide this' }).click();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Cohort health' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your first three steps' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your first steps' })).toHaveCount(0);
 });

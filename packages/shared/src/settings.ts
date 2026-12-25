@@ -40,7 +40,15 @@ export interface StudioSettings {
     /** How many of those there are. */
     oldRequests: Steps;
   };
-  files: { evidenceMb: number; resourceMb: number };
+  files: {
+    /** The largest single file. */
+    evidenceMb: number;
+    resourceMb: number;
+    /** All files of one student together. */
+    studentMb: number;
+    /** All files of everybody together, below what the storage plan holds. */
+    studioMb: number;
+  };
   emails: Partial<Record<EditableEmail, EmailWording>>;
 }
 
@@ -53,6 +61,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
     oldRequestDays: 7,
     oldRequests: { talk: 1, atRisk: 2 },
   },
-  files: { evidenceMb: 25, resourceMb: 50 },
+  // The free plan holds 5 GB, and the backups of production are in it too (docs/vendor-limits.md).
+  files: { evidenceMb: 25, resourceMb: 50, studentMb: 100, studioMb: 4000 },
   emails: {},
 };

@@ -3,6 +3,7 @@ import exifr from 'exifr';
 import decodeHeic from 'heic-decode';
 import sharp from 'sharp';
 import { isPicture, type FileType } from '@studio/shared';
+import { checkPdf } from './active-content.ts';
 import { checkArchive } from './archive.ts';
 import { Rejected } from './rejected.ts';
 
@@ -185,6 +186,7 @@ export async function checkFile(
     if (type === 'zip' || type === 'docx' || type === 'xlsx' || type === 'pptx') {
       await checkArchive(bytes, type);
     }
+    if (type === 'pdf') checkPdf(bytes);
     return same;
   }
   const text = readText(bytes);

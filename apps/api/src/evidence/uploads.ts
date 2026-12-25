@@ -63,7 +63,7 @@ export class Uploads {
     const type = this.typeOf(name);
     if (!studentsMayAdd(type, this.scanning)) {
       throw new Problem('FILE_REJECTED', {
-        detail: 'Only photos and CSV tables are accepted for now',
+        detail: 'ZIP files are not accepted for now. Add the files one by one',
       });
     }
     return type;

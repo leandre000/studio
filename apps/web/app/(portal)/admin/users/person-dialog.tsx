@@ -7,7 +7,7 @@ import { callApi } from '../../../../lib/api.ts';
 import { useAction } from '../../../../lib/hooks.ts';
 import { ROLE_NAMES, type Cohort, type Member } from '../../../../lib/people.ts';
 import { PersonData } from './person-data.tsx';
-import { CohortChoice, CourseChoice } from './place-choice.tsx';
+import { CohortChoice, CourseChoice, useCourses } from './place-choice.tsx';
 
 const sameList = (one: readonly string[], other: readonly string[]) =>
   one.length === other.length && one.every((item) => other.includes(item));
@@ -84,6 +84,7 @@ export function PersonDialog({
   const joined = person.courses.map(({ code }) => code);
   const [cohortId, setCohortId] = useState(person.courses[0]?.cohortId);
   const [courses, setCourses] = useState<CourseCode[]>(joined);
+  const known = useCourses();
   const isStudent = roles.includes('student');
   const done = (title: string) => {
     toast({ kind: 'success', title });
@@ -98,7 +99,9 @@ export function PersonDialog({
     };
     if (Object.keys(changes).length > 0) await callApi('PATCH', `/users/${person.id}`, changes);
     const hasMoved =
-      !sameList(courses, joined) || person.courses.some((place) => place.cohortId !== cohortId);
+      !sameList(courses, joined) ||
+      cohortId !== person.courses[0]?.cohortId ||
+      person.courses.some((place) => place.cohortId !== cohortId);
     if (isStudent && cohortId && hasMoved) {
       await callApi('PUT', `/cohorts/${cohortId}/students/${person.id}`, { courses });
     }
@@ -161,7 +164,9 @@ export function PersonDialog({
       {isStudent && (
         <>
           <CohortChoice cohorts={cohorts} value={cohortId} onChange={setCohortId} />
-          {cohortId && <CourseChoice value={courses} kept={joined} onChange={setCourses} />}
+          {cohortId && (
+            <CourseChoice courses={known} value={courses} kept={joined} onChange={setCourses} />
+          )}
         </>
       )}
       <FormError>{error?.field('roles') ?? error?.field('courses') ?? error?.summary}</FormError>

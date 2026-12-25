@@ -52,6 +52,26 @@ export const getPeople = (search: string, limit: number) =>
     `/users?${new URLSearchParams({ limit: String(limit), ...(search && { search }) }).toString()}`,
   );
 
+/** Every student who has an account, or was invited to one. */
+export async function getStudentAccounts(): Promise<Member[]> {
+  const students: Member[] = [];
+  let cursor: string | null = null;
+  do {
+    const query = new URLSearchParams({ limit: '100', ...(cursor && { cursor }) });
+    const page: { users: Member[]; nextCursor: string | null } = await callApi(
+      'GET',
+      `/users?${query.toString()}`,
+    );
+    students.push(
+      ...page.users.filter(
+        ({ roles, status }) => roles.includes('student') && status !== 'deactivated',
+      ),
+    );
+    cursor = page.nextCursor;
+  } while (cursor);
+  return students.toSorted((one, other) => one.fullName.localeCompare(other.fullName));
+}
+
 /** A link that an administrator hands over. It is shown once, and nobody can look it up. */
 export interface HandedLink {
   userId: string;

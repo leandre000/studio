@@ -16,6 +16,8 @@ Everybody accepts the privacy screen at their first sign-in. When the privacy no
 | Internet addresses and notifications: 12 months              | `delete_expired`, once a day                                                                   |
 | Answers in live classes: three years after the class is over | `delete_expired`, once a day. A cohort needs its last day for this                             |
 | Earlier versions: all for 30 days, then one a day            | `apps/api/src/workbook/workbook.service.ts`                                                    |
+| Files that were removed: 30 days                             | `remove_unused_files`, once a day. Uploads that never finished go after one day                |
+| 25 MB a file, 100 MB a student                               | `apps/api/src/evidence/room.ts`. Administrators change the numbers under Studio settings       |
 | Student work: three years after the programme                | By hand. An administrator erases the people of a cohort that ended more than three years ago   |
 | Backups: 30 days                                             | GitHub deletes them. [Erase again after a restore](runbooks/erase-after-restore.md)            |
 | Audit log: seven years                                       | Nobody can change or delete it. Deleting after seven years is not built, and first due in 2033 |

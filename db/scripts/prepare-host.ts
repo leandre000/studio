@@ -29,10 +29,12 @@ await bootstrapRoles(admin.href, {
 });
 const applied = await migrate(addressOf(migrator).href, 'up');
 await runSeed(addressOf(migrator).href, 'reference');
-// Made-up courses, which never belong on a site for real students (TDB 4.6).
-if (process.env['TEST_DATA_ONLY'] === 'true') {
+if (process.env['PLACE'] === 'staging') {
+  // Without the mark for real people, so that the automatic people may still try every version.
+  await runSeed(addressOf(migrator).href, 'no-demo');
+} else if (process.env['TEST_DATA_ONLY'] === 'true') {
+  // Made-up courses, which never belong on a site for real students (TDB 4.6).
   await runSeed(addressOf(migrator).href, 'demo');
-  await runSeed(addressOf(migrator).href, 'no-demo-people');
 } else {
   await keepForRealPeople(admin.href);
 }

@@ -108,7 +108,6 @@ services:
       args: { API_ORIGIN: 'http://api:4000' }
     environment:
       STORAGE_ORIGIN: ${FILES_ADDRESS}
-      TEST_DATA_ONLY: ${TEST_DATA_ONLY:-false}
     tmpfs: [/tmp]
     ports: ['127.0.0.1:3000:3000']
     depends_on:

@@ -7,6 +7,19 @@ export interface SettingsAnswer {
   usualEmails: Record<EditableEmail, EmailWording>;
 }
 
+interface Amount {
+  files: number;
+  bytes: number;
+}
+
+export interface StorageAnswer {
+  evidence: Amount;
+  teaching: Amount;
+  databaseBytes: number;
+  largest: (Amount & { id: string; name: string })[];
+}
+
+export const getStorage = () => callApi<StorageAnswer>('GET', '/settings/storage');
 export const getSettings = () => callApi<SettingsAnswer>('GET', '/settings');
 export const saveSettings = (settings: StudioSettings) => callApi('PUT', '/settings', settings);
 

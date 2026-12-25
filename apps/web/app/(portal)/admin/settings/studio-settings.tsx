@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { FormError } from '../../../../components/form-parts.tsx';
 import { Waking } from '../../../../components/waking.tsx';
 import { useAction, useLoaded } from '../../../../lib/hooks.ts';
+import { Storage } from './storage.tsx';
 import { getSettings, saveSettings, type SettingsAnswer } from '../../../../lib/settings.ts';
 
 const EmailDialog = dynamic(async () => (await import('./email-dialog.tsx')).EmailDialog);
@@ -25,6 +26,8 @@ const numbersOf = ({ review, health, files }: StudioSettings) => ({
   'health.oldRequests.atRisk': health.oldRequests.atRisk,
   'files.evidenceMb': files.evidenceMb,
   'files.resourceMb': files.resourceMb,
+  'files.studentMb': files.studentMb,
+  'files.studioMb': files.studioMb,
 });
 type Place = keyof ReturnType<typeof numbersOf>;
 type Typed = Record<Place, string>;
@@ -53,7 +56,12 @@ function settingsFrom(typed: Typed, pauseWeekends: boolean, { emails }: StudioSe
       oldRequestDays: at('health.oldRequestDays'),
       oldRequests: steps('oldRequests'),
     },
-    files: { evidenceMb: at('files.evidenceMb'), resourceMb: at('files.resourceMb') },
+    files: {
+      evidenceMb: at('files.evidenceMb'),
+      resourceMb: at('files.resourceMb'),
+      studentMb: at('files.studentMb'),
+      studioMb: at('files.studioMb'),
+    },
     emails,
   } satisfies StudioSettings;
 }
@@ -83,7 +91,7 @@ function SettingsForm({ settings: loaded, usualEmails }: SettingsAnswer) {
     <Input
       label={label}
       inputMode="numeric"
-      maxLength={4}
+      maxLength={7}
       value={typed[place]}
       error={error?.field(place)}
       onChange={({ target }) => {
@@ -131,6 +139,11 @@ function SettingsForm({ settings: loaded, usualEmails }: SettingsAnswer) {
         <Card title="Files">
           {field('files.evidenceMb', 'Largest student file, in MB (up to 25)')}
           {field('files.resourceMb', 'Largest teaching file, in MB (up to 50)')}
+          {field('files.studentMb', 'All files of one student, in MB')}
+          {field('files.studioMb', 'All files of everybody, in MB (the free plan holds 5000)')}
+        </Card>
+        <Card title="Storage">
+          <Storage studioMb={saved.files.studioMb} />
         </Card>
         <div className="flex flex-col gap-6">
           <Card title="AI features">

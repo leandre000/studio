@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Avatar } from '../../../../components/avatar.tsx';
 import { CohortSelect } from '../../../../components/cohort-select.tsx';
 import { EmptySection } from '../../../../components/empty-section.tsx';
+import { InviteLink } from '../../../../components/invite-link.tsx';
 import { LaterLink } from '../../../../components/later-link.tsx';
 import { MilestoneSteps } from '../../../../components/milestone-steps.tsx';
 import { usePortalSession } from '../../../../components/portal-session.tsx';
@@ -155,7 +156,11 @@ export function Students() {
         {sections}
       </div>
     ) : (
-      section && <EmptySection section={section} />
+      section && (
+        <EmptySection section={section}>
+          <InviteLink />
+        </EmptySection>
+      )
     );
   }
   const cohorts = cohortsOf(data.students);

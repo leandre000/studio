@@ -81,6 +81,10 @@ export interface ArtifactVersions {
   check_attempts: Generated<number>;
   created_at: Generated<Timestamp>;
   /**
+   * When the file behind it was taken out of storage. What it was called stays.
+   */
+  file_gone_at: Timestamp | null;
+  /**
    * What the student called it. For display only: files are stored under storage_key.
    */
   file_name: string;
@@ -686,6 +690,7 @@ export interface TeachingResources {
   check_attempts: Generated<number>;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
+  file_gone_at: Timestamp | null;
   file_name: string;
   file_type: string;
   id: string;

@@ -76,7 +76,9 @@ export class ReviewClock extends JobLoop {
   async #clean(moment: Date): Promise<void> {
     const { database, logger } = this.#parts;
     const { rows } = await database.as('system', (trx) =>
-      sql<{ deleted: number }>`SELECT delete_expired(${moment}) AS deleted`.execute(trx),
+      sql<{
+        deleted: number;
+      }>`SELECT delete_expired(${moment}) + remove_unused_files(${moment}) AS deleted`.execute(trx),
     );
     const deleted = rows[0]?.deleted ?? 0;
     if (deleted > 0) logger.info({ deleted }, 'deleted what had expired');

@@ -38,7 +38,12 @@ const facts = z
     error: 'This is before the first day',
   });
 const staffChoice = z.strictObject({ staff: z.array(staffPlace).max(200) });
-const courseChoice = z.strictObject({ courses: z.array(z.enum(COURSE_CODES)).min(1) });
+const courses = z.array(z.enum(COURSE_CODES)).min(1, 'Choose at least one course');
+const courseChoice = z.strictObject({ courses });
+const classChoice = z.strictObject({
+  courses,
+  students: z.array(z.uuid()).min(1, 'Choose at least one student').max(500),
+});
 const created = z.strictObject({ id: z.uuid() });
 
 @Controller()
@@ -107,6 +112,25 @@ export class CohortsController {
   }
 
   @Endpoint({
+    method: 'POST',
+    path: '/api/v1/cohorts/:id/students',
+    summary: 'Put many students on courses in this cohort, or nobody if one cannot join',
+    access: 'users.manage',
+    params: cohortId,
+    body: classChoice,
+    errors: ['NOT_FOUND'],
+  })
+  async placeStudents(@Req() request: Request): Promise<void> {
+    const { id } = inputOf(request, 'params', cohortId);
+    const { courses: chosen, students } = inputOf(request, 'body', classChoice);
+    await this.#cohorts.placeStudents(
+      callerOf(request).identity,
+      { cohortId: id, students, courses: chosen },
+      request.ip,
+    );
+  }
+
+  @Endpoint({
     method: 'PUT',
     path: '/api/v1/cohorts/:id/students/:userId',
     summary: 'Put a student on courses in this cohort. Their work moves with them',
@@ -117,10 +141,10 @@ export class CohortsController {
   })
   async placeStudent(@Req() request: Request): Promise<void> {
     const { id, userId } = inputOf(request, 'params', memberId);
-    const { courses } = inputOf(request, 'body', courseChoice);
-    await this.#cohorts.placeStudent(
+    const { courses: chosen } = inputOf(request, 'body', courseChoice);
+    await this.#cohorts.placeStudents(
       callerOf(request).identity,
-      { cohortId: id, userId, courses },
+      { cohortId: id, students: [userId], courses: chosen },
       request.ip,
     );
   }

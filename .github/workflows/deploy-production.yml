@@ -41,7 +41,6 @@ jobs:
       storage_endpoint: https://br-floral-band-bg7lp83n.storage.c-9.eu-central-1.aws.neon.tech
       # Another project at Neon, with other keys.
       backup_endpoint: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
-      test_data_only: false
     secrets:
       DATABASE_URL_ADMIN: ${{ secrets.PROD_DATABASE_URL_ADMIN }}
       BACKUP_PASSPHRASE: ${{ secrets.PROD_BACKUP_PASSPHRASE }}

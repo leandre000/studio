@@ -147,7 +147,7 @@ export function problemWith(file: File, maxMegabytes = MAX_EVIDENCE_BYTES / MEGA
 export function problemWithEvidence(file: File, scanning: Scanning) {
   const type = fileTypeOf(file.name);
   if (scanning === 'safe_files' && !(type && studentsMayAdd(type, scanning))) {
-    return `${file.name} cannot be added for now. Photos and CSV tables are fine. Save a spreadsheet as CSV first.`;
+    return `${file.name} is a type of file we cannot take. Photos, CSV, Excel, R, PDF, Word, PowerPoint and text files are fine.`;
   }
   return problemWith(file);
 }
@@ -164,6 +164,8 @@ export const REJECTED: Record<Rejection, string> = {
   not_utf8: 'Some letters cannot be read. Save the file again as UTF-8 text.',
   unreadable: 'The file cannot be opened. It may be damaged.',
   macros: 'The file has macros in it. Save it without them.',
+  active_content:
+    'The file has something in it that can run, such as a script or another file. Print it to a new PDF and add that.',
   unsafe_archive: 'The ZIP file has something in it that we cannot take, or too much.',
   malware: 'Our scanner found something harmful in the file, so nobody can open it.',
   check_failed: 'We could not check the file. Send it again.',
