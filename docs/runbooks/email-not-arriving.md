@@ -8,6 +8,7 @@ Nobody has to wait for an email: an administrator can hand over the link, or a c
    - Under **Security**, **Authorized IPs**, blocking of unknown addresses has to be off for the API key, because Vercel sends from changing ones.
    - Its free plan sends 300 emails a day.
    - Tell people to look in the spam folder once. Without a domain of our own, some providers sort our emails there.
+   - Emails go out as plain text with the whole link in them. In a designed email, Brevo puts an address of its own (`sendibt3.com`) behind every button, and some networks do not open it.
 3. **Resend:** until there is an email domain, it refuses every address but that of the owner of the Resend account.
 4. **What does the queue say?** In Neon, run:
 
