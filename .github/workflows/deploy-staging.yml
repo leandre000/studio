@@ -31,11 +31,14 @@ jobs:
       server_project: prj_cAHwjIwvGiRr7O5L1F661tW775tc
       web_project: prj_NiwOcKPiOz6C9mLoybckiEOjQwxm
       storage_endpoint: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
+      backup_endpoint: https://br-green-waterfall-bh3sid4k.storage.c-10.eu-central-1.aws.neon.tech
     secrets:
       DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
       STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+      BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

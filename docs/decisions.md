@@ -107,7 +107,7 @@ Each of these can be changed. They differ from the documents or fill a gap in th
 
 **Emails come from Resend's test address until there is a domain.** It delivers only to the owner of the Resend account. The first administrator is therefore invited at that address.
 
-**Backups are kept in GitHub for now, encrypted.** The documents name Cloudflare R2, which needs another account. Each backup is restored into an empty database before the run counts as successful. Real data needs a second storage provider (C14).
+**Backups are kept in the test site's private storage at Neon, encrypted.** The documents name Cloudflare R2, which needs another account. Those of the test site were files at GitHub until 25 December 2026. The repository became public the day before, so everybody with a GitHub account could have downloaded them, and tried passwords on them for as long as they liked. Each backup is restored into an empty database before the run counts as successful. Real data needs a second storage provider (C14).
 
 **The test database is allowed to sleep.** Keeping it awake would use up the free hours.
 

@@ -26,25 +26,37 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      PLACE: staging
       DATABASE_URL_ADMIN: ${{ secrets.DATABASE_URL_ADMIN }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Back up
+        id: copy
         run: |
-          if [[ -z $DATABASE_URL_ADMIN || -z $BACKUP_PASSPHRASE ]]; then
-            echo '::warning::No backup was made. Add DATABASE_URL_ADMIN and BACKUP_PASSPHRASE as repository secrets.'
+          if [[ -z $DATABASE_URL_ADMIN || -z $BACKUP_PASSPHRASE || -z $BACKUP_STORAGE_ACCESS_KEY_ID ]]; then
+            echo '::warning::No backup was made. Add DATABASE_URL_ADMIN, BACKUP_PASSPHRASE and the STORAGE_ secrets.'
             exit 0
           fi
           scripts/backup.sh "$RUNNER_TEMP/backup"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          if compgen -G "$RUNNER_TEMP/backup/*.gpg" >/dev/null; then echo 'made=true' >>"$GITHUB_OUTPUT"; fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.copy.outputs.made
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.copy.outputs.made
         with:
-          name: nightly-backup
-          path: ${{ runner.temp }}/backup
-          if-no-files-found: ignore
-          retention-days: 30
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '@studio/api...'
+        if: steps.copy.outputs.made
+      # Never as an artifact: everybody can download what a public repository keeps.
+      - name: Keep it in a private place
+        if: steps.copy.outputs.made
+        run: node apps/api/scripts/keep-backup.ts put "$RUNNER_TEMP/backup"
 
   production:
     name: The site with real people

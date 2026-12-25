@@ -1,0 +1,101 @@
+name: Weekly security check
+
+# New holes are found in old code. So this looks every week, also when nobody changes anything.
+# It attacks a copy of the studio on GitHub's own computer, never a site that people use.
+on:
+  schedule:
+    - cron: '7 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+
+jobs:
+  holes:
+    name: Known holes in what we use
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # The same as in ci.yml.
+      TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Packages
+        run: pnpm audit --audit-level moderate
+      - name: Secrets, in every version there ever was
+        if: always()
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner .
+      - name: Containers
+        if: always()
+        run: |
+          for part in api web; do
+            docker build --quiet --file docker/Dockerfile --target "$part" --tag "studio-$part" .
+            docker run --rm --volume /var/run/docker.sock:/var/run/docker.sock \
+              --volume "$RUNNER_TEMP/trivy:/root/.cache" "$TRIVY" \
+              image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "studio-$part"
+          done
+      - name: Is the address for reports about security still valid?
+        if: always()
+        run: |
+          expires=$(sed -n 's/^Expires: //p' apps/web/public/.well-known/security.txt)
+          if (($(date -d "$expires" +%s) < $(date -d '30 days' +%s))); then
+            echo '::error::Write a later date into apps/web/public/.well-known/security.txt.'
+            exit 1
+          fi
+
+  attack:
+    name: Attack a copy, as ${{ matrix.role }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [student, reviewer, course_lead, admin, funder]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@studio/api --filter=@studio/web
+      - name: The scanner
+        env:
+          TEST_DATABASE_ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
+          ROLES: ${{ matrix.role }}
+        run: pnpm --filter @studio/e2e scan
+
+  alarm:
+    name: Say when it found something
+    needs: [holes, attack]
+    if: failure()
+    uses: ./.github/workflows/alarm.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      title: The weekly security check found something

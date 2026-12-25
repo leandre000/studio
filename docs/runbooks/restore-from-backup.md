@@ -4,16 +4,14 @@ A backup is made every night and before every deployment. Each one is restored i
 
 For a mistake made in the last few hours, Neon's own restore is quicker: open the project in Neon and choose Restore. The free plan goes back 6 hours.
 
-1. **Get the backup.**
-   - _Test site:_ in GitHub, open Actions, then the run of "Nightly backup" or "Deploy to the test site" you want, and download the file under Artifacts. Unzip it.
-   - _Production:_ it is in the private bucket of the test site's Neon project. With that project's storage key:
+1. **Get the backup.** All of them are in the private bucket of the test site's Neon project, encrypted, for 30 days. With that project's storage key, and `PLACE=staging` for the test site:
 
-     ```sh
-     export PLACE=production BACKUP_STORAGE_ENDPOINT=... BACKUP_STORAGE_REGION=eu-central-1 BACKUP_STORAGE_BUCKET=uploads
-     export BACKUP_STORAGE_ACCESS_KEY_ID=... BACKUP_STORAGE_SECRET_ACCESS_KEY=...
-     node apps/api/scripts/keep-backup.ts list
-     node apps/api/scripts/keep-backup.ts get newest .
-     ```
+   ```sh
+   export PLACE=production BACKUP_STORAGE_ENDPOINT=... BACKUP_STORAGE_REGION=eu-central-1 BACKUP_STORAGE_BUCKET=uploads
+   export BACKUP_STORAGE_ACCESS_KEY_ID=... BACKUP_STORAGE_SECRET_ACCESS_KEY=...
+   node apps/api/scripts/keep-backup.ts list
+   node apps/api/scripts/keep-backup.ts get newest .
+   ```
 
 2. In Neon, make a new, empty database with the same owner. Leave the old one alone until the end.
 3. Restore into it. The passphrase is `BACKUP_PASSPHRASE` or `PROD_BACKUP_PASSPHRASE`, from the password manager.
