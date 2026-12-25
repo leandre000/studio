@@ -48,7 +48,7 @@ export function emailServiceFrom(
     });
 
   if (brevoKey && !from.includes(RESEND_TEST_ADDRESS)) {
-    return async ({ id, to, subject, text, html }) => {
+    return async ({ id, to, subject, text }) => {
       const response = await post(
         'https://api.brevo.com/v3/smtp/email',
         { 'api-key': brevoKey },
@@ -56,8 +56,9 @@ export function emailServiceFrom(
           sender: senderOf(from),
           to: [{ email: to }],
           subject,
+          // Without the designed version: Brevo sends each link in one through an address of its
+          // own, also those that open an account, and its free plan cannot turn that off.
           textContent: text,
-          htmlContent: html,
           headers: { IdempotencyKey: id },
         },
       );

@@ -120,6 +120,12 @@ describe('[FR-NTF-001] sending email', () => {
         },
       },
     ]);
+    // Brevo leaves links alone only in plain text.
+    expect(sentByBrevo[0]?.body).not.toHaveProperty('htmlContent');
+    expect(sentByBrevo[0]?.body).toHaveProperty(
+      'textContent',
+      expect.stringMatching(/^Choose a password:\nhttp:\/\/localhost:3000\/invitation#[\w-]{43}$/m),
+    );
   });
 
   it('takes an email that Brevo already has as sent, and keeps other problems', async () => {

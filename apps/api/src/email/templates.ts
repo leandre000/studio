@@ -182,7 +182,12 @@ export function writeEmail<T extends keyof EmailTemplates>(
   const subject = own ? fill(own.subject) : usual.subject;
   const paragraphs = own ? fill(own.text).split(/\n\s*\n/) : usual.paragraphs;
   const greeting = `Muraho ${fullName},`;
-  const text = [greeting, ...paragraphs, ...(button ? [button.link] : []), 'RCIL Learning Studio'];
+  const text = [
+    greeting,
+    ...paragraphs,
+    ...(button ? [`${button.label}:\n${button.link}`] : []),
+    'RCIL Learning Studio',
+  ];
   // Mail programs understand only plain, old-fashioned HTML with its styles written in place.
   const line = (words: string) => `<p style="margin:0 0 16px">${escape(words)}</p>`;
   // Many programs show no pictures at first. The letters of the logo then stand there as text.
