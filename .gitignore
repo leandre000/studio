@@ -7,11 +7,10 @@ storybook-static/
 playwright-report/
 test-results/
 *.log
-.env
-.env.*
 !.env.example
 next-env.d.ts
 apps/web/public/pdf/
 *.tsbuildinfo
 e2e/scan/results/
 docker/studio.env
+config.bat

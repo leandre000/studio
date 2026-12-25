@@ -12,7 +12,7 @@
   },
   "scripts": {
     "storybook": "storybook dev --port 6006 --no-open",
-    "build": "storybook build --quiet",
+    "build": "node init && storybook build --quiet",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

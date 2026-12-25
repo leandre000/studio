@@ -16,12 +16,37 @@ jobs:
     name: Does the test site run this version well?
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - run: |
+      # Pressed soon after a merge, the test site is still busy with it. So this waits.
+      - name: Wait until the test site has it, and the automatic people went through
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/deploy-staging.yml/runs
+        run: |
+          for _ in {1..90}; do
+            result=$(gh api "$RUNS?head_sha=$GITHUB_SHA&per_page=1" \
+              --jq '.workflow_runs[0] | if . == null then "none" else .conclusion // .status end' || true)
+            echo "Deploy to the test site: ${result:-no answer}"
+            case $result in
+              success) exit 0 ;;
+              failure | cancelled | skipped | timed_out)
+                echo "::error::The test site did not take this version. Production stays as it is. Look at \"Deploy to the test site\" first."
+                exit 1
+                ;;
+            esac
+            sleep 30
+          done
+          echo '::error::The test site was not ready after 45 minutes. Production stays as it is.'
+          exit 1
+      - name: Does it answer, with this version?
+        run: |
           health=$(curl -sS --max-time 60 https://rcil-studio-api.vercel.app/healthz)
           if [[ $health != *"\"version\":\"$GITHUB_SHA\""* || $health != *'"db":"ok"'* ]]; then
-            echo "::error::Not yet. Wait until \"Deploy to the test site\" is green for this version, look at the test site, then try again."
+            echo '::error::The test site runs another version, perhaps a newer one. Press "Run workflow" again.'
             exit 1
           fi
 

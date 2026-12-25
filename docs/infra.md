@@ -21,7 +21,7 @@ Browsers only talk to the website, which passes `/api/v1` on to the API. Both ru
 1. A pull request runs all tests. A person reviews and merges it.
 2. The merge starts **Deploy to the test site**.
 3. Five automatic people go through the whole test site in a browser, from the invitation to a published paper ([what they do](runbooks/automatic-people.md)).
-4. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It refuses a version that the test site does not run well.
+4. Look at the test site. When it is good, open **Actions**, **Deploy to production**, **Run workflow** in GitHub. It waits until the test site has the version and the automatic people went through it, and refuses one that did not work there.
 
 Invite real students to production, not to the test site. New versions are tried there first, and the automatic people work in it.
 
